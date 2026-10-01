@@ -1,28 +1,77 @@
-# This file configures the analyzer, which statically analyzes Dart code to
-# check for errors, warnings, and lints.
-#
-# The issues identified by the analyzer are surfaced in the UI of Dart-enabled
-# IDEs (https://dart.dev/tools#ides-and-editors). The analyzer can also be
-# invoked from the command line by running `flutter analyze`.
-
-# The following line activates a set of recommended lints for Flutter apps,
-# packages, and plugins designed to encourage good coding practices.
 include: package:flutter_lints/flutter.yaml
 
-linter:
-  # The lint rules applied to this project can be customized in the
-  # section below to disable rules from the `package:flutter_lints/flutter.yaml`
-  # included above or to enable additional rules. A list of all available lints
-  # and their documentation is published at https://dart.dev/lints.
-  #
-  # Instead of disabling a lint rule for the entire project in the
-  # section below, it can also be suppressed for a single line of code
-  # or a specific dart file by using the `// ignore: name_of_lint` and
-  # `// ignore_for_file: name_of_lint` syntax on the line or in the file
-  # producing the lint.
-  rules:
-    # avoid_print: false  # Uncomment to disable the `avoid_print` rule
-    # prefer_single_quotes: true  # Uncomment to enable the `prefer_single_quotes` rule
+analyzer:
+  language:
+    # Proíbe cast implícito de dynamic. Ex.: json['id'] sem `as int` vira erro.
+    # Essencial com http/Firebase, onde os dados chegam como dynamic.
+    strict-casts: true
+    # Se o analyzer não consegue inferir um tipo, vira erro em vez de virar
+    # dynamic silenciosamente. Ajuda muito com generics de Either<L, R> (dartz).
+    strict-inference: true
+    # Proíbe tipos genéricos sem argumento. Ex.: `List` puro, em vez de `List<String>`.
+    strict-raw-types: true
 
-# Additional information about this file can be found at
-# https://dart.dev/guides/language/analysis-options
+  # Código gerado não deve ser analisado (você não controla o estilo dele).
+  exclude:
+    - "**/*.g.dart"                      # mobx_codegen, json_serializable
+    - "**/*.config.dart"                 # injectable (injection.config.dart)
+    - "**/firebase_options.dart"         # gerado pelo flutterfire configure
+    - "**/generated_plugin_registrant.dart"
+    - build/**
+    - android/**
+    - ios/**
+    - web/**
+
+  errors:
+    # Warnings que eu promovo a erro, porque quase sempre indicam bug real:
+    missing_required_param: error        # esqueceu um parâmetro required
+    missing_return: error                # função sem return em algum caminho
+    must_be_immutable: error             # classe @immutable/Equatable com campo não-final
+    invalid_use_of_protected_member: error             # ex.: chamar emit() do Bloc fora dele
+    invalid_use_of_visible_for_testing_member: error   # usar membro "só para teste" no código real
+    todo: ignore                         # não polui o analyze com TODOs
+
+linter:
+  rules:
+    # ---------- Estilo e organização ----------
+    prefer_single_quotes: false           # "texto" (padrão da comunidade Dart)
+    always_declare_return_types: true    # toda função declara o tipo de retorno
+    directives_ordering: true            # imports ordenados: dart:, package:, relativos
+    always_use_package_imports: true        # import completo do pacote dentro da lib/
+    eol_at_end_of_file: true             # arquivo termina com quebra de linha
+    flutter_style_todos: true            # padrão `// TODO(autor): descrição`
+    unnecessary_lambdas: true            # (x) => foo(x)  ->  foo  (útil em callbacks de Stream/Observer)
+
+    # ---------- Imutabilidade (Equatable, Bloc states) ----------
+    prefer_final_locals: true            # variável local que não muda deve ser final
+    prefer_final_in_for_each: true       # for (final x in lista), não for (var x ...)
+    prefer_final_fields: true            # campo privado nunca reatribuído deve ser final
+
+    # ---------- Async, Streams e Futures (http, Firebase, Bloc) ----------
+    unawaited_futures: true              # Future ignorado sem await vira aviso. Se for
+                                         # intencional, use unawaited(...) explicitamente
+
+    avoid_void_async: true               # `void foo() async` esconde erros; prefira Future<void>
+    avoid_slow_async_io: true            # evita APIs de arquivo assíncronas lentas (ex.: file.exists())
+    cancel_subscriptions: true           # StreamSubscription criada deve ser cancelada
+    close_sinks: true                    # StreamController/Sink criado deve ser fechado
+    use_build_context_synchronously: true  # não usar context depois de um await
+                                         # (crítico com go_router: context.go() após await)
+
+    # ---------- Tratamento de erros (dartz, http) ----------
+    avoid_catches_without_on_clauses: false  # exige `on TipoDoErro catch`, não catch genérico
+    only_throw_errors: true              # só dá throw em Exception/Error, nunca String ou int
+    use_rethrow_when_possible: true      # `rethrow` em vez de `throw e` (preserva o stack trace)
+    avoid_returning_null_for_void: true  # função void não retorna null
+
+    # ---------- Segurança de tipos ----------
+    avoid_dynamic_calls: true            # proíbe chamar método/propriedade em dynamic
+                                         # (ex.: state.extra.nome no go_router)
+
+    # ---------- Dart moderno e limpeza ----------
+    use_super_parameters: true           # Foo(super.key) em vez de Foo({Key? key}) : super(key: key)
+    use_enums: true                      # usa enum em vez de classe com constantes estáticas
+    prefer_null_aware_method_calls: true # obj?.call() em vez de if (obj != null) obj()
+    unnecessary_await_in_return: true    # `return await x` desnecessário
+    unnecessary_breaks: true             # break redundante em switch (Dart 3+)
+    avoid_redundant_argument_values: true  # não repassar um argumento igual ao valor padrão
