@@ -83,7 +83,7 @@ class UserEntity extends Equatable {
   }
 
   Map<String, dynamic> registerUserToJson( String userId ) {
-    Map<String, dynamic> map = {
+    final Map<String, dynamic> map = {
       "id": userId,
       "name": name,
       "photo_url": photoUrl,
@@ -104,7 +104,7 @@ class UserEntity extends Equatable {
   }
 
   Map<String, dynamic> updUserToJson() {
-    Map<String, dynamic> map = {
+    final Map<String, dynamic> map = {
       "id": id,
       "photo_url" : photoUrl,
       "name" : name,
@@ -132,7 +132,7 @@ class UserEntity extends Equatable {
       stepMissing = StepMissingEnum.creditCard.name;
     }
 
-    Map<String, dynamic> map = {
+    final Map<String, dynamic> map = {
       "step_missing" : stepMissing,
       "is_register_finished" : stepMissing.trim().isEmpty,
       "updated_at": DateTime.now().toIso8601String(),
@@ -157,7 +157,7 @@ class UserFinancialBalanceEntity extends Equatable {
    factory UserFinancialBalanceEntity.default503020() => const UserFinancialBalanceEntity(50, 30, 20);
 
    Map<String, dynamic> register503020() {
-    Map<String, dynamic> map = {
+    final Map<String, dynamic> map = {
       "essential_expenses": 50,
       "non_essential_expenses" : 30,
       "investments" : 20,
@@ -167,7 +167,7 @@ class UserFinancialBalanceEntity extends Equatable {
   }
 
    Map<String, dynamic> update() {
-    Map<String, dynamic> map = {
+    final Map<String, dynamic> map = {
       "essential_expenses": essentialExpenses,
       "non_essential_expenses" : nonEssentialExpenses,
       "investments" : investments,
@@ -192,7 +192,7 @@ class UserSettingsEntity extends Equatable {
    factory UserSettingsEntity.defaultSettings() => const UserSettingsEntity(6);
 
    Map<String, dynamic> registerDefault() {
-    Map<String, dynamic> map = {
+    final Map<String, dynamic> map = {
       "qtd_months_emergency_reserve": 6,
     };
 
@@ -200,7 +200,7 @@ class UserSettingsEntity extends Equatable {
   }
 
    Map<String, dynamic> update() {
-    Map<String, dynamic> map = {
+    final Map<String, dynamic> map = {
       "qtd_months_emergency_reserve": qtdMonthsEmergencyReserve,
     };
 

@@ -1,7 +1,7 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:injectable/injectable.dart';
 import 'package:ithring_vest/core/data/exceptions/exception.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:ithring_vest/session.dart';
 
 abstract class UserDataSource {
@@ -18,7 +18,7 @@ class UserDataSourceImpl implements UserDataSource {
   Future<void> updateUser( Map<String, dynamic> json ) async {
     try {
       final userId = _validateUser();
-      db.collection("users").doc(userId).update(json);
+      await db.collection("users").doc(userId).update(json);
     } on UnauthorizedException {
       rethrow;
     } on FirebaseException catch (e, st) {

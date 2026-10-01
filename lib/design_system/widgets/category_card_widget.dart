@@ -43,7 +43,6 @@ class CategoryCardWidget extends StatelessWidget {
           ),
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.start,
             children: [
 
               Text(
@@ -57,7 +56,6 @@ class CategoryCardWidget extends StatelessWidget {
 
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.start,
                     children: [
 
                       Text.rich(

@@ -51,7 +51,6 @@ class ToastWidget {
                 children: [
 
                   Row(
-                    mainAxisSize: MainAxisSize.max,
                     children: [
 
                       Padding(

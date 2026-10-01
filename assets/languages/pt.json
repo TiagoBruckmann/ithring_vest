@@ -97,6 +97,8 @@
         "evening": "Boa noite,\n"
       },
       "total_patrimony": "PATRIMÔNIO TOTAL",
+      "this_month": " este mês",
+      "properties": "Móveis e imóveis",
       "main_account": "Conta principal",
       "monthly_flow": "Fluxo Mensal",
       "last_transactions": "Últimas transações",
@@ -125,6 +127,26 @@
       "good": {
         "title": "Muito bom! \uD83C\uDF89",
         "subtitle": "Você está no caminho certo. Continue assim para alcançar seus objetivos."
+      }
+    },
+    "wallet": {
+      "app_bar": "Carteira",
+      "subtitle": "Visão geral das suas contas, cartões, investimentos, móveis e imóveis.",
+      "credit_card": {
+        "title": "Cartões de crédito",
+        "cards": "Cartões",
+        "expended": "Utilizado",
+        "available": "Disponível",
+        "limit": "Limite: {limit}",
+        "closed_date": "Fechamento",
+        "due_date": "Vencimento",
+        "close_day": "Dia {day}",
+        "add_card": "Adicionar cartão"
+      },
+      "accounts": {
+        "title": "Contas",
+        "subaccount": "Subconta(s)",
+        "child_account": "Conta filha"
       }
     }
   },
@@ -188,6 +210,12 @@
     },
     "credit_card_limit": {
       "label": "Limite do cartão"
+    },
+    "closed_date": {
+      "label": "Dia de fechamento"
+    },
+    "due_date": {
+      "label": "Dia de vencimento"
     },
     "linked_account": {
       "label": "Conta vinculada"

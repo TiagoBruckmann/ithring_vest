@@ -22,7 +22,6 @@ class LoadingOverlayWidget extends StatelessWidget {
             color: Colors.black.withValues(alpha: 0.7),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
 
                 const CircularProgressIndicator(),

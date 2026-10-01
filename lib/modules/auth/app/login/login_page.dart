@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
 import 'package:ithring_vest/design_system/widgets/ithring_vest_widget.dart';
 import 'package:ithring_vest/design_system/widgets/verify_connection_widget.dart';
 import 'package:ithring_vest/modules/auth/app/login/cubit/login_cubit.dart';
 import 'package:ithring_vest/modules/auth/routes/auth_path.dart';
 import 'package:ithring_vest/session.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -95,7 +95,7 @@ class _LoginPageState extends State<LoginPage> {
                         labelText: FlutterI18n.translate(context, "fields.password.label"),
                         hintText: FlutterI18n.translate(context, "fields.password.hint"),
                         suffixIcon: GestureDetector(
-                          onTap: () => cubit.togglePwdVisibility(),
+                          onTap: cubit.togglePwdVisibility,
                           child: Padding(
                             padding: const EdgeInsets.only(right: 16),
                             child: Icon(
@@ -166,7 +166,7 @@ class _LoginPageState extends State<LoginPage> {
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton(
-                        onPressed: () => cubit.validateFields(),
+                        onPressed: cubit.validateFields,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: theme.primaryColor,
                         ),
@@ -215,7 +215,7 @@ class _LoginPageState extends State<LoginPage> {
                     SizedBox(
                       width: double.infinity,
                       child: OutlinedButton.icon(
-                        onPressed: () async => await cubit.signInWithGoogle(),
+                        onPressed: () async => cubit.signInWithGoogle(),
                         icon: FaIcon(
                           FontAwesomeIcons.google,
                           color: theme.colorScheme.onPrimary,

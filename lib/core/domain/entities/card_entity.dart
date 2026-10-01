@@ -5,16 +5,17 @@ import 'package:ithring_vest/session.dart';
 class CardEntity extends Equatable {
 
   final String id, name, accountId, coinSymbol, thousandSeparator, decimalSeparator, instatementAmount, valueLimit, valueSpent, percentage;
+  final int closedDate, dueDate;
   final bool isActive;
 
   const CardEntity({
     required this.name, required this.accountId, required this.coinSymbol,
     required this.thousandSeparator, required this.decimalSeparator,
     required this.instatementAmount, required this.valueLimit, required this.valueSpent,
-    required this.percentage, this.id = "", this.isActive = true,
+    required this.percentage, required this.closedDate, required this.dueDate, this.id = "", this.isActive = true,
   });
 
-  factory CardEntity.create( String name, String accountId, String valueLimit, CoinEntity coin ) {
+  factory CardEntity.create( String name, String accountId, String valueLimit, int closedDate, int dueDate, CoinEntity coin ) {
     return CardEntity(
       name: name,
       accountId: accountId,
@@ -25,8 +26,17 @@ class CardEntity extends Equatable {
       valueLimit: valueLimit,
       valueSpent: Session.fieldsFormatter.moneyController(0, leftSymbol: coin.symbol, thousandSeparator: coin.thousandSeparator, decimalSeparator: coin.decimalSeparator).text,
       percentage: Session.coinFormatter.doubleToPercentage(0),
-      isActive: true,
+      closedDate: closedDate,
+      dueDate: dueDate,
     );
+  }
+
+  String getAvailableAmount() {
+    final limit = Session.coinFormatter.coinToDouble(valueLimit);
+    final spent = Session.coinFormatter.coinToDouble(valueSpent);
+    final available = limit - spent;
+
+    return Session.coinFormatter.doubleToCoin(available, leftSymbol: coinSymbol, thousandSeparator: thousandSeparator, decimalSeparator: decimalSeparator);
   }
 
   Map<String, dynamic> toJson() {
@@ -42,6 +52,8 @@ class CardEntity extends Equatable {
       "value_limit": Session.coinFormatter.coinToDouble(valueLimit),
       "value_spent": Session.coinFormatter.coinToDouble(valueSpent),
       "percentage": Session.coinFormatter.coinToDouble(percentage),
+      "closed_date": closedDate,
+      "due_date": dueDate,
       "is_active": isActive,
       "created_at": DateTime.now().toIso8601String(),
     };
@@ -68,7 +80,7 @@ class CardEntity extends Equatable {
   @override
   List<Object?> get props => [
     id, name, accountId, coinSymbol, thousandSeparator, decimalSeparator,
-    instatementAmount, valueLimit, valueSpent, percentage, isActive,
+    instatementAmount, valueLimit, valueSpent, percentage, closedDate, dueDate, isActive,
   ];
 
 }

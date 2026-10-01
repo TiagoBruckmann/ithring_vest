@@ -32,7 +32,6 @@ class RegisterAccountWidget extends StatelessWidget {
             crossAxisCount: 3,
             crossAxisSpacing: 8,
             mainAxisSpacing: 8,
-            childAspectRatio: 1.0,
           ),
           itemBuilder: (context, index) {
 
@@ -191,7 +190,7 @@ class RegisterAccountWidget extends StatelessWidget {
 
                   PopupMenuButton<CoinEntity>(
                     initialValue: state.getDefaultCoin(),
-                    onSelected: ( CoinEntity itemSelected ) => cubit.selectCoin(itemSelected),
+                    onSelected: cubit.selectCoin,
                     child: Card(
                       elevation: 0,
                       color: theme.inputDecorationTheme.fillColor,
@@ -297,7 +296,7 @@ class RegisterAccountWidget extends StatelessWidget {
             buildTypeAccountGrid(state.typeAccounts),
 
             DefaultButton(
-              function: () => cubit.validateAndRegisterAccount(),
+              function: cubit.validateAndRegisterAccount,
               text: "shared.btn_continue",
             ),
 

@@ -1,8 +1,9 @@
 import 'dart:io';
+
+import 'package:device_info_plus/device_info_plus.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:ithring_vest/session.dart';
 import 'package:new_version_plus/new_version_plus.dart';
-import 'package:device_info_plus/device_info_plus.dart';
 
 class AppEvents {
 
@@ -22,7 +23,7 @@ class AppEvents {
       "success": success,
     };
 
-    _logEvent(eventName, params);
+    await _logEvent(eventName, params);
   }
 
   Future<void> sharedErrorEvent( String eventName, String error ) async {
@@ -30,7 +31,7 @@ class AppEvents {
       "error": error,
     };
 
-    _logEvent(eventName, params);
+    await _logEvent(eventName, params);
   }
 
   Future<void> sharedEvent( String eventName ) async => _logEvent(eventName, {});
@@ -40,17 +41,17 @@ class AppEvents {
       "data": param,
     };
 
-    _logEvent(eventName, params);
+    await _logEvent(eventName, params);
   }
 
   Future<void> login( String loginMethod, Map<String, String> params ) async{
     Session.logs.successLog("auth_login => $params");
-    return await _analytics.logSignUp(signUpMethod: loginMethod, parameters: params);
+    return _analytics.logSignUp(signUpMethod: loginMethod, parameters: params);
   }
 
   Future<void> _logEvent(String eventName, Map<String, String> params) async {
 
-    NewVersionPlus versionPlus = NewVersionPlus();
+    final NewVersionPlus versionPlus = NewVersionPlus();
     final version = await versionPlus.getVersionStatus();
 
     if ( version != null ) {
@@ -59,23 +60,28 @@ class AppEvents {
       });
     }
 
-    DeviceInfoPlugin deviceInfoPlugin = DeviceInfoPlugin();
+    final DeviceInfoPlugin deviceInfoPlugin = DeviceInfoPlugin();
 
     String platform = "Android";
-    dynamic deviceInfo;
+    String model = "";
+    String systemVersion = "";
     if ( Platform.isIOS ) {
-      deviceInfo = await deviceInfoPlugin.iosInfo;
+      final deviceInfo = await deviceInfoPlugin.iosInfo;
       platform = "IOS";
+      model = deviceInfo.model;
+      systemVersion = deviceInfo.systemVersion;
     } else {
-      deviceInfo = await deviceInfoPlugin.androidInfo;
+      final deviceInfo = await deviceInfoPlugin.androidInfo;
+      model = deviceInfo.model;
+      systemVersion = deviceInfo.version.release;
     }
 
     params.addAll({
       'user_identifier': Session.user.id,
       'email': Session.user.email,
       'platform': platform,
-      'device': deviceInfo.model,
-      'device_version': ( Platform.isIOS ) ? deviceInfo.systemVersion : deviceInfo.version.release,
+      'device': model,
+      'device_version': systemVersion,
     });
 
     await _analytics.logEvent(

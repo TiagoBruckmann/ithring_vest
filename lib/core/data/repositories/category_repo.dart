@@ -1,4 +1,4 @@
-import 'package:dartz/dartz.dart';
+import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
 import 'package:ithring_vest/core/data/datasource/category_data_source.dart';
 import 'package:ithring_vest/core/data/exceptions/exception.dart';
@@ -49,7 +49,7 @@ class CategoryRepoImpl implements CategoryRepo {
   @override
   Future<Either<Failure, List<CategoryEntity>>> createUserCategories( List<CategoryEntity> categories ) async {
     try {
-      final List<CategoryModel> list = categories.map((category) => CategoryModel.fromEntity(category)).toList();
+      final List<CategoryModel> list = categories.map(CategoryModel.fromEntity).toList();
       await _dataSource.createUserCategories(list);
       return right(list);
     } on UnauthorizedException catch (e) {
@@ -78,7 +78,7 @@ class CategoryRepoImpl implements CategoryRepo {
   @override
   Future<Either<Failure, void>> updateUserCategories( List<CategoryEntity> categories ) async {
     try {
-      final List<CategoryModel> list = categories.map((category) => CategoryModel.fromEntity(category)).toList();
+      final List<CategoryModel> list = categories.map(CategoryModel.fromEntity).toList();
       final result = await _dataSource.updateUserCategories(list);
       return right(result);
     } on UnauthorizedException catch (e) {

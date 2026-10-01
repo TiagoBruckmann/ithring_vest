@@ -51,7 +51,7 @@ class CardDataSourceImpl extends CardDataSource {
       await batch.commit();
 
       if ( Session.user.stepMissing.trim() == StepMissingEnum.creditCard.name ) {
-        db.collection("users").doc(userId).update(Session.user.updStatusRegisterJson());
+        await db.collection("users").doc(userId).update(Session.user.updStatusRegisterJson());
       }
 
     } on UnauthorizedException {
@@ -71,7 +71,7 @@ class CardDataSourceImpl extends CardDataSource {
       final userId = _validateUser();
 
       final WriteBatch batch = db.batch();
-      final DocumentReference docRef = db.collection("cards").doc(userId).collection(userId).doc(card["id"]);
+      final DocumentReference docRef = db.collection("cards").doc(userId).collection(userId).doc(card["id"] as String);
       batch.update(docRef, card);
       await batch.commit();
 

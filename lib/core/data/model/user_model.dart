@@ -1,23 +1,23 @@
 import 'package:equatable/equatable.dart';
 import 'package:ithring_vest/core/domain/entities/user_entity.dart';
 
-class UserModel extends UserEntity with EquatableMixin {
+class UserModel extends UserEntity with Equatable {
   UserModel({required super.id, required super.photoUrl, required super.name, required super.email, required super.coinSymbol, required super.thousandSeparator, required super.decimalSeparator, required super.stepMissing, required super.financialBalance, required super.settings, required super.oldBalance, required super.isRegisterFinished });
 
   factory UserModel.fromJson( Map<String, dynamic> json ) {
     return UserModel(
-      id: json["id"],
-      photoUrl: json["photo_url"],
-      name: json["name"],
-      email: json["email"],
-      coinSymbol: json["coin_symbol"],
-      thousandSeparator: json["thousand_separator"],
-      decimalSeparator: json["decimal_separator"],
-      stepMissing: json["step_missing"],
-      financialBalance: UserFinancialBalanceModel.fromJson(json["financial_balance"]),
-      settings: UserSettingsModel.fromJson(json["settings"]),
-      oldBalance: json["old_balance"],
-      isRegisterFinished: json["is_register_finished"],
+      id: json["id"] as String,
+      photoUrl: json["photo_url"] as String,
+      name: json["name"] as String,
+      email: json["email"] as String,
+      coinSymbol: json["coin_symbol"] as String,
+      thousandSeparator: json["thousand_separator"] as String,
+      decimalSeparator: json["decimal_separator"] as String,
+      stepMissing: json["step_missing"] as String,
+      financialBalance: UserFinancialBalanceModel.fromJson(json["financial_balance"] as Map<String, dynamic>),
+      settings: UserSettingsModel.fromJson(json["settings"] as Map<String, dynamic>),
+      oldBalance: json["old_balance"] as double,
+      isRegisterFinished: json["is_register_finished"] as bool,
     );
   }
 
@@ -57,14 +57,14 @@ class UserModel extends UserEntity with EquatableMixin {
 
 }
 
-class UserFinancialBalanceModel extends UserFinancialBalanceEntity with EquatableMixin {
+class UserFinancialBalanceModel extends UserFinancialBalanceEntity with Equatable {
   UserFinancialBalanceModel(super.essentialExpenses, super.nonEssentialExpenses, super.investments);
 
   factory UserFinancialBalanceModel.fromJson( Map<String, dynamic> json ) {
     return UserFinancialBalanceModel(
-      json["essential_expenses"],
-      json["non_essential_expenses"],
-      json["investments"],
+      json["essential_expenses"] as double,
+      json["non_essential_expenses"] as double,
+      json["investments"] as double,
     );
   }
 
@@ -78,12 +78,12 @@ class UserFinancialBalanceModel extends UserFinancialBalanceEntity with Equatabl
 
 }
 
-class UserSettingsModel extends UserSettingsEntity with EquatableMixin {
+class UserSettingsModel extends UserSettingsEntity with Equatable {
   UserSettingsModel( super.qtdMonthsEmergencyReserve );
 
   factory UserSettingsModel.fromJson( Map<String, dynamic> json ) {
     return UserSettingsModel(
-      json["qtd_months_emergency_reserve"],
+      json["qtd_months_emergency_reserve"] as int,
     );
   }
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
+import 'package:ithring_vest/core/domain/enums/coin_enum.dart';
 import 'package:ithring_vest/core/domain/enums/monthly_flow_type_enum.dart';
 import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx.dart';
@@ -10,6 +11,7 @@ import 'package:ithring_vest/design_system/widgets/bottom_navigation_bar_widget.
 import 'package:ithring_vest/design_system/widgets/financial_score_widget.dart';
 import 'package:ithring_vest/design_system/widgets/verify_connection_widget.dart';
 import 'package:ithring_vest/modules/dashboard/app/widgets/monthly_flow_card_widget.dart';
+import 'package:ithring_vest/modules/wallet/app/widgets/type_accounts_info_widget.dart';
 import 'package:ithring_vest/session.dart';
 
 class DashboardPage extends StatelessWidget {
@@ -27,7 +29,7 @@ class DashboardPage extends StatelessWidget {
       builder: (context) {
 
         return VerifyConnectionWidget(
-          popFunction: () => userMobx.exitApp(),
+          popFunction: userMobx.exitApp,
           canPop: false,
           keyAppBar: "pages.dashboard.greetings.${userMobx.greeting}",
           secondaryKeyAppBar: "${userMobx.user.name}!",
@@ -38,7 +40,7 @@ class DashboardPage extends StatelessWidget {
               children: [
 
                 Container(
-                  padding: EdgeInsets.symmetric( horizontal: 15, vertical: 8 ),
+                  padding: EdgeInsets.fromLTRB(15, 0, 15, 8),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(8),
                     gradient: LinearGradient(
@@ -76,11 +78,82 @@ class DashboardPage extends StatelessWidget {
 
                       Text(
                         Session.coinFormatter.doubleToCoin(accountMobx.totalPatrimonyAmount),
-                        style: theme.textTheme.headlineLarge,
+                        style: theme.textTheme.headlineMedium,
+                      ),
+
+                      Padding(
+                        padding: const EdgeInsets.symmetric( vertical: 2 ),
+                        child: Row(
+                          children: [
+
+                            Icon(
+                              Icons.arrow_drop_up,
+                              color: theme.primaryColor,
+                            ),
+
+                            Text.rich(
+                              style: theme.textTheme.labelLarge!.apply(
+                                color: theme.primaryColor,
+                              ),
+                              TextSpan(
+                                text: Session.coinFormatter.doubleToPercentage(4.3),
+                                children: [
+
+                                  TextSpan(
+                                    text: FlutterI18n.translate(context, "pages.dashboard.this_month"),
+                                    style: theme.textTheme.labelLarge,
+                                  ),
+
+                                  TextSpan(
+                                    text: " (${Session.coinFormatter.doubleToCoin(1200)})",
+                                  ),
+
+                                ],
+                              ),
+                            ),
+
+                          ],
+                        ),
+                      ),
+
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          spacing: 10,
+                          children: [
+
+                            TypeAccountsInfoWidget(
+                              percentageColor: theme.primaryColor,
+                              percentage: 72,
+                              text: Session.coinFormatter.doubleToCoin(102305.50),
+                            ),
+
+                            TypeAccountsInfoWidget(
+                              percentageColor: theme.colorScheme.secondaryContainer,
+                              percentage: 20,
+                              text: Session.coinFormatter.doubleToCoin(36541.84, leftSymbol: CoinEnum.dollar.coinSymbol, thousandSeparator: CoinEnum.dollar.thousandSeparator, decimalSeparator: CoinEnum.dollar.decimalSeparator),
+                            ),
+
+                            TypeAccountsInfoWidget(
+                              percentageColor: theme.colorScheme.tertiaryContainer,
+                              percentage: 10,
+                              text: Session.coinFormatter.doubleToCoin(56148.66),
+                              optionalText: "shared.investments",
+                            ),
+
+                            TypeAccountsInfoWidget(
+                              percentageColor: theme.colorScheme.onTertiary,
+                              percentage: 10,
+                              text: Session.coinFormatter.doubleToCoin(140000),
+                              optionalText: "pages.dashboard.properties",
+                            ),
+
+                          ],
+                        ),
                       ),
 
                       Divider(
-                        height: 30,
+                        height: 20,
                         thickness: 0.5,
                         color: theme.colorScheme.onSurface,
                       ),
@@ -91,7 +164,7 @@ class DashboardPage extends StatelessWidget {
                       ),
 
                       Padding(
-                        padding: const EdgeInsets.only( top: 5),
+                        padding: const EdgeInsets.only( top: 5 ),
                         child: Text(
                           accountMobx.defaultAccountAmount,
                           style: theme.textTheme.titleLarge,

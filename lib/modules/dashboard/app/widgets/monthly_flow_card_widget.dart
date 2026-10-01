@@ -21,7 +21,6 @@ class MonthlyFlowCardWidget extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: Colors.white.withValues(alpha: 0.08),
-          width: 1,
         ),
       ),
       child: Column(

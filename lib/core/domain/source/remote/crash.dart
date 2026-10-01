@@ -1,12 +1,12 @@
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:ithring_vest/session.dart';
 
 class Crash {
   final FirebaseCrashlytics _crashlytics = FirebaseCrashlytics.instance;
 
-  void userConnected( String userId ) async {
+  Future<void> userConnected( String userId ) async {
     if ( _crashlytics.isCrashlyticsCollectionEnabled ) {
       await _crashlytics.setUserIdentifier(userId);
     }

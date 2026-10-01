@@ -1,22 +1,22 @@
-import 'package:onesignal_flutter/onesignal_flutter.dart';
 import 'package:ithring_vest/session.dart';
+import 'package:onesignal_flutter/onesignal_flutter.dart';
 
 class NotificationServices {
 
   Future<void> init() async {
-    OneSignal.Debug.setLogLevel(OSLogLevel.verbose);
+    await OneSignal.Debug.setLogLevel(OSLogLevel.verbose);
     // OneSignal.initialize(EnvSettings.onesignalAppId);
     await OneSignal.Notifications.requestPermission(true);
   }
 
   Future<void> login( String userId ) async {
     Session.logs.successLog("notification_login => $userId");
-    return await OneSignal.login(userId);
+    return OneSignal.login(userId);
   }
 
   Future<void> logout() async {
     Session.logs.successLog("notification_logOut");
-    return await OneSignal.logout();
+    return OneSignal.logout();
   }
 
   String? getPlayerId() {
@@ -30,7 +30,7 @@ class NotificationServices {
     _closedApp();
   }
 
-  static void _foreground() async {
+  static Future<void> _foreground() async {
     OneSignal.Notifications.addForegroundWillDisplayListener((event) async { });
   }
 

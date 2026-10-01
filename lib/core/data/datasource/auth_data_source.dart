@@ -22,9 +22,9 @@ class AuthDataSourceImpl implements AuthDataSource {
   @override
   Future<UserModel> verifyConnection() async {
     try {
-      User? user = auth.currentUser;
+      final User? user = auth.currentUser;
       if ( user == null ) {
-        String message = "Usuário não autenticado ou sem conta";
+        final String message = "Usuário não autenticado ou sem conta";
         Session.crash.onError("UserUnauthorized => ", error: message);
         throw UnauthorizedException(message);
       }
@@ -108,7 +108,7 @@ class AuthDataSourceImpl implements AuthDataSource {
   Future<UserModel> _getUserData( String userId ) async {
     final response = await db.collection("users").doc(userId).get();
     if ( !response.exists ) {
-      String message = "Não foi possível encontrar o usuário";
+      final String message = "Não foi possível encontrar o usuário";
       Session.crash.onError("UserNotFound => ", error: message);
       throw UnauthorizedException(message);
     }

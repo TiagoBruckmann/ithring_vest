@@ -1,4 +1,4 @@
-import 'package:dartz/dartz.dart';
+import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
 import 'package:ithring_vest/core/data/repositories/coin_repo.dart';
 import 'package:ithring_vest/core/domain/entities/coin_entity.dart';
@@ -10,7 +10,7 @@ class CoinUseCase {
   CoinUseCase(this._repo);
 
   Future<Either<Failure, List<CoinEntity>>> getCoins() async {
-    return await _repo.getCoins();
+    return _repo.getCoins();
   }
 
 }

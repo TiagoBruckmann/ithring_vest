@@ -1,8 +1,8 @@
+import 'package:equatable/equatable.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_masked_text2/flutter_masked_text2.dart';
 import 'package:injectable/injectable.dart';
-import 'package:equatable/equatable.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/entities/card_entity.dart';
 import 'package:ithring_vest/core/domain/entities/category_entity.dart';
@@ -50,7 +50,7 @@ class RegisterCubit extends Cubit<RegisterState> {
     emit(RegisterLoadingState());
 
     if ( Session.user.stepMissing == StepMissingEnum.categories.name ) {
-      return await _getDefaultCategories();
+      return _getDefaultCategories();
     }
 
     if ( Session.user.stepMissing == StepMissingEnum.categoriesSelected.name ) {
@@ -72,7 +72,7 @@ class RegisterCubit extends Cubit<RegisterState> {
     }
 
     if ( Session.user.stepMissing == StepMissingEnum.creditCard.name ) {
-      return await _getAccount();
+      return _getAccount();
     }
 
     await _getCoins();
@@ -254,15 +254,16 @@ class RegisterCubit extends Cubit<RegisterState> {
     );
 
     final response = await _authUseCase.registerUserWithEmail(user, currentState.passwordController.text.trim());
-    response.fold(
+    await response.fold(
       (failure) {
         showError(failure.message);
         emit(RegisterCredentialState());
       },
       (user) async {
+        Session.user = user;
         currentState.dispose();
         showSuccess("toast.success.user_created");
-        return await _getDefaultCategories();
+        return _getDefaultCategories();
       },
     );
   }
@@ -297,8 +298,8 @@ class RegisterCubit extends Cubit<RegisterState> {
 
     final categories = List<CategoryEntity>.from(currentState.categories);
 
-    final revenueCategory = categories.firstWhere((category) => category.isRevenue && category.isSelected, orElse: () => CategoryEntity.empty());
-    final essentialCategory = categories.firstWhere((category) => category.isEssentialExpense && category.isSelected, orElse: () => CategoryEntity.empty());
+    final revenueCategory = categories.firstWhere((category) => category.isRevenue && category.isSelected, orElse: CategoryEntity.empty);
+    final essentialCategory = categories.firstWhere((category) => category.isEssentialExpense && category.isSelected, orElse: CategoryEntity.empty);
 
     if ( revenueCategory.id.trim().isEmpty || essentialCategory.id.trim().isEmpty ) {
       return showError("toast.error.categories");
@@ -311,7 +312,7 @@ class RegisterCubit extends Cubit<RegisterState> {
     selectedCategories.retainWhere((category) => category.isSelected);
 
     final response = await _categoryUseCase.createUserCategories(selectedCategories);
-    response.fold(
+    await response.fold(
       (failure) {
         showError(failure.message);
         emit(RegisterCategoriesState(categories: registerCategoriesState.categories));
@@ -372,6 +373,7 @@ class RegisterCubit extends Cubit<RegisterState> {
       emit(
         currentState.copyWith(
           categories: updatedCategories,
+          controllers: _manageCategoriesController(updatedCategories),
         ),
       );
 
@@ -513,6 +515,28 @@ class RegisterCubit extends Cubit<RegisterState> {
     );
   }
 
+  void selectClosedDate( int day ) {
+    final currentState = state;
+    if ( currentState is RegisterCardState ) {
+      return emit(
+        currentState.copyWith(
+          closedDate: day,
+        ),
+      );
+    }
+  }
+
+  void selectDueDate( int day ) {
+    final currentState = state;
+    if ( currentState is RegisterCardState ) {
+      return emit(
+        currentState.copyWith(
+          dueDate: day,
+        ),
+      );
+    }
+  }
+
   Future<void> validateAndRegisterCard() async {
     final currentState = state as RegisterCardState;
     if ( !Session.formKey.currentState!.validate() ) {
@@ -531,6 +555,8 @@ class RegisterCubit extends Cubit<RegisterState> {
       coinSymbol: Session.user.coinSymbol,
       thousandSeparator: Session.user.thousandSeparator,
       decimalSeparator: Session.user.decimalSeparator,
+      closedDate: currentState.closedDate,
+      dueDate: currentState.dueDate,
     );
 
     final response = await _cardUseCase.createCard(card);

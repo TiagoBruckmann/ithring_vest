@@ -1,4 +1,4 @@
-import 'package:dartz/dartz.dart';
+import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
 import 'package:ithring_vest/core/data/datasource/account_data_source.dart';
 import 'package:ithring_vest/core/data/exceptions/exception.dart';
@@ -34,7 +34,7 @@ class AccountRepoImpl implements AccountRepo {
   @override
   Future<Either<Failure, AccountEntity>> createUserAccount( AccountEntity account ) async {
     try {
-      AccountModel accountModel = AccountModel.fromEntity(account);
+      final AccountModel accountModel = AccountModel.fromEntity(account);
       await _dataSource.createUserAccount(accountModel);
       return right(accountModel);
     } on UnauthorizedException catch (e) {

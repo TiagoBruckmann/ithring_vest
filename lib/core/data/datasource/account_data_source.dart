@@ -1,8 +1,8 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:injectable/injectable.dart';
 import 'package:ithring_vest/core/data/exceptions/exception.dart';
 import 'package:ithring_vest/core/data/model/account_model.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:ithring_vest/core/domain/enums/step_missing_enum.dart';
 import 'package:ithring_vest/session.dart';
 
@@ -32,32 +32,67 @@ class AccountDataSourceImpl implements AccountDataSource {
           .map((doc) => AccountModel.fromJson(doc.data()))
           .toList();
 
-      List<AccountModel> tempList = List.from(list);
-      tempList.retainWhere((account) => account.father.trim().isNotEmpty);
+      final List<AccountModel> fatherList = List.from(list);
+      fatherList.retainWhere((account) => account.father.trim().isNotEmpty);
 
-      for ( final account in tempList ) {
+      for ( final account in fatherList ) {
         final fatherAccountId = list.indexWhere((element) => element.id.trim() == account.father.trim());
 
         if ( !fatherAccountId.isNegative ) {
           final fatherAccount = list[fatherAccountId];
           list.removeAt(fatherAccountId);
-          fatherAccount.children.add(account);
+
+          if ( account.isInvestmentAccount ) {
+            fatherAccount.investmentChildren.add(account);
+          } else {
+            fatherAccount.accountsChildren.add(account);
+          }
+
           list.insert(fatherAccountId, fatherAccount);
           list.removeWhere((element) => element.id.trim() == account.id.trim());
         }
 
       }
-      tempList.clear();
+      fatherList.clear();
+
+      final List<AccountModel> tempList = List.from(list);
+
+      for ( final account in tempList ) {
+
+        double investmentAmount = 0;
+        double childrenAmount = 0;
+
+        for ( final item in account.investmentChildren ) {
+          investmentAmount += Session.coinFormatter.coinToDouble(item.amount);
+        }
+
+        for ( final item in account.accountsChildren ) {
+          childrenAmount += Session.coinFormatter.coinToDouble(item.amount);
+        }
+
+        final double totalAmount = Session.coinFormatter.coinToDouble(account.amount) + investmentAmount + childrenAmount;
+
+        final accountIndex = list.indexWhere((element) => element.id.trim() == account.id);
+        final fatherAccount = list[accountIndex];
+        list.removeAt(accountIndex);
+
+        list.insert(accountIndex, fatherAccount.copyModelWith(
+          investmentAmount: investmentAmount,
+          childrenAmount: childrenAmount,
+          totalAmount: totalAmount,
+        ));
+
+      }
 
       return list..sort((a, b) => a.amount.compareTo(b.amount));
 
     } on UnauthorizedException {
       rethrow;
     } on FirebaseException catch (e, st) {
-      Session.crash.onError("getUserCategories_FirebaseException", error: e, stackTrace: st);
+      Session.crash.onError("getUserAccounts_FirebaseException", error: e, stackTrace: st);
       throw ServerExceptions(e.message ?? e.toString());
     } catch (e, st) {
-      Session.crash.onError("getUserCategories_error", error: e, stackTrace: st);
+      Session.crash.onError("getUserAccounts_error", error: e, stackTrace: st);
       throw GeneralException(e.toString());
     }
   }
@@ -73,7 +108,7 @@ class AccountDataSourceImpl implements AccountDataSource {
       await batch.commit();
 
       if ( Session.user.stepMissing.trim() == StepMissingEnum.accounts.name ) {
-        db.collection("users").doc(userId).update(Session.user.updStatusRegisterJson());
+        await db.collection("users").doc(userId).update(Session.user.updStatusRegisterJson());
       }
 
     } on UnauthorizedException {
@@ -92,7 +127,7 @@ class AccountDataSourceImpl implements AccountDataSource {
     try {
       _validateUser();
       final WriteBatch batch = db.batch();
-      final DocumentReference docRef = db.collection("accounts").doc(json["id"]);
+      final DocumentReference docRef = db.collection("accounts").doc(json["id"] as String);
       batch.update(docRef, json);
       await batch.commit();
 

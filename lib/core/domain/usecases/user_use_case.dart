@@ -1,4 +1,4 @@
-import 'package:dartz/dartz.dart';
+import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
 import 'package:ithring_vest/core/data/repositories/user_repo.dart';
 import 'package:ithring_vest/core/domain/entities/user_entity.dart';
@@ -10,7 +10,7 @@ class UserUseCase {
   UserUseCase( this._repo );
 
   Future<Either<Failure, void>> updateUser( UserEntity user ) async {
-    return await _repo.updateUser(user.updStatusRegisterJson());
+    return _repo.updateUser(user.updStatusRegisterJson());
   }
 
 }

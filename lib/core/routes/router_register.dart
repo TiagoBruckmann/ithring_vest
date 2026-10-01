@@ -8,6 +8,7 @@ import 'package:ithring_vest/modules/auth/routes/auth_path.dart';
 import 'package:ithring_vest/modules/auth/routes/auth_route.dart';
 import 'package:ithring_vest/modules/dashboard/routes/dash_path.dart';
 import 'package:ithring_vest/modules/dashboard/routes/dash_route.dart';
+import 'package:ithring_vest/modules/wallet/routes/wallet_route.dart';
 import 'package:ithring_vest/session.dart';
 
 class RouterRegister {
@@ -19,6 +20,7 @@ class RouterRegister {
     routes: [
       ...AuthRoute.getInstance().routes,
       ...DashRoute.getInstance().routes,
+      ...WalletRoute.getInstance().routes,
       // ...SettingsRoute.getInstance().routes,
       // ...NewSaleRoute.getInstance().routes,
     ],
@@ -33,7 +35,6 @@ class RouterRegister {
       child: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
 
             SvgPicture.asset(

@@ -14,16 +14,18 @@ class RegisterHeaderWidget extends StatelessWidget {
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisAlignment: MainAxisAlignment.start,
       children: [
 
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
 
-            for ( int i = 0; i < step; i++ ) ...[
+            for ( int i = 0; i < 5; i++ ) ...[
 
               CircleAvatar(
+                backgroundColor: ( i > ( step - 1 ) )
+                    ? theme.colorScheme.onSurface
+                    : theme.primaryColor,
                 child: Padding(
                   padding: const EdgeInsets.all(3),
                   child: Text(
@@ -36,12 +38,14 @@ class RegisterHeaderWidget extends StatelessWidget {
                 ),
               ),
 
-              if ( i < step - 1 )
+              if ( i < 4 )
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.symmetric( horizontal: 5 ),
                     child: Divider(
-                      color: theme.primaryColorDark,
+                      color: ( i >= ( step - 1 ) )
+                          ? theme.colorScheme.onSurface
+                          : theme.primaryColorDark,
                     ),
                   ),
                 ),

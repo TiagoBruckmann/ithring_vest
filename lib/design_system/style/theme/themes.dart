@@ -10,9 +10,9 @@ class Themes {
   // Theme - DARK
   // .****************
   static final _colorSchemeDark = ColorScheme.dark(
-    brightness: Brightness.dark,
     primary: AppColorsDark.primaryGreen,
     secondary: AppColorsDark.primaryPurple,
+    secondaryContainer: AppColorsDark.neonPurple,
     surface: AppColorsDark.cardsBackground,
     error: AppColorsDark.expenses,
     onPrimary: AppColorsDark.primaryText,
@@ -20,6 +20,7 @@ class Themes {
     onSurface: AppColorsDark.secondaryText,
     tertiary: AppColorsDark.tertiaryText,
     onTertiary: AppColorsDark.warning,
+    tertiaryContainer: AppColorsDark.neonBlue,
   );
 
   static final _textThemeDark = TextTheme(
@@ -102,7 +103,7 @@ class Themes {
       backgroundColor: AppColorsDark.primaryBackground,
       foregroundColor: AppColorsDark.primaryText,
       elevation: 0,
-      centerTitle: true,
+      centerTitle: false,
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,
       iconTheme: IconThemeData(
@@ -192,8 +193,7 @@ class Themes {
       style: ElevatedButton.styleFrom(
         backgroundColor: AppColorsDark.primaryGreen,
         foregroundColor: AppColorsDark.primaryBackground,
-        disabledBackgroundColor:
-        AppColorsDark.unableText.withValues(alpha: 0.2),
+        disabledBackgroundColor: AppColorsDark.unableText.withValues(alpha: 0.2),
         disabledForegroundColor: AppColorsDark.unableText,
         elevation: 0,
         shadowColor: Colors.transparent,
@@ -384,13 +384,11 @@ class Themes {
   static final _colorSchemeLight = ColorScheme.light(
     primary: AppColorsLight.primaryGreen,
     secondary: AppColorsLight.primaryPurple,
-    surface: AppColorsLight.cardsBackground,
     error: AppColorsLight.error,
     onPrimary: AppColorsLight.primaryText,
     onSecondary: AppColorsLight.hoverGreen,
     onSurface: AppColorsLight.primaryText,
     onError: AppColorsLight.primaryText,
-    brightness: Brightness.light,
     onTertiary: AppColorsLight.warning,
   );
 

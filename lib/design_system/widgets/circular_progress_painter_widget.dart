@@ -1,12 +1,12 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 
-class CircularProgressPainter extends CustomPainter {
+class CircularProgressPainterWidget extends CustomPainter {
   final double progress;
   final Color primaryColor;
   final Color backgroundColor;
 
-  CircularProgressPainter({
+  CircularProgressPainterWidget({
     required this.progress,
     required this.primaryColor,
     required this.backgroundColor,

@@ -6,7 +6,7 @@ class Navigation {
   bool canPop() => Session.globalContext.currentContext!.canPop();
 
   Future<dynamic> push( String path, { Object? object } ) async {
-    return await Session.globalContext.currentState!.context.push(path, extra: object);
+    return Session.globalContext.currentState!.context.push(path, extra: object);
   }
 
   void go( String path, { Object? object } ) {

@@ -3,22 +3,21 @@ import 'package:ithring_vest/session.dart';
 
 class CoinFormatter {
 
-  String doubleToCoin( double value ) {
+  String doubleToCoin( double value, { String? leftSymbol, String? thousandSeparator, String? decimalSeparator } ) {
     return MoneyMaskedTextController(
-      leftSymbol: "${Session.user.coinSymbol} ",
+      leftSymbol: "${leftSymbol ?? Session.user.coinSymbol} ",
       initialValue: value,
-      thousandSeparator: Session.user.thousandSeparator,
-      decimalSeparator: Session.user.decimalSeparator,
-      precision: 2,
+      thousandSeparator: thousandSeparator ?? Session.user.thousandSeparator,
+      decimalSeparator: decimalSeparator ?? Session.user.decimalSeparator,
     ).text;
   }
 
-  String doubleToPercentage( double value ) {
+  String doubleToPercentage( double value, { int precision = 2 }) {
     return MoneyMaskedTextController(
       initialValue: value,
-      thousandSeparator: ".",
+      decimalSeparator: ( precision == 2 ) ? "." : "",
       rightSymbol: "%",
-      precision: 2,
+      precision: precision,
     ).text;
   }
 

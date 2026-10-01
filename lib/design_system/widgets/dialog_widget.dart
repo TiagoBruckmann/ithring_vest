@@ -3,7 +3,7 @@ import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/session.dart';
 
 Future<dynamic> showCustomDialog( Widget widget ) async {
-  return await showDialog(
+  return showDialog(
     context: Session.globalContext.currentContext!,
     barrierDismissible: false,
     builder: ( builder ) => widget,
@@ -40,7 +40,7 @@ Widget showDefaultDialog({
         ),
 
         IconButton(
-          onPressed: () => Session.navigation.pop(),
+          onPressed: Session.navigation.pop,
           icon: Icon(
             Icons.close,
           ),
@@ -66,7 +66,7 @@ Widget showDefaultDialog({
         },
         style: TextButton.styleFrom(
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 8),
+          padding: const EdgeInsets.symmetric(vertical: 8),
         ),
         child: Text(
           FlutterI18n.translate(builder, textCancel ?? "shared.btn_cancel"),
@@ -88,7 +88,7 @@ Widget showDefaultDialog({
         },
         style: TextButton.styleFrom(
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 8),
+          padding: const EdgeInsets.symmetric(vertical: 8),
         ),
         child: Text(
           FlutterI18n.translate(builder, textConfirm ?? "shared.btn_confirm"),

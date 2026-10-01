@@ -29,7 +29,7 @@ class RegisterCreditCardWidget extends StatelessWidget {
             ),
 
             ListTile(
-              onTap: () => cubit.skipCreditCard(),
+              onTap: cubit.skipCreditCard,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
                 side: BorderSide(
@@ -129,6 +129,141 @@ class RegisterCreditCardWidget extends StatelessWidget {
               ),
             ),
 
+            Row(
+              spacing: 10,
+              children: [
+
+                Flexible(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+
+                      Padding(
+                        padding: const EdgeInsets.only( left: 10, bottom: 5 ),
+                        child: Text(
+                          FlutterI18n.translate(context, "fields.closed_date.label"),
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+
+                      PopupMenuButton<int>(
+                        initialValue: state.getDefaultClosedDate(),
+                        onSelected: cubit.selectClosedDate,
+                        child: Card(
+                          elevation: 0,
+                          color: theme.inputDecorationTheme.fillColor,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            side: theme.inputDecorationTheme.border!.borderSide,
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+
+                                Text(
+                                  state.closedDate.toString(),
+                                  style: const TextStyle(fontWeight: FontWeight.w600),
+                                ),
+
+                                const SizedBox(width: 8),
+
+                                const Icon(
+                                  Icons.keyboard_arrow_down,
+                                ),
+
+                              ],
+                            ),
+                          ),
+                        ),
+                        itemBuilder: (builder) {
+
+                          return state.getDaysList().map(( day ) {
+                            return PopupMenuItem<int>(
+                              value: day,
+                              child: Text(
+                                day.toString(),
+                              ),
+                            );
+                          }).toList();
+
+                        },
+                      ),
+
+                    ],
+                  ),
+                ),
+
+                Flexible(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+
+                      Padding(
+                        padding: const EdgeInsets.only( left: 10, bottom: 5 ),
+                        child: Text(
+                          FlutterI18n.translate(context, "fields.due_date.label"),
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+
+                      PopupMenuButton<int>(
+                        initialValue: state.getDefaultDueDate(),
+                        onSelected: cubit.selectDueDate,
+                        child: Card(
+                          elevation: 0,
+                          color: theme.inputDecorationTheme.fillColor,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            side: theme.inputDecorationTheme.border!.borderSide,
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+
+                                Text(
+                                  state.dueDate.toString(),
+                                  style: const TextStyle(fontWeight: FontWeight.w600),
+                                ),
+
+                                const SizedBox(width: 8),
+
+                                const Icon(
+                                  Icons.keyboard_arrow_down,
+                                ),
+
+                              ],
+                            ),
+                          ),
+                        ),
+                        itemBuilder: (builder) {
+
+                          return state.getDaysList().map(( day ) {
+                            return PopupMenuItem<int>(
+                              value: day,
+                              child: Text(
+                                day.toString(),
+                              ),
+                            );
+                          }).toList();
+
+                        },
+                      ),
+
+                    ],
+                  ),
+                ),
+
+              ],
+            ),
+
             Padding(
               padding: const EdgeInsets.fromLTRB( 12, 12, 0, 5 ),
               child: Text(
@@ -169,7 +304,7 @@ class RegisterCreditCardWidget extends StatelessWidget {
             ),
 
             DefaultButton(
-              function: () => cubit.validateAndRegisterCard(),
+              function: cubit.validateAndRegisterCard,
               text: "pages.login.register_card.btn",
             ),
 

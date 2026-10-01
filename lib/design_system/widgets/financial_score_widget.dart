@@ -3,7 +3,7 @@ import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/user/user_mobx.dart';
-import 'package:ithring_vest/design_system/widgets/circular_progress_painter.dart';
+import 'package:ithring_vest/design_system/widgets/circular_progress_painter_widget.dart';
 
 class FinancialScoreWidget extends StatelessWidget {
   final bool showSeeDetailsBtn;
@@ -22,7 +22,6 @@ class FinancialScoreWidget extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: theme.primaryColor,
-          width: 1,
         ),
       ),
       child: Observer(
@@ -71,14 +70,13 @@ class FinancialScoreWidget extends StatelessWidget {
               const SizedBox(height: 20),
 
               Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
 
                   SizedBox(
                     width: 110,
                     height: 110,
                     child: CustomPaint(
-                      painter: CircularProgressPainter(
+                      painter: CircularProgressPainterWidget(
                         progress: userMobx.user.financialHealth.percentage / 100,
                         primaryColor: ( userMobx.user.financialHealth.percentage > 80 )
                         ? theme.colorScheme.error
@@ -175,87 +173,5 @@ class FinancialScoreWidget extends StatelessWidget {
         }
       ),
     );
-
-    /*
-    return Card(
-      elevation: 0,
-      color: Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
-        side: BorderSide(
-          color: theme.primaryColor,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 0, 5),
-            child: Text(
-              FlutterI18n.translate(context, "pages.financial_score.title"),
-              style: theme.textTheme.titleSmall,
-            ),
-          ),
-
-          Observer(
-            builder: (context) {
-
-              return ListTile(
-                titleAlignment: ListTileTitleAlignment.top,
-                leading: _CircularScoreIndicator(
-                  score: userMobx.user.financialHealth.percentage,
-                ),
-                title: Text(
-                  FlutterI18n.translate(context, "pages.financial_score.${userMobx.user.financialHealth.name}.title"),
-                  style: theme.textTheme.titleSmall!.apply(
-                    color: theme.primaryColor,
-                  ),
-                ),
-                subtitle: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-
-                    Text(
-                      userMobx.user.financialHealth.detailedMessage != null
-                          ? FlutterI18n.translate(context, "pages.financial_score.detailed_message.${userMobx.user.financialHealth.detailedMessage}")
-                          : FlutterI18n.translate(context, "pages.financial_score.${userMobx.user.financialHealth.name}.subtitle"),
-                      style: theme.textTheme.titleSmall,
-                    ),
-
-                    Visibility(
-                      visible: showSeeDetailsBtn,
-                      child: Padding(
-                        padding: const EdgeInsets.only( top: 5 ),
-                        child: OutlinedButton(
-                          onPressed: () {},
-                          style: OutlinedButton.styleFrom(
-                            side: BorderSide(
-                                color: theme.primaryColor,
-                                width: 0.5
-                            ),
-                          ),
-                          child: Text(
-                            FlutterI18n.translate(context, "pages.financial_score.btn_details"),
-                            style: theme.textTheme.titleSmall,
-                          ),
-                        ),
-                      ),
-                    ),
-
-                  ],
-                ),
-                trailing: Icon(
-                  Icons.keyboard_arrow_right,
-                ),
-              );
-
-            }
-          ),
-
-        ],
-      ),
-    );
-    */
   }
 }

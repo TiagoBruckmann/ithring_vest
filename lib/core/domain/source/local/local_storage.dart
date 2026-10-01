@@ -28,9 +28,11 @@ class LocalStorage {
   }
 
   Future <void> clearLoginData() async {
-    await _secureStorage.delete(key: "remember_login");
-    await _secureStorage.delete(key: "login_email");
-    await _secureStorage.delete(key: "login_password");
+    await Future.wait([
+      _secureStorage.delete(key: "remember_login"),
+      _secureStorage.delete(key: "login_email"),
+      _secureStorage.delete(key: "login_password"),
+    ]);
   }
 
 }

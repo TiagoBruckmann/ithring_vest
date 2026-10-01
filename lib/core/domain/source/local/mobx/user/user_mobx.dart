@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
+import 'package:injectable/injectable.dart';
 import 'package:ithring_vest/core/domain/entities/user_entity.dart';
 import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx.dart';
@@ -8,7 +9,6 @@ import 'package:ithring_vest/core/domain/source/local/mobx/categories/category_m
 import 'package:ithring_vest/design_system/widgets/dialog_widget.dart';
 import 'package:ithring_vest/session.dart';
 import 'package:mobx/mobx.dart';
-import 'package:injectable/injectable.dart';
 
 part 'user_mobx.g.dart';
 
@@ -94,7 +94,7 @@ abstract class _UserMobx with Store {
 
     double sumPercentages = 0;
     for ( final item in financialStatus ) {
-      sumPercentages += item["percentage"];
+      sumPercentages += item["percentage"] as double;
     }
 
     final averagePercentage = (sumPercentages / financialStatus.length).round();
@@ -141,7 +141,7 @@ abstract class _UserMobx with Store {
 
   @action
   Future<void> exitApp() async {
-    return await showCustomDialog(
+    return showCustomDialog(
       showDefaultDialog(
         title: "modal.exit_app.title",
         body: Text(

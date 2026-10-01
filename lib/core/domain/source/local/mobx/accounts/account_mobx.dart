@@ -38,7 +38,7 @@ abstract class _AccountMobx with Store {
         await categoryMobx.getCategories();
 
         accountList.addAll(accounts);
-        final emergencyReserve = accountList.firstWhere((account) => account.name.contains("emergency_reserve"), orElse: () => AccountEntity.empty());
+        final emergencyReserve = accountList.firstWhere((account) => account.name.contains("emergency_reserve"), orElse: AccountEntity.empty);
 
         if ( emergencyReserve.id.trim().isNotEmpty ) {
           emergencyReserveAccount = emergencyReserve;

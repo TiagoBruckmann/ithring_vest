@@ -194,7 +194,7 @@ class RegisterUpdSelectedCategoryWidget extends StatelessWidget {
               ),
 
             DefaultButton(
-              function: () => cubit.validateUpdSelectedCategories(),
+              function: cubit.validateUpdSelectedCategories,
               text: "shared.btn_continue",
             ),
 

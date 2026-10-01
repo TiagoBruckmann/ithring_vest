@@ -45,7 +45,6 @@ class RegisterUserCategoryWidget extends StatelessWidget {
             crossAxisCount: 3,
             crossAxisSpacing: 8,
             mainAxisSpacing: 8,
-            childAspectRatio: 1.0,
           ),
           itemBuilder: (context, index) {
 
@@ -160,7 +159,7 @@ class RegisterUserCategoryWidget extends StatelessWidget {
           buildCategoryGrid(state.getNonEssentialCategoriesList()),
 
           DefaultButton(
-            function: () => cubit.validateCategoriesSelection(),
+            function: cubit.validateCategoriesSelection,
             text: "shared.btn_continue",
           ),
 

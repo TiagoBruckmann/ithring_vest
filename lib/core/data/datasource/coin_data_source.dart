@@ -1,7 +1,7 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:injectable/injectable.dart';
 import 'package:ithring_vest/core/data/exceptions/exception.dart';
 import 'package:ithring_vest/core/data/model/coin_model.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:ithring_vest/session.dart';
 
 abstract class CoinDataSource {

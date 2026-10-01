@@ -134,6 +134,7 @@ class RegisterUserWidget extends StatelessWidget {
               controller: state.nameController,
               keyboardType: TextInputType.name,
               textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.next,
               validator: (value) => Session.fieldsValidation.validateName(value ?? ""),
               decoration: InputDecoration(
                 labelText: FlutterI18n.translate(context, "fields.name.label"),
@@ -160,7 +161,6 @@ class RegisterUserWidget extends StatelessWidget {
               scrollDirection: Axis.horizontal,
               physics: const ClampingScrollPhysics(),
               child: Wrap(
-                direction: Axis.horizontal,
                 spacing: 12,
                 children: [
 
@@ -179,6 +179,7 @@ class RegisterUserWidget extends StatelessWidget {
             TextFormField(
               controller: state.emailController,
               keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.next,
               validator: (value) => Session.fieldsValidation.validateEmail(value ?? ""),
               decoration: InputDecoration(
                 labelText: FlutterI18n.translate(context, "fields.email.label"),
@@ -194,7 +195,8 @@ class RegisterUserWidget extends StatelessWidget {
             TextFormField(
               controller: state.passwordController,
               obscureText: state.obscurePassword,
-              onChanged: (value) => Session.fieldsValidation.isValidPassword(value),
+              textInputAction: TextInputAction.next,
+              onChanged: Session.fieldsValidation.isValidPassword,
               validator: (value) => Session.fieldsValidation.validatePassword(value ?? ""),
               decoration: InputDecoration(
                 labelText: FlutterI18n.translate(context, "fields.password.label"),
@@ -203,7 +205,7 @@ class RegisterUserWidget extends StatelessWidget {
                   "fields.password.hint",
                 ),
                 suffixIcon: GestureDetector(
-                  onTap: () => cubit.togglePwdVisibility(),
+                  onTap: cubit.togglePwdVisibility,
                   child: Padding(
                     padding: const EdgeInsets.only(right: 16),
                     child: Icon(
@@ -222,7 +224,8 @@ class RegisterUserWidget extends StatelessWidget {
             TextFormField(
               controller: state.confirmPasswordController,
               obscureText: state.obscureConfirmPassword,
-              onChanged: (value) => Session.fieldsValidation.isValidPassword(value),
+              textInputAction: TextInputAction.done,
+              onChanged: Session.fieldsValidation.isValidPassword,
               validator: (value) => Session.fieldsValidation.validatePassword(state.passwordController.text, isConfirm: true, confirmPassword: value ?? ""),
               decoration: InputDecoration(
                 labelText: FlutterI18n.translate(context, "fields.password.confirm_password"),
@@ -231,7 +234,7 @@ class RegisterUserWidget extends StatelessWidget {
                   "fields.password.hint",
                 ),
                 suffixIcon: GestureDetector(
-                  onTap: () => cubit.toggleConfirmPwdVisibility(),
+                  onTap: cubit.toggleConfirmPwdVisibility,
                   child: Padding(
                     padding: const EdgeInsets.only(right: 16),
                     child: Icon(
@@ -252,7 +255,7 @@ class RegisterUserWidget extends StatelessWidget {
             ),
 
             DefaultButton(
-              function: () => cubit.validateCredentialsFields(),
+              function: cubit.validateCredentialsFields,
               text: "shared.btn_continue",
             ),
 

@@ -1,6 +1,6 @@
 import 'package:flutter_i18n/flutter_i18n.dart';
-import 'package:validadores/ValidarEmail.dart';
 import 'package:ithring_vest/session.dart';
+import 'package:validadores/ValidarEmail.dart';
 
 class FieldsValidationUtils {
 

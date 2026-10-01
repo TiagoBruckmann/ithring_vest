@@ -26,7 +26,6 @@ class SplashPage extends StatelessWidget {
 
             return Column(
               mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
 
                 Padding(

@@ -48,7 +48,7 @@ class SharedUtils {
   }
 
   double percentageMathOperation( double valueLimit, double spent ) {
-    double rest = valueLimit - spent;
+    final double rest = valueLimit - spent;
     double percentageEssential = double.parse((( rest / valueLimit - 1) * 100).toString().replaceAll("-", ""));
     if ( percentageEssential.isNaN || percentageEssential.isInfinite ) {
       percentageEssential = 0;
@@ -59,7 +59,7 @@ class SharedUtils {
 
   Future<void> openAppStore() async {
 
-    Uri url = Uri.https("play.google.com", "store/apps/details", {
+    final Uri url = Uri.https("play.google.com", "store/apps/details", {
       "id": "dev.tiagobruckmann.ithring_vest",
     });
 
@@ -69,9 +69,8 @@ class SharedUtils {
         mode: LaunchMode.externalApplication,
       );
     } else {
-      String errorMessage = "Could not launch appStoreLink";
+      final String errorMessage = "Could not launch appStoreLink";
       Session.crash.onError("openAppStore", error: errorMessage);
-      throw errorMessage;
     }
   }
 

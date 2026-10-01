@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
+import 'package:ithring_vest/modules/dashboard/routes/dash_path.dart';
+import 'package:ithring_vest/modules/wallet/routes/wallet_path.dart';
+import 'package:ithring_vest/session.dart';
 
 class BottomNavigationBarWidget extends StatelessWidget {
   final int selectedIndex;
@@ -23,11 +26,15 @@ class BottomNavigationBarWidget extends StatelessWidget {
       return Expanded(
         child: InkWell(
           onTap: () {
-            /*
             if ( index == 0 ) {
-              Session.navigatorKey.currentState?.pushNamed("/accounts");
+              Session.navigation.go(DashPath().dashboard);
+              return;
             }
-            */
+
+            if ( index == 3 ) {
+              Session.navigation.go(WalletPath().wallet);
+              return;
+            }
           },
           splashColor: Colors.transparent,
           highlightColor: Colors.transparent,
@@ -62,7 +69,6 @@ class BottomNavigationBarWidget extends StatelessWidget {
         border: const Border(
           top: BorderSide(
             color: Color(0xFF1E2630), // Borda superior sutil
-            width: 1,
           ),
         ),
       ),

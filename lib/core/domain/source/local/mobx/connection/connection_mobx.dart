@@ -1,9 +1,10 @@
 import 'dart:async';
+
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/services.dart';
+import 'package:injectable/injectable.dart';
 import 'package:ithring_vest/session.dart';
 import 'package:mobx/mobx.dart';
-import 'package:injectable/injectable.dart';
 
 part 'connection_mobx.g.dart';
 
@@ -30,17 +31,17 @@ abstract class _ConnectionMobx with Store {
   @action
   Future<void> _verifyConnection() async {
 
-    List<ConnectivityResult> result = [];
+    final List<ConnectivityResult> result = [];
 
     try {
       result.addAll(await _connectivity.checkConnectivity());
 
       if ( result.contains( ConnectivityResult.bluetooth ) || result.contains( ConnectivityResult.none ) ) {
-        return _updateConnectionStatus(ConnectivityResult.none);
+        return await _updateConnectionStatus(ConnectivityResult.none);
       }
 
       result.removeWhere((connection) => connection == ConnectivityResult.bluetooth || connection == ConnectivityResult.none);
-      return _updateConnectionStatus(result.last);
+      return await _updateConnectionStatus(result.last);
 
     } on PlatformException catch (e) {
       Session.logs.errorLog("verify_connection_error => ${e.code}");
@@ -63,7 +64,7 @@ abstract class _ConnectionMobx with Store {
   @action
   void listenChangeConnectivityState() {
     _subscription = _connectivity.onConnectivityChanged.listen((event) async {
-      return await _verifyConnection();
+      return _verifyConnection();
     });
   }
 

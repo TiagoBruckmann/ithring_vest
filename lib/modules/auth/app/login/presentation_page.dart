@@ -38,7 +38,7 @@ class PresentationPage extends StatelessWidget {
 
     return PopScope(
       canPop: false,
-      onPopInvokedWithResult: ( canPop, objet ) async => await userMobx.exitApp(),
+      onPopInvokedWithResult: ( canPop, objet ) async => userMobx.exitApp(),
       child: Scaffold(
         body: Container(
           decoration: BoxDecoration(

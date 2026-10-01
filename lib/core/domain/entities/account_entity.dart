@@ -7,29 +7,32 @@ import 'package:ithring_vest/session.dart';
 class AccountEntity extends Equatable {
 
   final String id, name, typeAccount, amount, oldBalance, father;
-  final bool isDefault, isBlocked;
-  final double qtdStock;
+  final bool isDefault, isBlocked, isInvestmentAccount;
+  final double qtdStock, investmentAmount, childrenAmount, totalAmount;
   final Icon icon;
   final String? coinSymbol, thousandSeparator, decimalSeparator;
-  final List<AccountEntity> children;
+  final List<AccountEntity> investmentChildren;
+  final List<AccountEntity> accountsChildren;
 
   const AccountEntity({
     required this.name, required this.typeAccount,
     required this.amount, required this.oldBalance, required this.isDefault,
-    required this.isBlocked, required this.qtdStock, required this.icon,
+    required this.isBlocked, required this.isInvestmentAccount, required this.qtdStock, required this.icon,
     this.id = "", this.father = "", this.coinSymbol, this.thousandSeparator,
-    this.decimalSeparator, this.children = const [],
+    this.decimalSeparator, this.investmentChildren = const [], this.accountsChildren = const [],
+    this.investmentAmount = 0, this.childrenAmount = 0, this.totalAmount = 0,
   });
 
-  const AccountEntity.empty() : id = "", name = "", coinSymbol = "", thousandSeparator = "", decimalSeparator = "", typeAccount = "", amount = "", oldBalance = "", father = "", isDefault = false, isBlocked = false, qtdStock = 0, icon = const Icon(Icons.auto_graph_rounded), children = const [];
+  const AccountEntity.empty() : id = "", name = "", coinSymbol = "", thousandSeparator = "", decimalSeparator = "", typeAccount = "", amount = "", oldBalance = "", father = "", isDefault = false, isBlocked = false, isInvestmentAccount = false, qtdStock = 0, icon = const Icon(Icons.auto_graph_rounded), investmentChildren = const [], accountsChildren = const [], investmentAmount = 0, childrenAmount = 0, totalAmount = 0;
 
-  factory AccountEntity.createAccount( String name, String amount, CoinEntity coin, TypeAccountEntity typeAccount, { bool isDefaultAccount = false, double qtdStock = 0 }) {
+  factory AccountEntity.createAccount( String name, String amount, CoinEntity coin, TypeAccountEntity typeAccount, { bool isDefaultAccount = false, bool isInvestmentAccount = false, double qtdStock = 0 }) {
     return AccountEntity(
       name: name,
       typeAccount: typeAccount.name,
       amount: amount,
       oldBalance: Session.fieldsFormatter.moneyController(0, leftSymbol: coin.symbol, thousandSeparator: coin.thousandSeparator, decimalSeparator: coin.decimalSeparator).text,
       isDefault: isDefaultAccount,
+      isInvestmentAccount: isInvestmentAccount,
       isBlocked: false,
       qtdStock: qtdStock,
       icon: typeAccount.icon!,
@@ -44,6 +47,7 @@ class AccountEntity extends Equatable {
     CoinEntity? coin,
     String? typeAccount,
     bool? isDefault,
+    bool? isInvestmentAccount,
     bool? isBlocked,
     double? amount,
     double? oldBalance,
@@ -72,6 +76,7 @@ class AccountEntity extends Equatable {
       typeAccount: typeAccount ?? this.typeAccount,
       isDefault: isDefault ?? this.isDefault,
       isBlocked: isBlocked ?? this.isBlocked,
+      isInvestmentAccount: isInvestmentAccount ?? this.isInvestmentAccount,
       amount: parsedAmount,
       oldBalance: parsedOldBalance,
       qtdStock: qtdStock ?? this.qtdStock,
@@ -90,6 +95,7 @@ class AccountEntity extends Equatable {
       "type_account": typeAccount,
       "is_default": isDefault,
       "is_blocked": isBlocked,
+      "is_investment_account": isInvestmentAccount,
       "icon": icon.icon!.codePoint,
       "icon_font_family": icon.icon!.fontFamily,
       "icon_color": icon.color!.toARGB32(),
@@ -146,7 +152,7 @@ class AccountEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-    id, name, typeAccount, amount, oldBalance, father, isDefault, isBlocked, qtdStock,
+    id, name, typeAccount, amount, oldBalance, father, isDefault, isBlocked, isInvestmentAccount, qtdStock,
     icon, coinSymbol, thousandSeparator, decimalSeparator,
   ];
 

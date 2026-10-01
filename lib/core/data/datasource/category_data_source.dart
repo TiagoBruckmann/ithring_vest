@@ -1,8 +1,8 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:injectable/injectable.dart';
 import 'package:ithring_vest/core/data/exceptions/exception.dart';
 import 'package:ithring_vest/core/data/model/category_model.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:ithring_vest/core/domain/enums/step_missing_enum.dart';
 import 'package:ithring_vest/session.dart';
 
@@ -20,6 +20,8 @@ class CategoryDataSourceImpl implements CategoryDataSource {
   final FirebaseFirestore db;
   final FirebaseAuth auth;
   CategoryDataSourceImpl( this.db, this.auth );
+
+  static const _threeYearsInMonths = 36;
 
   @override
   Future<List<CategoryModel>> getDefaultCategories() async {
@@ -45,10 +47,10 @@ class CategoryDataSourceImpl implements CategoryDataSource {
       final userId = _validateUser();
 
       final dateNow = DateTime.now();
-      int year = dateNow.year;
-      int month = dateNow.month;
+      final int year = dateNow.year;
+      final int month = dateNow.month;
 
-      String date = "$year-${Session.utils.parseNumberLessThan10(month)}";
+      final String date = "$year-${Session.utils.parseNumberLessThan10(month)}";
 
       final snapshot = await db.collection("categories").doc(date).collection(userId).get();
       return snapshot.docs
@@ -81,7 +83,7 @@ class CategoryDataSourceImpl implements CategoryDataSource {
       String date = "$year-${Session.utils.parseNumberLessThan10(month)}";
       int qtdMonths = 0;
 
-      // Cadastra para os próximos 5 anos (60 vezes).
+      // Cadastra para os próximos 3 anos (36 vezes).
       do {
 
         for ( int i = 0; i < categories.length; i += batchLimit ) {
@@ -89,7 +91,7 @@ class CategoryDataSourceImpl implements CategoryDataSource {
           final WriteBatch batch = db.batch();
 
           for ( int j = i; j < end; j++ ) {
-            CategoryModel category = categories[j];
+            final CategoryModel category = categories[j];
             final DocumentReference docRef = db.collection("categories").doc(date).collection(userId).doc(category.id);
             batch.set(docRef, category.toJson());
           }
@@ -104,13 +106,10 @@ class CategoryDataSourceImpl implements CategoryDataSource {
         }
         date = "$year-${Session.utils.parseNumberLessThan10(month)}";
 
-      } while ( qtdMonths < 60 );
+      } while ( qtdMonths < _threeYearsInMonths );
 
       if ( Session.user.stepMissing.trim() == StepMissingEnum.categories.name ) {
-        db.collection("users").doc(userId).update({
-          "step_missing": StepMissingEnum.categoriesSelected.name,
-          "updated_at": DateTime.now().toIso8601String(),
-        });
+        await db.collection("users").doc(userId).update(Session.user.updStatusRegisterJson());
       }
 
     } on UnauthorizedException {
@@ -130,13 +129,13 @@ class CategoryDataSourceImpl implements CategoryDataSource {
       final userId = _validateUser();
 
       final dateNow = DateTime.now();
-      int year = dateNow.year;
-      int month = dateNow.month;
+      final int year = dateNow.year;
+      final int month = dateNow.month;
 
-      String date = "$year-${Session.utils.parseNumberLessThan10(month)}";
+      final String date = "$year-${Session.utils.parseNumberLessThan10(month)}";
 
       final WriteBatch batch = db.batch();
-      final DocumentReference docRef = db.collection("categories").doc(date).collection(userId).doc(json["id"]);
+      final DocumentReference docRef = db.collection("categories").doc(date).collection(userId).doc(json["id"] as String);
       batch.set(docRef, json);
       await batch.commit();
 
@@ -165,7 +164,7 @@ class CategoryDataSourceImpl implements CategoryDataSource {
       String date = "$year-${Session.utils.parseNumberLessThan10(month)}";
       int qtdMonths = 0;
 
-      // Cadastra para os próximos 5 anos (60 vezes).
+      // Cadastra para os próximos 3 anos (36 vezes).
       do {
 
         for ( int i = 0; i < categories.length; i += batchLimit ) {
@@ -173,7 +172,7 @@ class CategoryDataSourceImpl implements CategoryDataSource {
           final WriteBatch batch = db.batch();
 
           for ( int j = i; j < end; j++ ) {
-            CategoryModel category = categories[j];
+            final CategoryModel category = categories[j];
             final DocumentReference docRef = db.collection("categories").doc(date).collection(userId).doc(category.id);
             batch.update(docRef, category.updateJson());
           }
@@ -188,10 +187,10 @@ class CategoryDataSourceImpl implements CategoryDataSource {
         }
         date = "$year-${Session.utils.parseNumberLessThan10(month)}";
 
-      } while ( qtdMonths < 60 );
+      } while ( qtdMonths < _threeYearsInMonths );
 
       if ( Session.user.stepMissing.trim() == StepMissingEnum.categoriesSelected.name ) {
-        db.collection("users").doc(userId).update(Session.user.updStatusRegisterJson());
+        await db.collection("users").doc(userId).update(Session.user.updStatusRegisterJson());
       }
 
     } on UnauthorizedException {
@@ -210,13 +209,13 @@ class CategoryDataSourceImpl implements CategoryDataSource {
     try {
       final userId = _validateUser();
       final dateNow = DateTime.now();
-      int year = dateNow.year;
-      int month = dateNow.month;
+      final int year = dateNow.year;
+      final int month = dateNow.month;
 
-      String date = "$year-${Session.utils.parseNumberLessThan10(month)}";
+      final String date = "$year-${Session.utils.parseNumberLessThan10(month)}";
 
       final WriteBatch batch = db.batch();
-      final DocumentReference docRef = db.collection("categories").doc(date).collection(userId).doc(json["id"]);
+      final DocumentReference docRef = db.collection("categories").doc(date).collection(userId).doc(json["id"] as String);
       batch.update(docRef, json);
       await batch.commit();
 

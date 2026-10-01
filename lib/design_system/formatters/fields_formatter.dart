@@ -5,11 +5,10 @@ class FieldsFormatter {
 
   MoneyMaskedTextController moneyController( double value, { String? leftSymbol, String? thousandSeparator, String? decimalSeparator }) {
     return MoneyMaskedTextController(
-      leftSymbol: leftSymbol ?? "${Session.user.coinSymbol} ",
+      leftSymbol: "${leftSymbol ?? Session.user.coinSymbol} ",
       initialValue: value,
       thousandSeparator: thousandSeparator ?? Session.user.thousandSeparator,
       decimalSeparator: decimalSeparator ?? Session.user.decimalSeparator,
-      precision: 2,
     );
   }
 

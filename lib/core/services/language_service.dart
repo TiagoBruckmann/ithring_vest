@@ -1,7 +1,8 @@
-import 'package:flutter_i18n/flutter_i18n.dart';
+import 'dart:io' show Platform;
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'dart:io' show Platform;
+import 'package:flutter_i18n/flutter_i18n.dart';
 
 const Iterable<Locale> supportedLocale = [
   Locale("en", "US"),
@@ -14,7 +15,6 @@ final Iterable<LocalizationsDelegate<dynamic>> localizationsDelegate = [
   const CupertinoLocalisationsDelegate(),
   FlutterI18nDelegate(
     translationLoader: FileTranslationLoader(
-      useCountryCode: false,
       basePath: "assets/languages",
       fallbackFile: ( Platform.localeName == "pt_BR" )
         ? "pt_BR"
