@@ -184,6 +184,7 @@ abstract class _CardMobx with Store {
       (cardResponse) {
 
         cardsList.add(cardResponse);
+        clearCreateCardFields();
 
         if ( isRegister ) {
           return _goToDashboard();
@@ -205,9 +206,23 @@ abstract class _CardMobx with Store {
       (success) {
         final cardIndex = cardsList.indexWhere((item) => item.id == card.id);
         cardsList[cardIndex] = card;
+        clearCreateCardFields();
         return Session.navigation.pop();
       },
     );
+  }
+
+  @action
+  void clearCreateCardFields() {
+    nameController.clear();
+    limitController.updateValue(0);
+    card = CardEntity.empty();
+    selectedAccount = const AccountEntity.empty();
+    closedDate = defaultClosedDate;
+    dueDate = defaultDueDate;
+    isUpdating = false;
+    setIsActiveCard(value: true);
+
   }
 
   @action

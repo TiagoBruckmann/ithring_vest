@@ -265,6 +265,17 @@ mixin _$CardMobx on _CardMobx, Store {
   }
 
   @override
+  void clearCreateCardFields() {
+    final _$actionInfo = _$_CardMobxActionController.startAction(
+        name: '_CardMobx.clearCreateCardFields');
+    try {
+      return super.clearCreateCardFields();
+    } finally {
+      _$_CardMobxActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
   void _goToDashboard() {
     final _$actionInfo = _$_CardMobxActionController.startAction(
         name: '_CardMobx._goToDashboard');

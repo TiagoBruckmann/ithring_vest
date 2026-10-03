@@ -26,6 +26,7 @@ class _CreateUpdCreditCardPageState extends State<CreateUpdCreditCardPage> {
   @override
   Widget build(BuildContext context) {
     return VerifyConnectionWidget(
+      popFunction: _cardMobx.clearCreateCardFields,
       isLoading: _cardMobx.isLoading,
       keyAppBar: "pages.wallet.credit_card.${widget.card != null ? "upd_card" : "register_card"}",
       child: RegisterCreditCardWidget(),
