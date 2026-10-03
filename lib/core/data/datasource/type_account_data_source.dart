@@ -19,6 +19,7 @@ class TypeAccountDataSourceImpl implements TypeAccountDataSource {
     try {
 
       final snapshot = await db.collection("default_type_account").get();
+      print("snapshot => $snapshot");
       return snapshot.docs
           .map((doc) => TypeAccountModel.fromJson(doc.data()))
           .toList();

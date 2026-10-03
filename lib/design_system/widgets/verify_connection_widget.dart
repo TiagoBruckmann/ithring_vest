@@ -21,7 +21,8 @@ class VerifyConnectionWidget extends StatelessWidget {
   final bool isLoading;
   final String loadingMessage;
   final Widget? bottomNavigationBar;
-  const VerifyConnectionWidget({ super.key, this.keyAppBar = "", this.secondaryKeyAppBar, this.appBarParams, this.actionWidgets, this.bodyPadding = 16, this.titleColor, required this.child, this.drawer, this.canPop = true, this.popFunction, this.isLoading = false, this.loadingMessage = "", this.bottomNavigationBar });
+  final Function? fabFunction;
+  const VerifyConnectionWidget({ super.key, this.keyAppBar = "", this.secondaryKeyAppBar, this.appBarParams, this.actionWidgets, this.bodyPadding = 16, this.titleColor, required this.child, this.drawer, this.canPop = true, this.popFunction, this.isLoading = false, this.loadingMessage = "", this.bottomNavigationBar, this.fabFunction });
 
   @override
   Widget build(BuildContext context) {
@@ -88,6 +89,19 @@ class VerifyConnectionWidget extends StatelessWidget {
                     : Padding(
                   padding: EdgeInsets.all(bodyPadding),
                   child: child,
+                ),
+                floatingActionButton: ( fabFunction == null )
+                ? null
+                : FloatingActionButton(
+                  onPressed: () => fabFunction!.call(),
+                  backgroundColor: theme.colorScheme.tertiaryContainer,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(30),
+                  ),
+                  child: Icon(
+                    Icons.add,
+                    color: theme.colorScheme.onPrimary,
+                  ),
                 ),
                 bottomNavigationBar: ( !connectionMobx.isValidConnection )
                     ? null

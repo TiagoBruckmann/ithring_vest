@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ithring_vest/design_system/style/app_images.dart';
 import 'package:ithring_vest/design_system/widgets/verify_connection_widget.dart';
@@ -37,7 +36,7 @@ class RouterRegister {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
 
-            SvgPicture.asset(
+            Image.asset(
               AppImages.logo,
               height: 180,
             ),

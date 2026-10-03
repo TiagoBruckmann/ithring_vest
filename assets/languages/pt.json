@@ -145,8 +145,11 @@
       },
       "accounts": {
         "title": "Contas",
-        "subaccount": "Subconta(s)",
-        "child_account": "Conta filha"
+        "subaccount": "Subconta(s) ({qtd})",
+        "child_account": "Conta filha",
+        "financial_assets": "Ativos ({qtd})",
+        "quotas": "{qtd} Cotas",
+        "medium_and_current_amount": "Médio {medium} → Atual {current}"
       }
     }
   },
@@ -274,7 +277,7 @@
     "savings": "Poupança",
     "cash": "Dinheiro",
     "international": "Conta internacional",
-    "investments": "Investimentos"
+    "investment": "Investimentos"
   },
   "default_categories": {
     "house": "Moradia",

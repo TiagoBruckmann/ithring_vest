@@ -16,7 +16,7 @@ class UserModel extends UserEntity with Equatable {
       stepMissing: json["step_missing"] as String,
       financialBalance: UserFinancialBalanceModel.fromJson(json["financial_balance"] as Map<String, dynamic>),
       settings: UserSettingsModel.fromJson(json["settings"] as Map<String, dynamic>),
-      oldBalance: json["old_balance"] as double,
+      oldBalance: json["old_balance"] as num,
       isRegisterFinished: json["is_register_finished"] as bool,
     );
   }
@@ -62,9 +62,9 @@ class UserFinancialBalanceModel extends UserFinancialBalanceEntity with Equatabl
 
   factory UserFinancialBalanceModel.fromJson( Map<String, dynamic> json ) {
     return UserFinancialBalanceModel(
-      json["essential_expenses"] as double,
-      json["non_essential_expenses"] as double,
-      json["investments"] as double,
+      json["essential_expenses"] as num,
+      json["non_essential_expenses"] as num,
+      json["investments"] as num,
     );
   }
 

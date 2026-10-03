@@ -9,6 +9,7 @@
 // coverage:ignore-file
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
+
 import 'package:cloud_firestore/cloud_firestore.dart' as _i974;
 import 'package:firebase_auth/firebase_auth.dart' as _i59;
 import 'package:get_it/get_it.dart' as _i174;
@@ -36,7 +37,7 @@ import 'package:ithring_vest/core/data/repositories/category_repo.dart'
 import 'package:ithring_vest/core/data/repositories/coin_repo.dart' as _i812;
 import 'package:ithring_vest/core/data/repositories/type_account_repo.dart'
     as _i902;
-import 'package:ithring_vest/core/data/repositories/user_repo.dart' as _i787;
+import 'package:ithring_vest/core/data/repositories/user_repo.dart' as _i788;
 import 'package:ithring_vest/core/domain/source/local/injection/module/external_module.dart'
     as _i399;
 import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx.dart'
@@ -57,7 +58,7 @@ import 'package:ithring_vest/core/domain/usecases/category_use_case.dart'
     as _i999;
 import 'package:ithring_vest/core/domain/usecases/coin_use_case.dart' as _i912;
 import 'package:ithring_vest/core/domain/usecases/type_account_use_case.dart'
-    as _i526;
+    as _i527;
 import 'package:ithring_vest/core/domain/usecases/user_use_case.dart' as _i25;
 import 'package:ithring_vest/modules/auth/app/login/cubit/login_cubit.dart'
     as _i1023;
@@ -110,8 +111,8 @@ extension GetItInjectableX on _i174.GetIt {
         () => _i53.TypeAccountDataSourceImpl(gh<_i974.FirebaseFirestore>()));
     gh.factory<_i268.AccountRepo>(
         () => _i268.AccountRepoImpl(gh<_i459.AccountDataSource>()));
-    gh.factory<_i787.UserRepo>(
-        () => _i787.UserRepoImpl(gh<_i787.UserDataSource>()));
+    gh.factory<_i788.UserRepo>(
+        () => _i788.UserRepoImpl(gh<_i787.UserDataSource>()));
     gh.factory<_i471.AuthRepo>(
         () => _i471.AuthRepoImpl(gh<_i975.AuthDataSource>()));
     gh.factory<_i363.CoinDataSource>(
@@ -122,13 +123,13 @@ extension GetItInjectableX on _i174.GetIt {
         () => _i156.CardRepoImpl(gh<_i390.CardDataSource>()));
     gh.factory<_i812.CoinRepo>(
         () => _i812.CoinRepoImpl(gh<_i363.CoinDataSource>()));
-    gh.factory<_i526.TypeAccountUseCase>(
-        () => _i526.TypeAccountUseCase(gh<_i902.TypeAccountRepo>()));
+    gh.factory<_i527.TypeAccountUseCase>(
+        () => _i527.TypeAccountUseCase(gh<_i902.TypeAccountRepo>()));
     gh.factory<_i618.AuthUseCase>(
         () => _i618.AuthUseCase(gh<_i471.AuthRepo>()));
     gh.factory<_i476.CategoryRepo>(
         () => _i476.CategoryRepoImpl(gh<_i830.CategoryDataSource>()));
-    gh.factory<_i25.UserUseCase>(() => _i25.UserUseCase(gh<_i787.UserRepo>()));
+    gh.factory<_i25.UserUseCase>(() => _i25.UserUseCase(gh<_i788.UserRepo>()));
     gh.factory<_i999.CategoryUseCase>(
         () => _i999.CategoryUseCase(gh<_i476.CategoryRepo>()));
     gh.factory<_i1023.LoginCubit>(
@@ -142,7 +143,7 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i584.CardUseCase>(
         () => _i584.CardUseCase(gh<_i156.CardRepo>()));
     gh.factory<_i706.RegisterCubit>(() => _i706.RegisterCubit(
-          gh<_i526.TypeAccountUseCase>(),
+          gh<_i527.TypeAccountUseCase>(),
           gh<_i999.CategoryUseCase>(),
           gh<_i69.AccountUseCase>(),
           gh<_i584.CardUseCase>(),

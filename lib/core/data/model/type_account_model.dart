@@ -4,7 +4,7 @@ import 'package:ithring_vest/core/domain/entities/type_account_entity.dart';
 import 'package:ithring_vest/session.dart';
 
 class TypeAccountModel extends TypeAccountEntity with Equatable {
-  TypeAccountModel({ required super.id, required super.name, super.icon, super.rate });
+  TypeAccountModel({ required super.id, required super.name, super.icon, super.rate, super.isInvestmentAccount });
 
   factory TypeAccountModel.fromJson( Map<String, dynamic> json ) {
 
@@ -23,6 +23,7 @@ class TypeAccountModel extends TypeAccountEntity with Equatable {
       name: json["name"] as String,
       icon: icon,
       rate: rate,
+      isInvestmentAccount: json["is_investment_account"] as bool? ?? false
     );
   }
 
