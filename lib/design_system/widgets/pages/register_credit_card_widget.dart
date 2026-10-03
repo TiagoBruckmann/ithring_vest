@@ -1,0 +1,408 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_i18n/flutter_i18n.dart';
+import 'package:flutter_mobx/flutter_mobx.dart';
+import 'package:ithring_vest/core/domain/entities/account_entity.dart';
+import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/card/card_mobx.dart';
+import 'package:ithring_vest/design_system/widgets/default_button.dart';
+import 'package:ithring_vest/modules/auth/app/register/widgets/register_header_widget.dart';
+import 'package:ithring_vest/session.dart';
+
+class RegisterCreditCardWidget extends StatelessWidget {
+  final bool isRegister;
+  const RegisterCreditCardWidget({ super.key, this.isRegister = false });
+
+  @override
+  Widget build(BuildContext context) {
+
+    final cardMobx = getIt<CardMobx>();
+    final theme = Theme.of(context);
+
+    return Observer(
+      builder: (builder) {
+
+        return SingleChildScrollView(
+          child: Form(
+            key: Session.formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+
+                Visibility(
+                  visible: isRegister,
+                  child: RegisterHeaderWidget(
+                    step: 5,
+                    title: "pages.login.register_card.welcome",
+                    subtitle: "pages.login.register_card.subtitle",
+                  ),
+                ),
+
+                Visibility(
+                  visible: isRegister,
+                  child: ListTile(
+                    onTap: cardMobx.skipCreditCard,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      side: BorderSide(
+                        color: theme.colorScheme.tertiary.withValues(alpha: 0.3),
+                      ),
+                    ),
+                    leading: CircleAvatar(
+                      backgroundColor: theme.colorScheme.tertiary,
+                      child: Icon(
+                        Icons.keyboard_double_arrow_right,
+                        size: 20,
+                      ),
+                    ),
+                    title: Text(
+                      FlutterI18n.translate(context, "pages.login.register_card.skip_title"),
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    subtitle: Text(
+                      FlutterI18n.translate(context, "pages.login.register_card.skip_subtitle"),
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                    trailing: Icon(
+                      Icons.keyboard_arrow_right,
+                      size: 20,
+                    ),
+                  ),
+                ),
+
+                Visibility(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB( 12, 12, 0, 5 ),
+                        child: Text(
+                          FlutterI18n.translate(context, "pages.wallet.credit_card.status_card"),
+                          style: theme.textTheme.titleLarge,
+                        ),
+                      ),
+
+                      Container(
+                        decoration: BoxDecoration(
+                          color: Colors.transparent,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: ( cardMobx.isCardActive )
+                              ? theme.primaryColor
+                              : theme.colorScheme.error,
+                          ),
+                        ),
+                        child: ListTile(
+                          titleAlignment: ListTileTitleAlignment.top,
+                          leading: Padding(
+                            padding: const EdgeInsets.only( top: 5 ),
+                            child: Icon(
+                              ( cardMobx.isCardActive )
+                              ? Icons.check_circle
+                              : Icons.lock_open_outlined,
+                              color: ( cardMobx.isCardActive )
+                              ? theme.primaryColor
+                              : theme.colorScheme.error,
+                            ),
+                          ),
+                          title: Text(
+                            FlutterI18n.translate(context, "pages.wallet.credit_card.${ cardMobx.isCardActive ? "unblocked_card_title" : "blocked_card_title" }"),
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              color: ( cardMobx.isCardActive )
+                                ? theme.colorScheme.onPrimary
+                                : theme.colorScheme.error,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          subtitle: Text(
+                            FlutterI18n.translate(context, "pages.wallet.credit_card.${ cardMobx.isCardActive ? "unblocked_card_subtitle" : "blocked_card_subtitle" }"),
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                          trailing: Switch(
+                            value: cardMobx.isCardActive,
+                            onChanged: (value) => cardMobx.setIsActiveCard(),
+                          ),
+                        ),
+                      ),
+
+                    ],
+                  ),
+                ),
+
+                Padding(
+                  padding: const EdgeInsets.fromLTRB( 12, 12, 0, 5 ),
+                  child: Text(
+                    FlutterI18n.translate(context, "fields.card_name.label"),
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+
+                TextFormField(
+                  controller: cardMobx.nameController,
+                  keyboardType: TextInputType.text,
+                  textInputAction: TextInputAction.done,
+                  textCapitalization: TextCapitalization.words,
+                  validator: (value) => Session.fieldsValidation.validateCardName(value ?? ""),
+                  decoration: InputDecoration(
+                    hintText: FlutterI18n.translate(context, "fields.card_name.hint"),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    errorBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: theme.inputDecorationTheme.errorBorder!.borderSide,
+                    ),
+                    focusedErrorBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+
+                Padding(
+                  padding: const EdgeInsets.fromLTRB( 12, 12, 0, 5 ),
+                  child: Text(
+                    FlutterI18n.translate(context, "fields.credit_card_limit.label"),
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+
+                TextFormField(
+                  controller: cardMobx.limitController,
+                  keyboardType: TextInputType.number,
+                  textInputAction: TextInputAction.done,
+                  decoration: InputDecoration(
+                    hintText: Session.coinFormatter.doubleToCoin(10.50),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    errorBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: theme.inputDecorationTheme.errorBorder!.borderSide,
+                    ),
+                    focusedErrorBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+
+                Row(
+                  spacing: 10,
+                  children: [
+
+                    Flexible(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+
+                          Padding(
+                            padding: const EdgeInsets.only( left: 10, bottom: 5 ),
+                            child: Text(
+                              FlutterI18n.translate(context, "fields.closed_date.label"),
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+
+                          PopupMenuButton<int>(
+                            initialValue: cardMobx.defaultClosedDate,
+                            onSelected: cardMobx.selectClosedDate,
+                            child: Card(
+                              elevation: 0,
+                              color: theme.inputDecorationTheme.fillColor,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                side: theme.inputDecorationTheme.border!.borderSide,
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+
+                                    Text(
+                                      cardMobx.closedDate.toString(),
+                                      style: const TextStyle(fontWeight: FontWeight.w600),
+                                    ),
+
+                                    const SizedBox(width: 8),
+
+                                    const Icon(
+                                      Icons.keyboard_arrow_down,
+                                    ),
+
+                                  ],
+                                ),
+                              ),
+                            ),
+                            itemBuilder: (builder) {
+
+                              return cardMobx.getDaysList().map(( day ) {
+                                return PopupMenuItem<int>(
+                                  value: day,
+                                  child: Text(
+                                    day.toString(),
+                                  ),
+                                );
+                              }).toList();
+
+                            },
+                          ),
+
+                        ],
+                      ),
+                    ),
+
+                    Flexible(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+
+                          Padding(
+                            padding: const EdgeInsets.only( left: 10, bottom: 5 ),
+                            child: Text(
+                              FlutterI18n.translate(context, "fields.due_date.label"),
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+
+                          PopupMenuButton<int>(
+                            initialValue: cardMobx.defaultDueDate,
+                            onSelected: cardMobx.selectDueDate,
+                            child: Card(
+                              elevation: 0,
+                              color: theme.inputDecorationTheme.fillColor,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                side: theme.inputDecorationTheme.border!.borderSide,
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+
+                                    Text(
+                                      cardMobx.dueDate.toString(),
+                                      style: const TextStyle(fontWeight: FontWeight.w600),
+                                    ),
+
+                                    const SizedBox(width: 8),
+
+                                    const Icon(
+                                      Icons.keyboard_arrow_down,
+                                    ),
+
+                                  ],
+                                ),
+                              ),
+                            ),
+                            itemBuilder: (builder) {
+
+                              return cardMobx.getDaysList().map(( day ) {
+                                return PopupMenuItem<int>(
+                                  value: day,
+                                  child: Text(
+                                    day.toString(),
+                                  ),
+                                );
+                              }).toList();
+
+                            },
+                          ),
+
+                        ],
+                      ),
+                    ),
+
+                  ],
+                ),
+
+                Padding(
+                  padding: const EdgeInsets.fromLTRB( 12, 12, 0, 5 ),
+                  child: Text(
+                    FlutterI18n.translate(context, "fields.linked_account.label"),
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+
+                PopupMenuButton<AccountEntity>(
+                  enabled: cardMobx.accountList.isNotEmpty && !cardMobx.isUpdating,
+                  initialValue: cardMobx.selectedAccount,
+                  onSelected: cardMobx.selectAccount,
+                  child: Card(
+                    elevation: 0,
+                    color: theme.inputDecorationTheme.fillColor,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      side: theme.inputDecorationTheme.border!.borderSide,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+
+                          Text(
+                            cardMobx.selectedAccount.name,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+
+                          const SizedBox(width: 8),
+
+                          const Icon(
+                            Icons.keyboard_arrow_down,
+                          ),
+
+                        ],
+                      ),
+                    ),
+                  ),
+                  itemBuilder: (builder) {
+
+                    return cardMobx.accountList.map((account) {
+                      return PopupMenuItem<AccountEntity>(
+                        value: account,
+                        child: Text(
+                          account.name,
+                        ),
+                      );
+                    }).toList();
+
+                  },
+                ),
+
+                DefaultButton(
+                  function: () => cardMobx.validateAndRegisterCard(isRegister),
+                  text: "pages.login.register_card.btn",
+                ),
+
+              ],
+            ),
+          ),
+        );
+
+      },
+    );
+  }
+}

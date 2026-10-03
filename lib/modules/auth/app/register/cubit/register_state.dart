@@ -216,51 +216,10 @@ class RegisterAccountsState extends RegisterState {
 }
 
 class RegisterCardState extends RegisterState {
-  final TextEditingController nameController;
-  final MoneyMaskedTextController limitController;
-  final AccountEntity account;
-  final int closedDate;
-  final int dueDate;
-  RegisterCardState({
-    TextEditingController? nameController,
-    MoneyMaskedTextController? limitController,
-    this.account = const AccountEntity.empty(),
-    this.closedDate = 3,
-    this.dueDate = 10,
-  }) : nameController = nameController ?? TextEditingController(),
-    limitController = limitController ?? Session.fieldsFormatter.moneyController(0);
-
-  int getDefaultClosedDate() {
-    return 3;
-  }
-
-  int getDefaultDueDate() {
-    return 10;
-  }
-
-  List<int> getDaysList() {
-    return List.generate(28, (index) => index + 1);
-  }
-
-  RegisterCardState copyWith({
-    int? closedDate,
-    int? dueDate,
-  }) {
-    return RegisterCardState(
-      closedDate: closedDate ?? this.closedDate,
-      dueDate: dueDate ?? this.dueDate,
-    );
-  }
-
-  void dispose() {
-    nameController.clear();
-    nameController.dispose();
-    limitController.clear();
-    limitController.dispose();
-  }
+  const RegisterCardState();
 
   @override
-  List<Object?> get props => [nameController, limitController, account];
+  List<Object?> get props => [];
 }
 
 class RegisterLoadingState extends RegisterState {

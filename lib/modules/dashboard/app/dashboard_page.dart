@@ -9,9 +9,9 @@ import 'package:ithring_vest/core/domain/source/local/mobx/categories/category_m
 import 'package:ithring_vest/core/domain/source/local/mobx/user/user_mobx.dart';
 import 'package:ithring_vest/design_system/widgets/bottom_navigation_bar_widget.dart';
 import 'package:ithring_vest/design_system/widgets/financial_score_widget.dart';
+import 'package:ithring_vest/design_system/widgets/type_accounts_info_widget.dart';
 import 'package:ithring_vest/design_system/widgets/verify_connection_widget.dart';
 import 'package:ithring_vest/modules/dashboard/app/widgets/monthly_flow_card_widget.dart';
-import 'package:ithring_vest/modules/wallet/app/widgets/type_accounts_info_widget.dart';
 import 'package:ithring_vest/session.dart';
 
 class DashboardPage extends StatelessWidget {

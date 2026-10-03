@@ -140,17 +140,15 @@ extension GetItInjectableX on _i174.GetIt {
         () => _i69.AccountUseCase(gh<_i268.AccountRepo>()));
     gh.factory<_i912.CoinUseCase>(
         () => _i912.CoinUseCase(gh<_i812.CoinRepo>()));
-    gh.factory<_i584.CardUseCase>(
-        () => _i584.CardUseCase(gh<_i156.CardRepo>()));
     gh.factory<_i706.RegisterCubit>(() => _i706.RegisterCubit(
           gh<_i527.TypeAccountUseCase>(),
           gh<_i999.CategoryUseCase>(),
           gh<_i69.AccountUseCase>(),
-          gh<_i584.CardUseCase>(),
-          gh<_i25.UserUseCase>(),
           gh<_i618.AuthUseCase>(),
           gh<_i912.CoinUseCase>(),
         ));
+    gh.factory<_i584.CardUseCase>(
+        () => _i584.CardUseCase(gh<_i156.CardRepo>()));
     return this;
   }
 }

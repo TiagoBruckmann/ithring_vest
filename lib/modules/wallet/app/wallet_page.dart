@@ -9,6 +9,7 @@ import 'package:ithring_vest/design_system/widgets/default_icon_button.dart';
 import 'package:ithring_vest/design_system/widgets/verify_connection_widget.dart';
 import 'package:ithring_vest/modules/wallet/app/widgets/credit_card_widget.dart';
 import 'package:ithring_vest/modules/wallet/app/widgets/wallet_section_title_widget.dart';
+import 'package:ithring_vest/modules/wallet/routes/wallet_path.dart';
 import 'package:ithring_vest/session.dart';
 
 class WalletPage extends StatefulWidget {
@@ -39,7 +40,7 @@ class _WalletPageState extends State<WalletPage> {
 
         return VerifyConnectionWidget(
           keyAppBar: "pages.wallet.app_bar",
-          fabFunction: () => Session.navigation.push("/add-card"),
+          fabFunction: () => Session.navigation.push(WalletPath().addAccount),
           bottomNavigationBar: BottomNavigationBarWidget(
             selectedIndex: 3,
           ),
@@ -80,7 +81,7 @@ class _WalletPageState extends State<WalletPage> {
                 ),
 
                 DefaultIconButton(
-                  function: () {},
+                  function: () => Session.navigation.push(WalletPath().addCard),
                   text: "pages.wallet.credit_card.add_card",
                 ),
 

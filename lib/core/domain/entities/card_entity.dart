@@ -15,6 +15,8 @@ class CardEntity extends Equatable {
     required this.percentage, required this.closedDate, required this.dueDate, this.id = "", this.isActive = true,
   });
 
+  const CardEntity.empty() : id = "", name = "", accountId = "", coinSymbol = "", thousandSeparator = "", decimalSeparator = "", instatementAmount = "", valueLimit = "", valueSpent = "", percentage = "", closedDate = 3, dueDate = 10, isActive = true;
+
   factory CardEntity.create( String name, String accountId, String valueLimit, int closedDate, int dueDate, CoinEntity coin ) {
     return CardEntity(
       name: name,
@@ -70,6 +72,9 @@ class CardEntity extends Equatable {
       "value_limit": limit,
       "value_spent": spent,
       "percentage": Session.utils.percentageMathOperation(limit, spent),
+      "closed_date": closedDate,
+      "due_date": dueDate,
+      "is_active": isActive,
       "updated_at": DateTime.now().toIso8601String(),
     };
   }

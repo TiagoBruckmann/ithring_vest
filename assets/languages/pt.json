@@ -141,7 +141,14 @@
         "closed_date": "Fechamento",
         "due_date": "Vencimento",
         "close_day": "Dia {day}",
-        "add_card": "Adicionar cartão"
+        "add_card": "Adicionar cartão",
+        "register_card": "Cadastrar cartão",
+        "upd_card": "Atualizar cartão",
+        "status_card": "Status do cartão",
+        "blocked_card_title": "Cartão bloqueado",
+        "blocked_card_subtitle": "Novas compras com este cartão não serão aceitas.",
+        "unblocked_card_title": "Cartão desbloqueado",
+        "unblocked_card_subtitle": "Seu cartão está disponível para realizar compras."
       },
       "accounts": {
         "title": "Contas",
@@ -172,7 +179,8 @@
       "categories_not_loaded": "Falha ao carregar categorias, tente novamente.",
       "default_type_accounts_not_loaded": "Falha ao carregar os tipos de conta, tente novamente.",
       "accounts_not_loaded": "Falha ao carregar suas contas, tente novamente.",
-      "categories": "Selecione pelo menos uma categoria essencial e uma receita"
+      "categories": "Selecione pelo menos uma categoria essencial e uma receita",
+      "invalid_dates": "A data de fechamento não pode ser maior que a data de vencimento do cartão."
     },
     "success": {
       "user_created": "usuário criado com sucesso! Siga as próximas etapas para usar o app.",
