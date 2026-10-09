@@ -165,20 +165,9 @@ class RegisterCategoriesSelectedState extends RegisterState {
 }
 
 class RegisterAccountsState extends RegisterState {
-  final TextEditingController nameController;
-  final MoneyMaskedTextController amountController;
-  final List<TypeAccountEntity> typeAccounts;
-  final CoinEntity defaultCoin;
-  final List<CoinEntity> coins;
-  RegisterAccountsState({
-    TextEditingController? nameController,
-    MoneyMaskedTextController? amountController,
-    this.defaultCoin = const CoinEntity.defaultBrl(),
-    this.typeAccounts = const [],
-    this.coins = const [],
-  }) : nameController = nameController ?? TextEditingController(),
-    amountController = amountController ?? Session.fieldsFormatter.moneyController(0);
+  const RegisterAccountsState();
 
+  /*
   CoinEntity getDefaultCoin() {
     return coins.firstWhere((coin) => coin.symbol == Session.user.coinSymbol);
   }
@@ -190,12 +179,7 @@ class RegisterAccountsState extends RegisterState {
   }) {
     return RegisterAccountsState(
       nameController: nameController,
-      amountController: Session.fieldsFormatter.moneyController(
-        amountController.numberValue,
-        leftSymbol: defaultCoin?.symbol,
-        thousandSeparator: defaultCoin?.thousandSeparator,
-        decimalSeparator: defaultCoin?.decimalSeparator,
-      ),
+      amountController: ,
       coins: coins ?? this.coins,
       defaultCoin: defaultCoin ?? this.defaultCoin,
       typeAccounts: typeAccounts ?? this.typeAccounts,
@@ -213,6 +197,9 @@ class RegisterAccountsState extends RegisterState {
 
   @override
   List<Object?> get props => [nameController, amountController, typeAccounts, defaultCoin, coins];
+   */
+  @override
+  List<Object?> get props => [];
 }
 
 class RegisterCardState extends RegisterState {

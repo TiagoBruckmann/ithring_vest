@@ -156,7 +156,9 @@
         "child_account": "Conta filha",
         "financial_assets": "Ativos ({qtd})",
         "quotas": "{qtd} Cotas",
-        "medium_and_current_amount": "Médio {medium} → Atual {current}"
+        "medium_and_current_amount": "Médio {medium} → Atual {current}",
+        "register_account": "Cadastrar conta",
+        "upd_account": "Atualizar conta"
       }
     }
   },

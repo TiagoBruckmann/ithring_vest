@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx.dart';
+import 'package:ithring_vest/design_system/widgets/pages/register_credit_card_widget.dart';
+import 'package:ithring_vest/design_system/widgets/verify_connection_widget.dart';
 
 class CreateUpdAccountPage extends StatefulWidget {
   final AccountEntity? account;
@@ -22,6 +24,11 @@ class _CreateUpdAccountPageState extends State<CreateUpdAccountPage> {
 
   @override
   Widget build(BuildContext context) {
-    return const Placeholder();
+    return VerifyConnectionWidget(
+      // popFunction: _accountMobx.clearCreateCardFields,
+      // isLoading: _cardMobx.isLoading,
+      keyAppBar: "pages.wallet.accounts.${widget.account != null ? "upd_account" : "register_account"}",
+      child: RegisterCreditCardWidget(),
+    );
   }
 }

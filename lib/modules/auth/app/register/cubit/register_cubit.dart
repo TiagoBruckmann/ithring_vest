@@ -3,7 +3,6 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_masked_text2/flutter_masked_text2.dart';
 import 'package:injectable/injectable.dart';
-import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/entities/category_entity.dart';
 import 'package:ithring_vest/core/domain/entities/coin_entity.dart';
 import 'package:ithring_vest/core/domain/entities/type_account_entity.dart';
@@ -134,6 +133,7 @@ class RegisterCubit extends Cubit<RegisterState> {
   }
 
   Future<void> _getDefaultTypeAccounts() async {
+    /*
     final result = await _typeAccountUseCase.getDefaultTypeAccount();
     result.fold(
       ( failure ) {
@@ -151,6 +151,7 @@ class RegisterCubit extends Cubit<RegisterState> {
         );
       }
     );
+     */
   }
 
   Future<void> _getAccount() async {
@@ -198,11 +199,13 @@ class RegisterCubit extends Cubit<RegisterState> {
     }
 
     if ( currentState is RegisterAccountsState ) {
+      /*
       return emit(
         currentState.copyWith(
           defaultCoin: coin,
         ),
       );
+      */
     }
   }
 
@@ -389,35 +392,8 @@ class RegisterCubit extends Cubit<RegisterState> {
   }
 
   /// ***********************
-  /// REGISTRO DA CONTA
+  /// ATUALIZACAO DAS CATEGORIAS
   /// ***********************
-
-  void toggleTypeAccountSelection( TypeAccountEntity typeAccount ) {
-    final currentState = state;
-    if ( currentState is RegisterAccountsState ) {
-
-      typeAccount = typeAccount.copyWith(isSelected: !typeAccount.isSelected);
-
-      final list = List<TypeAccountEntity>.from(currentState.typeAccounts);
-      final oldIndexSelectedItem = list.indexWhere((item) => item.isSelected);
-      if ( !oldIndexSelectedItem.isNegative ) {
-        final oldItem = list[oldIndexSelectedItem];
-        list[oldIndexSelectedItem] = oldItem.copyWith(isSelected: !oldItem.isSelected);
-      }
-
-      final typeAccountIndex = list.indexWhere((element) => element.id == typeAccount.id);
-      if ( !typeAccountIndex.isNegative ) {
-        list[typeAccountIndex] = typeAccount;
-      }
-
-      return emit(
-        currentState.copyWith(
-          typeAccounts: list,
-        ),
-      );
-
-    }
-  }
 
   Future<void> validateUpdSelectedCategories() async {
     if ( !Session.formKey.currentState!.validate() ) {
@@ -427,6 +403,7 @@ class RegisterCubit extends Cubit<RegisterState> {
     final currentState = state as RegisterCategoriesSelectedState;
     emit(RegisterLoadingState());
 
+    /*
     final response = await _categoryUseCase.updateUserCategories(currentState.categories);
     response.fold(
       (failure) {
@@ -449,46 +426,7 @@ class RegisterCubit extends Cubit<RegisterState> {
         );
       },
     );
-  }
-
-  Future<void> validateAndRegisterAccount() async {
-    final currentState = state as RegisterAccountsState;
-    if ( !Session.formKey.currentState!.validate() ) {
-      return showError("toast.error.invalid_fields_red_validations");
-    }
-    
-    final list = List<TypeAccountEntity>.of(currentState.typeAccounts);
-    list.retainWhere((item) => item.isSelected);
-    
-    if ( list.isEmpty ) {
-      return showError("validations.required.type_account");
-    }
-
-    emit(RegisterLoadingState());
-
-    final account = AccountEntity.createAccount(currentState.nameController.text, currentState.amountController.text, currentState.defaultCoin, list.first, isDefaultAccount: true);
-
-    final response = await _accountUseCase.createUserAccount(account);
-    response.fold(
-      (failure) {
-        showError(failure.message);
-        emit(
-          RegisterAccountsState(
-            nameController: currentState.nameController,
-            amountController: currentState.amountController,
-            typeAccounts: currentState.typeAccounts,
-            defaultCoin: currentState.defaultCoin,
-            coins: coins,
-          ),
-        );
-      },
-      (account) {
-        currentState.dispose();
-        showSuccess("toast.success.account_created");
-        getIt<AccountMobx>().accountList.add(account);
-        return emit(RegisterCardState());
-      },
-    );
+     */
   }
 
 }

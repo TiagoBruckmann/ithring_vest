@@ -1,24 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/domain/entities/coin_entity.dart';
-import 'package:ithring_vest/core/domain/entities/type_account_entity.dart';
+import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx.dart';
 import 'package:ithring_vest/design_system/widgets/default_button.dart';
-import 'package:ithring_vest/modules/auth/app/register/cubit/register_cubit.dart';
 import 'package:ithring_vest/modules/auth/app/register/widgets/register_header_widget.dart';
 import 'package:ithring_vest/session.dart';
 
 class RegisterAccountWidget extends StatelessWidget {
-  final RegisterCubit cubit;
-  final RegisterAccountsState state;
-  const RegisterAccountWidget({ super.key, required this.cubit, required this.state });
+  final bool isRegister;
+  const RegisterAccountWidget({ super.key, this.isRegister = false });
 
   @override
   Widget build(BuildContext context) {
     
+    final accountMobx = getIt<AccountMobx>();
     final theme = Theme.of(context);
 
-    Widget buildTypeAccountGrid( List<TypeAccountEntity> typeAccounts ) {
-      if ( typeAccounts.isEmpty ) {
+    Widget buildTypeAccountGrid() {
+      if ( accountMobx.typeAccountList.isEmpty ) {
         return const SizedBox.shrink();
       }
 
@@ -27,7 +27,7 @@ class RegisterAccountWidget extends StatelessWidget {
         child: GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          itemCount: typeAccounts.length,
+          itemCount: accountMobx.typeAccountList.length,
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 3,
             crossAxisSpacing: 8,
@@ -35,12 +35,12 @@ class RegisterAccountWidget extends StatelessWidget {
           ),
           itemBuilder: (context, index) {
 
-            final typeAccount = typeAccounts[index];
+            final typeAccount = accountMobx.typeAccountList[index];
             final borderColor = typeAccount.isSelected ? theme.primaryColor : theme.colorScheme.tertiary.withValues(alpha: 0.3);
             final bgColor = typeAccount.isSelected ? theme.primaryColor.withValues(alpha:0.08) : theme.scaffoldBackgroundColor;
 
             return GestureDetector(
-              onTap: () => cubit.toggleTypeAccountSelection( typeAccount ),
+              onTap: () => accountMobx.toggleTypeAccountSelection( typeAccount ),
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -146,7 +146,7 @@ class RegisterAccountWidget extends StatelessWidget {
             ),
 
             TextFormField(
-              controller: state.nameController,
+              controller: accountMobx.nameController,
               keyboardType: TextInputType.text,
               textInputAction: TextInputAction.done,
               textCapitalization: TextCapitalization.words,
@@ -189,8 +189,8 @@ class RegisterAccountWidget extends StatelessWidget {
                   ),
 
                   PopupMenuButton<CoinEntity>(
-                    initialValue: state.getDefaultCoin(),
-                    onSelected: cubit.selectCoin,
+                    initialValue: accountMobx.defaultCoin,
+                    onSelected: accountMobx.setDefaultCoin,
                     child: Card(
                       elevation: 0,
                       color: theme.inputDecorationTheme.fillColor,
@@ -205,7 +205,7 @@ class RegisterAccountWidget extends StatelessWidget {
                           children: [
 
                             Text(
-                              "${state.defaultCoin.acronym} - ${FlutterI18n.translate(context, state.defaultCoin.name)}",
+                              "${accountMobx.defaultCoin.acronym} - ${FlutterI18n.translate(context, accountMobx.defaultCoin.name)}",
                               style: const TextStyle(fontWeight: FontWeight.w600),
                             ),
 
@@ -221,7 +221,7 @@ class RegisterAccountWidget extends StatelessWidget {
                     ),
                     itemBuilder: (builder) {
 
-                      return state.coins.map(( coin ) {
+                      return accountMobx.coins.map(( coin ) {
                         return PopupMenuItem<CoinEntity>(
                           value: coin,
                           child: Text(
@@ -252,10 +252,10 @@ class RegisterAccountWidget extends StatelessWidget {
                 ),
 
                 TextFormField(
-                  controller: state.amountController,
+                  controller: accountMobx.amountController,
                   keyboardType: TextInputType.number,
                   textInputAction: TextInputAction.done,
-                  // onChanged: (value) => cubit.updateValueLimitCategory(category.id, value),
+                  // onChanged: (value) => accountMobx.updateValueLimitCategory(category.id, value),
                   decoration: InputDecoration(
                     hintText: Session.coinFormatter.doubleToCoin(10.50),
                     border: OutlineInputBorder(
@@ -293,10 +293,10 @@ class RegisterAccountWidget extends StatelessWidget {
               ),
             ),
 
-            buildTypeAccountGrid(state.typeAccounts),
+            buildTypeAccountGrid(),
 
             DefaultButton(
-              function: cubit.validateAndRegisterAccount,
+              function: accountMobx.validateAndRegisterAccount,
               text: "shared.btn_continue",
             ),
 

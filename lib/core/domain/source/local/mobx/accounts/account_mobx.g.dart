@@ -60,6 +60,70 @@ mixin _$AccountMobx on _AccountMobx, Store {
     });
   }
 
+  late final _$isLoadingAtom =
+      Atom(name: '_AccountMobx.isLoading', context: context);
+
+  @override
+  bool get isLoading {
+    _$isLoadingAtom.reportRead();
+    return super.isLoading;
+  }
+
+  @override
+  set isLoading(bool value) {
+    _$isLoadingAtom.reportWrite(value, super.isLoading, () {
+      super.isLoading = value;
+    });
+  }
+
+  late final _$nameControllerAtom =
+      Atom(name: '_AccountMobx.nameController', context: context);
+
+  @override
+  TextEditingController get nameController {
+    _$nameControllerAtom.reportRead();
+    return super.nameController;
+  }
+
+  @override
+  set nameController(TextEditingController value) {
+    _$nameControllerAtom.reportWrite(value, super.nameController, () {
+      super.nameController = value;
+    });
+  }
+
+  late final _$amountControllerAtom =
+      Atom(name: '_AccountMobx.amountController', context: context);
+
+  @override
+  MoneyMaskedTextController get amountController {
+    _$amountControllerAtom.reportRead();
+    return super.amountController;
+  }
+
+  @override
+  set amountController(MoneyMaskedTextController value) {
+    _$amountControllerAtom.reportWrite(value, super.amountController, () {
+      super.amountController = value;
+    });
+  }
+
+  late final _$defaultCoinAtom =
+      Atom(name: '_AccountMobx.defaultCoin', context: context);
+
+  @override
+  CoinEntity get defaultCoin {
+    _$defaultCoinAtom.reportRead();
+    return super.defaultCoin;
+  }
+
+  @override
+  set defaultCoin(CoinEntity value) {
+    _$defaultCoinAtom.reportWrite(value, super.defaultCoin, () {
+      super.defaultCoin = value;
+    });
+  }
+
   late final _$getAccountsAsyncAction =
       AsyncAction('_AccountMobx.getAccounts', context: context);
 
@@ -68,12 +132,61 @@ mixin _$AccountMobx on _AccountMobx, Store {
     return _$getAccountsAsyncAction.run(() => super.getAccounts());
   }
 
+  late final _$validateAndRegisterAccountAsyncAction =
+      AsyncAction('_AccountMobx.validateAndRegisterAccount', context: context);
+
+  @override
+  Future<void> validateAndRegisterAccount(bool isRegister) {
+    return _$validateAndRegisterAccountAsyncAction
+        .run(() => super.validateAndRegisterAccount(isRegister));
+  }
+
+  late final _$_AccountMobxActionController =
+      ActionController(name: '_AccountMobx', context: context);
+
+  @override
+  void _setIsLoading(bool value) {
+    final _$actionInfo = _$_AccountMobxActionController.startAction(
+        name: '_AccountMobx._setIsLoading');
+    try {
+      return super._setIsLoading(value);
+    } finally {
+      _$_AccountMobxActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
+  void toggleTypeAccountSelection(TypeAccountEntity typeAccount) {
+    final _$actionInfo = _$_AccountMobxActionController.startAction(
+        name: '_AccountMobx.toggleTypeAccountSelection');
+    try {
+      return super.toggleTypeAccountSelection(typeAccount);
+    } finally {
+      _$_AccountMobxActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
+  void setDefaultCoin(CoinEntity coin) {
+    final _$actionInfo = _$_AccountMobxActionController.startAction(
+        name: '_AccountMobx.setDefaultCoin');
+    try {
+      return super.setDefaultCoin(coin);
+    } finally {
+      _$_AccountMobxActionController.endAction(_$actionInfo);
+    }
+  }
+
   @override
   String toString() {
     return '''
 totalPatrimonyAmount: ${totalPatrimonyAmount},
 defaultAccountAmount: ${defaultAccountAmount},
-emergencyReserveAccount: ${emergencyReserveAccount}
+emergencyReserveAccount: ${emergencyReserveAccount},
+isLoading: ${isLoading},
+nameController: ${nameController},
+amountController: ${amountController},
+defaultCoin: ${defaultCoin}
     ''';
   }
 }
