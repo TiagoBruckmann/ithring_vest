@@ -72,7 +72,7 @@ class RegisterUpdSelectedCategoryWidget extends StatelessWidget {
                                     validator: (value) => Session.fieldsValidation.validateValueLimitCategory(value ?? ""),
                                     onChanged: (value) => cubit.updateValueLimitCategory(category.id, value),
                                     decoration: InputDecoration(
-                                      hintText: Session.coinFormatter.doubleToCoin(10.50),
+                                      hintText: Session.coinFormatter.intToCoin(1050),
                                       border: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(10),
                                       ),

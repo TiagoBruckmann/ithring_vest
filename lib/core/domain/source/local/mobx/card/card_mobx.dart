@@ -89,7 +89,7 @@ abstract class _CardMobx with Store {
     final accountIndex = _accountMobx.accountList.indexWhere((account) => account.id == card.accountId);
 
     nameController.text = card.name;
-    limitController.updateValue(Session.coinFormatter.coinToDouble(card.valueLimit));
+    limitController.updateValue(Session.coinFormatter.maskToDouble(card.valueLimit));
     selectedAccount = _accountMobx.accountList[accountIndex];
     closedDate = card.closedDate;
     dueDate = card.dueDate;

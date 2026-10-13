@@ -257,7 +257,7 @@ class RegisterAccountWidget extends StatelessWidget {
                   textInputAction: TextInputAction.done,
                   // onChanged: (value) => accountMobx.updateValueLimitCategory(category.id, value),
                   decoration: InputDecoration(
-                    hintText: Session.coinFormatter.doubleToCoin(10.50),
+                    hintText: Session.coinFormatter.intToCoin(1050),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
                     ),

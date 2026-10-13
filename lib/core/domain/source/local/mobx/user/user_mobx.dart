@@ -83,11 +83,11 @@ abstract class _UserMobx with Store {
     double parsedEmergencyReserve = 0;
     final hasEmergencyReserve = accountMobx.emergencyReserveAccount != null;
     if ( hasEmergencyReserve ) {
-      parsedEmergencyReserve = Session.coinFormatter.coinToDouble(accountMobx.emergencyReserveAccount!.amount);
+      parsedEmergencyReserve = Session.coinFormatter.maskToDouble(accountMobx.emergencyReserveAccount!.amount);
 
       financialStatus.add({
         "name": "emergency_reserve",
-        "percentage": Session.utils.percentageMathOperation(suggestedEmergencyReserve, parsedEmergencyReserve),
+        "percentage": Session.coinFormatter.percentageMathOperation(suggestedEmergencyReserve, parsedEmergencyReserve),
       });
 
     }

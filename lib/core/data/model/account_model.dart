@@ -19,8 +19,8 @@ class AccountModel extends AccountEntity with Equatable {
       isDefault: json["is_default"] as bool,
       isBlocked: json["is_blocked"] as bool,
       isInvestmentAccount: json["is_investment_account"] as bool,
-      amount: Session.fieldsFormatter.moneyController(json["amount"] as double, leftSymbol: coinSymbol, thousandSeparator: thousandSeparator, decimalSeparator: decimalSeparator).text,
-      oldBalance: Session.fieldsFormatter.moneyController(json["old_balance"] as double, leftSymbol: coinSymbol, thousandSeparator: thousandSeparator, decimalSeparator: decimalSeparator).text,
+      amount: Session.coinFormatter.intToCoin(json["amount"] as int, leftSymbol: coinSymbol, thousandSeparator: thousandSeparator, decimalSeparator: decimalSeparator),
+      oldBalance: Session.coinFormatter.intToCoin(json["old_balance"] as int, leftSymbol: coinSymbol, thousandSeparator: thousandSeparator, decimalSeparator: decimalSeparator),
       qtdStock: json["qtd_stock"] as double,
       icon: Session.utils.buildIconFromApi(json["icon"] as int, json["icon_color"] as int, json["icon_font_family"] as String),
     );
@@ -51,9 +51,9 @@ class AccountModel extends AccountEntity with Equatable {
   }
 
   AccountModel copyModelWith({
-    double? investmentAmount,
-    double? childrenAmount,
-    double? totalAmount,
+    int? investmentAmount,
+    int? childrenAmount,
+    int? totalAmount,
   }) {
     return AccountModel(
       id: id,

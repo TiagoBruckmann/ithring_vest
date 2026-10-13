@@ -4,7 +4,8 @@ import 'package:ithring_vest/session.dart';
 
 class CardEntity extends Equatable {
 
-  final String id, name, accountId, coinSymbol, thousandSeparator, decimalSeparator, instatementAmount, valueLimit, valueSpent, percentage;
+  final String id, name, accountId, coinSymbol, thousandSeparator, decimalSeparator;
+  final String instatementAmount, valueLimit, valueSpent, percentage;
   final int closedDate, dueDate;
   final bool isActive;
 
@@ -24,21 +25,21 @@ class CardEntity extends Equatable {
       coinSymbol: coin.symbol,
       thousandSeparator: coin.thousandSeparator,
       decimalSeparator: coin.decimalSeparator,
-      instatementAmount: Session.fieldsFormatter.moneyController(0, leftSymbol: coin.symbol, thousandSeparator: coin.thousandSeparator, decimalSeparator: coin.decimalSeparator).text,
+      instatementAmount: Session.coinFormatter.intToCoin(0, leftSymbol: coin.symbol, thousandSeparator: coin.thousandSeparator, decimalSeparator: coin.decimalSeparator),
       valueLimit: valueLimit,
-      valueSpent: Session.fieldsFormatter.moneyController(0, leftSymbol: coin.symbol, thousandSeparator: coin.thousandSeparator, decimalSeparator: coin.decimalSeparator).text,
-      percentage: Session.coinFormatter.doubleToPercentage(0),
+      valueSpent: Session.coinFormatter.intToCoin(0, leftSymbol: coin.symbol, thousandSeparator: coin.thousandSeparator, decimalSeparator: coin.decimalSeparator),
+      percentage: Session.coinFormatter.intToPercentage(0),
       closedDate: closedDate,
       dueDate: dueDate,
     );
   }
 
   String getAvailableAmount() {
-    final limit = Session.coinFormatter.coinToDouble(valueLimit);
-    final spent = Session.coinFormatter.coinToDouble(valueSpent);
+    final limit = Session.coinFormatter.maskToInt(valueLimit);
+    final spent = Session.coinFormatter.maskToInt(valueSpent);
     final available = limit - spent;
 
-    return Session.coinFormatter.doubleToCoin(available, leftSymbol: coinSymbol, thousandSeparator: thousandSeparator, decimalSeparator: decimalSeparator);
+    return Session.coinFormatter.intToCoin(available, leftSymbol: coinSymbol, thousandSeparator: thousandSeparator, decimalSeparator: decimalSeparator);
   }
 
   Map<String, dynamic> toJson() {
@@ -50,10 +51,10 @@ class CardEntity extends Equatable {
       "coin_symbol": coinSymbol,
       "thousand_separator": thousandSeparator,
       "decimal_separator": decimalSeparator,
-      "installment_amount": Session.coinFormatter.coinToDouble(instatementAmount),
-      "value_limit": Session.coinFormatter.coinToDouble(valueLimit),
-      "value_spent": Session.coinFormatter.coinToDouble(valueSpent),
-      "percentage": Session.coinFormatter.coinToDouble(percentage),
+      "installment_amount": Session.coinFormatter.maskToInt(instatementAmount),
+      "value_limit": Session.coinFormatter.maskToInt(valueLimit),
+      "value_spent": Session.coinFormatter.maskToInt(valueSpent),
+      "percentage": Session.coinFormatter.maskToInt(percentage),
       "closed_date": closedDate,
       "due_date": dueDate,
       "is_active": isActive,
@@ -62,16 +63,16 @@ class CardEntity extends Equatable {
   }
 
   Map<String, dynamic> updateAmountJson() {
-    final limit = Session.coinFormatter.coinToDouble(valueLimit);
-    final installment = Session.coinFormatter.coinToDouble(instatementAmount);
-    final spent = Session.coinFormatter.coinToDouble(valueSpent);
+    final limit = Session.coinFormatter.maskToInt(valueLimit);
+    final installment = Session.coinFormatter.maskToInt(instatementAmount);
+    final spent = Session.coinFormatter.maskToInt(valueSpent);
 
     return {
       "id": id,
       "installment_amount": installment,
       "value_limit": limit,
       "value_spent": spent,
-      "percentage": Session.utils.percentageMathOperation(limit, spent),
+      "percentage": Session.coinFormatter.maskToInt(percentage),
       "closed_date": closedDate,
       "due_date": dueDate,
       "is_active": isActive,

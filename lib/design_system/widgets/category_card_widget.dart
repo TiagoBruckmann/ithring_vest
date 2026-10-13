@@ -80,7 +80,7 @@ class CategoryCardWidget extends StatelessWidget {
                       ),
 
                       Text(
-                        "${Session.coinFormatter.doubleToCoin(category.valueSpent)} / ${Session.coinFormatter.doubleToCoin(category.valueLimit)}",
+                        "${Session.coinFormatter.intToCoin(category.valueLimit)} / ${Session.coinFormatter.intToCoin(category.valueSpent)}",
                         style: theme.textTheme.bodyMedium,
                       ),
 
@@ -88,7 +88,7 @@ class CategoryCardWidget extends StatelessWidget {
                   ),
 
                   Text(
-                    Session.coinFormatter.doubleToPercentage(category.percentage),
+                    Session.coinFormatter.intToPercentage(category.percentage),
                     style: theme.textTheme.titleLarge!.apply(
                       color: color,
                     ),
@@ -101,7 +101,7 @@ class CategoryCardWidget extends StatelessWidget {
           ),
           subtitle: LinearProgressIndicator(
             minHeight: 5,
-            value: category.percentage / 100,
+            value: Session.coinFormatter.percentageToDouble(category.percentage),
             color: color,
           ),
         ),

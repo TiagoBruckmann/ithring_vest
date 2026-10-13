@@ -8,11 +8,11 @@ class AccountEntity extends Equatable {
 
   final String id, name, typeAccount, amount, oldBalance, father;
   final bool isDefault, isBlocked, isInvestmentAccount;
-  final double qtdStock, investmentAmount, childrenAmount, totalAmount;
+  final int investmentAmount, childrenAmount, totalAmount;
+  final double qtdStock;
   final Icon icon;
   final String? coinSymbol, thousandSeparator, decimalSeparator;
-  final List<AccountEntity> investmentChildren;
-  final List<AccountEntity> accountsChildren;
+  final List<AccountEntity> investmentChildren, accountsChildren;
 
   const AccountEntity({
     required this.name, required this.typeAccount,
@@ -30,7 +30,7 @@ class AccountEntity extends Equatable {
       name: name,
       typeAccount: typeAccount.name,
       amount: amount,
-      oldBalance: Session.fieldsFormatter.moneyController(0, leftSymbol: coin.symbol, thousandSeparator: coin.thousandSeparator, decimalSeparator: coin.decimalSeparator).text,
+      oldBalance: Session.coinFormatter.intToCoin(0, leftSymbol: coin.symbol, thousandSeparator: coin.thousandSeparator, decimalSeparator: coin.decimalSeparator),
       isDefault: isDefaultAccount,
       isInvestmentAccount: isInvestmentAccount,
       isBlocked: false,
@@ -49,8 +49,8 @@ class AccountEntity extends Equatable {
     bool? isDefault,
     bool? isInvestmentAccount,
     bool? isBlocked,
-    double? amount,
-    double? oldBalance,
+    int? amount,
+    int? oldBalance,
     double? qtdStock,
     Icon? icon,
     String? father,
@@ -58,12 +58,12 @@ class AccountEntity extends Equatable {
 
     String parsedAmount = this.amount;
     if ( amount != null ) {
-      parsedAmount = Session.coinFormatter.doubleToCoin(amount);
+      parsedAmount = Session.coinFormatter.intToCoin(amount);
     }
 
     String parsedOldBalance = this.oldBalance;
     if ( oldBalance != null ) {
-      parsedOldBalance = Session.coinFormatter.doubleToCoin(oldBalance);
+      parsedOldBalance = Session.coinFormatter.intToCoin(oldBalance);
     }
 
     return AccountEntity(
@@ -99,8 +99,8 @@ class AccountEntity extends Equatable {
       "icon": icon.icon!.codePoint,
       "icon_font_family": icon.icon!.fontFamily,
       "icon_color": icon.color!.toARGB32(),
-      "amount": Session.coinFormatter.coinToDouble(amount),
-      "old_balance": Session.coinFormatter.coinToDouble(oldBalance),
+      "amount": Session.coinFormatter.maskToInt(amount),
+      "old_balance": Session.coinFormatter.maskToInt(oldBalance),
       "qtd_stock": qtdStock,
       "father": father,
       "created_at": DateTime.now().toIso8601String(),
@@ -110,7 +110,7 @@ class AccountEntity extends Equatable {
   Map<String, dynamic> updateAmountJson() {
     return {
       "id": id,
-      "amount": Session.coinFormatter.coinToDouble(amount),
+      "amount": Session.coinFormatter.maskToInt(amount),
       "updated_at": DateTime.now().toIso8601String(),
     };
   }
@@ -118,7 +118,7 @@ class AccountEntity extends Equatable {
   Map<String, dynamic> updateOldBalanceJson() {
     return {
       "id": id,
-      "old_balance": Session.coinFormatter.coinToDouble(amount),
+      "old_balance": Session.coinFormatter.maskToInt(amount),
       "updated_at": DateTime.now().toIso8601String(),
     };
   }
@@ -153,7 +153,7 @@ class AccountEntity extends Equatable {
   @override
   List<Object?> get props => [
     id, name, typeAccount, amount, oldBalance, father, isDefault, isBlocked, isInvestmentAccount, qtdStock,
-    icon, coinSymbol, thousandSeparator, decimalSeparator,
+    icon, coinSymbol, thousandSeparator, decimalSeparator, investmentAmount, childrenAmount, totalAmount,
   ];
 
 }

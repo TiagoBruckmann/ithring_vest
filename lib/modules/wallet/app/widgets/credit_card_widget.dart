@@ -85,11 +85,11 @@ class CreditCardWidget extends StatelessWidget {
             ),
 
             LinearProgressIndicator(
-              value: Session.coinFormatter.coinToDouble(card.percentage),
+              value: Session.coinFormatter.maskToDouble(card.percentage),
               backgroundColor: theme.bottomNavigationBarTheme.unselectedItemColor!,
-              color: ( Session.coinFormatter.coinToDouble(card.percentage) > 80 )
+              color: ( Session.coinFormatter.maskToInt(card.percentage) > 80 )
                 ? theme.colorScheme.error
-                : ( Session.coinFormatter.coinToDouble(card.percentage) > 50 )
+                : ( Session.coinFormatter.maskToInt(card.percentage) > 50 )
                 ? theme.colorScheme.onTertiary
                 : theme.primaryColor,
             ),

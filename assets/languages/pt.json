@@ -305,5 +305,14 @@
     "sports": "Esportes",
     "salary": "Salário",
     "fees_yield": "Juros e Dividendos"
+  },
+  "payment_method": {
+    "ted": "TED",
+    "pix": "Pix",
+    "voucher": "Voucher",
+    "credit": "Crédito",
+    "debit": "Débito",
+    "bank_slip": "Boleto",
+    "money": "Dinheiro"
   }
 }

@@ -357,11 +357,9 @@ class RegisterCubit extends Cubit<RegisterState> {
     final currentState = state;
     if ( currentState is RegisterCategoriesSelectedState ) {
 
-      final parsedNewValueLimit = Session.coinFormatter.coinToDouble(newValueLimit);
-
       final updatedCategories = currentState.categories.map((category) {
         if ( category.id == categoryId ) {
-          category = category.copyWith(valueLimit: parsedNewValueLimit);
+          category = category.copyWith(valueLimit: Session.coinFormatter.maskToInt(newValueLimit));
         }
         return category;
       }).toList();
@@ -381,7 +379,7 @@ class RegisterCubit extends Cubit<RegisterState> {
 
     for ( final category in categories ) {
       controllers[category.id] = Session.fieldsFormatter.moneyController(
-        category.valueLimit,
+        Session.coinFormatter.intToDouble(category.valueLimit),
         leftSymbol: category.coinSymbol.trim().isEmpty ? null : "${category.coinSymbol} ",
         thousandSeparator: category.thousandSeparator.trim().isEmpty ? null : category.thousandSeparator,
         decimalSeparator: category.decimalSeparator.trim().isEmpty ? null : category.decimalSeparator,

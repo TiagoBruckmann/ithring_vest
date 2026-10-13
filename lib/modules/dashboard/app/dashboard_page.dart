@@ -96,7 +96,7 @@ class DashboardPage extends StatelessWidget {
                                 color: theme.primaryColor,
                               ),
                               TextSpan(
-                                text: Session.coinFormatter.doubleToPercentage(4.3),
+                                text: Session.coinFormatter.intToPercentage(43),
                                 children: [
 
                                   TextSpan(
@@ -105,7 +105,7 @@ class DashboardPage extends StatelessWidget {
                                   ),
 
                                   TextSpan(
-                                    text: " (${Session.coinFormatter.doubleToCoin(1200)})",
+                                    text: " (${Session.coinFormatter.intToCoin(1200)})",
                                   ),
 
                                 ],
@@ -125,26 +125,26 @@ class DashboardPage extends StatelessWidget {
                             TypeAccountsInfoWidget(
                               percentageColor: theme.primaryColor,
                               percentage: 72,
-                              text: Session.coinFormatter.doubleToCoin(102305.50),
+                              text: Session.coinFormatter.intToCoin(102305),
                             ),
 
                             TypeAccountsInfoWidget(
                               percentageColor: theme.colorScheme.secondaryContainer,
                               percentage: 20,
-                              text: Session.coinFormatter.doubleToCoin(36541.84, leftSymbol: CoinEnum.dollar.coinSymbol, thousandSeparator: CoinEnum.dollar.thousandSeparator, decimalSeparator: CoinEnum.dollar.decimalSeparator),
+                              text: Session.coinFormatter.intToCoin(36541, leftSymbol: CoinEnum.dollar.coinSymbol, thousandSeparator: CoinEnum.dollar.thousandSeparator, decimalSeparator: CoinEnum.dollar.decimalSeparator),
                             ),
 
                             TypeAccountsInfoWidget(
                               percentageColor: theme.colorScheme.tertiaryContainer,
                               percentage: 10,
-                              text: Session.coinFormatter.doubleToCoin(56148.66),
+                              text: Session.coinFormatter.intToCoin(56148, leftSymbol: CoinEnum.dollar.coinSymbol, thousandSeparator: CoinEnum.dollar.thousandSeparator, decimalSeparator: CoinEnum.dollar.decimalSeparator),
                               optionalText: "shared.investments",
                             ),
 
                             TypeAccountsInfoWidget(
                               percentageColor: theme.colorScheme.onTertiary,
                               percentage: 10,
-                              text: Session.coinFormatter.doubleToCoin(140000),
+                              text: Session.coinFormatter.intToCoin(140000),
                               optionalText: "pages.dashboard.properties",
                             ),
 

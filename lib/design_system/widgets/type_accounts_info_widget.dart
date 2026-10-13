@@ -5,7 +5,7 @@ import 'package:ithring_vest/session.dart';
 
 class TypeAccountsInfoWidget extends StatelessWidget {
   final Color percentageColor;
-  final double percentage;
+  final int percentage;
   final String text;
   final String? optionalText;
   const TypeAccountsInfoWidget({super.key, required this.percentageColor, required this.percentage, required this.text, this.optionalText });
@@ -39,7 +39,7 @@ class TypeAccountsInfoWidget extends StatelessWidget {
             children: [
 
               Text(
-                Session.coinFormatter.doubleToPercentage(percentage, precision: 0),
+                Session.coinFormatter.intToPercentage(percentage, precision: 0),
                 style: theme.textTheme.titleMedium!.apply(
                   color: percentageColor,
                 ),

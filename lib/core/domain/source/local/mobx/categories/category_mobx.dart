@@ -80,8 +80,8 @@ abstract class _CategoryMobx with Store {
 
     essentialExpenseAmount = essentialSpent;
     expenseAmount = essentialSpent + nonEssentialSpent;
-    essentialLimitExpensePercentage = Session.utils.percentageMathOperation(essentialLimit, essentialSpent);
-    nonEssentialLimitExpensePercentage = Session.utils.percentageMathOperation(nonEssentialLimit, nonEssentialSpent);
+    essentialLimitExpensePercentage = Session.coinFormatter.percentageMathOperation(essentialLimit, essentialSpent);
+    nonEssentialLimitExpensePercentage = Session.coinFormatter.percentageMathOperation(nonEssentialLimit, nonEssentialSpent);
 
   }
 

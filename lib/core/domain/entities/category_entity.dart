@@ -6,10 +6,9 @@ import 'package:ithring_vest/session.dart';
 class CategoryEntity extends Equatable {
 
   final String id, name, coinSymbol, thousandSeparator, decimalSeparator;
+  final int valueLimit, valueSpent, percentage;
   final Icon icon;
-  final double valueLimit, valueSpent, percentage;
-  final bool isEssentialExpense, isRevenue, isSelected;
-  final bool isDefaultCoin;
+  final bool isEssentialExpense, isRevenue, isSelected, isDefaultCoin;
   final String? coinAcronym;
 
   const CategoryEntity(
@@ -25,7 +24,7 @@ class CategoryEntity extends Equatable {
   CategoryEntity.empty() : id = "", name = "", coinSymbol = "", thousandSeparator = "", decimalSeparator = "", icon = Icon(Icons.auto_graph_rounded), isRevenue = false, isEssentialExpense = false, valueLimit = 0, valueSpent = 0, percentage = 0, isSelected = false, isDefaultCoin = true, coinAcronym = "BRL";
 
   CategoryEntity copyWith({
-    double? valueLimit,
+    int? valueLimit,
     bool? isSelected,
     bool? isDefaultCoin,
     CoinEntity? coin,
@@ -58,7 +57,7 @@ class CategoryEntity extends Equatable {
       "icon": icon.icon!.codePoint,
       "icon_font_family": icon.icon!.fontFamily,
       "icon_color": icon.color!.toARGB32(),
-      "value_limit": valueLimit,
+      "value_limit":valueLimit,
       "value_spent": valueSpent,
       "percentage": percentage,
       "is_essential_expense": isEssentialExpense,

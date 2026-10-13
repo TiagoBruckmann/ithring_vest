@@ -142,7 +142,7 @@ class RegisterCreditCardWidget extends StatelessWidget {
                 TextFormField(
                   controller: cardMobx.nameController,
                   keyboardType: TextInputType.text,
-                  textInputAction: TextInputAction.done,
+                  textInputAction: TextInputAction.next,
                   textCapitalization: TextCapitalization.words,
                   validator: (value) => Session.fieldsValidation.validateCardName(value ?? ""),
                   decoration: InputDecoration(
@@ -181,7 +181,7 @@ class RegisterCreditCardWidget extends StatelessWidget {
                   keyboardType: TextInputType.number,
                   textInputAction: TextInputAction.done,
                   decoration: InputDecoration(
-                    hintText: Session.coinFormatter.doubleToCoin(10.50),
+                    hintText: Session.coinFormatter.intToCoin(1050),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
                     ),

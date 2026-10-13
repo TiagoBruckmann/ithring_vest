@@ -57,7 +57,7 @@ abstract class _AccountMobx with Store {
         }
 
         for (  final account in accountList ) {
-          totalPatrimonyAmount += Session.coinFormatter.coinToDouble(account.amount);
+          totalPatrimonyAmount += Session.coinFormatter.maskToInt(account.amount);
 
           if ( account.isDefault ) {
             defaultAccountAmount = account.amount;

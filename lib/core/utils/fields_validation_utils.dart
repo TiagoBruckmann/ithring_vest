@@ -140,7 +140,7 @@ class FieldsValidationUtils {
       });
     }
 
-    final numberValue = Session.coinFormatter.coinToDouble(value);
+    final numberValue = Session.coinFormatter.maskToInt(value);
     if ( numberValue <= 0 ) {
       return _translateErrorMessage("validations.invalid.value_limit_category");
     }
@@ -173,7 +173,7 @@ class FieldsValidationUtils {
       });
     }
 
-    final numberValue = Session.coinFormatter.coinToDouble(value);
+    final numberValue = Session.coinFormatter.maskToInt(value);
     if ( numberValue <= 0 ) {
       return _translateErrorMessage("validations.invalid.credit_card_limit");
     }

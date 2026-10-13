@@ -59,18 +59,18 @@ class AccountDataSourceImpl implements AccountDataSource {
 
       for ( final account in tempList ) {
 
-        double investmentAmount = 0;
-        double childrenAmount = 0;
+        int investmentAmount = 0;
+        int childrenAmount = 0;
 
         for ( final item in account.investmentChildren ) {
-          investmentAmount += Session.coinFormatter.coinToDouble(item.amount);
+          investmentAmount += Session.coinFormatter.maskToInt(item.amount);
         }
 
         for ( final item in account.accountsChildren ) {
-          childrenAmount += Session.coinFormatter.coinToDouble(item.amount);
+          childrenAmount += Session.coinFormatter.maskToInt(item.amount);
         }
 
-        final double totalAmount = Session.coinFormatter.coinToDouble(account.amount) + investmentAmount + childrenAmount;
+        final int totalAmount = Session.coinFormatter.maskToInt(account.amount) + investmentAmount + childrenAmount;
 
         final accountIndex = list.indexWhere((element) => element.id.trim() == account.id);
         final fatherAccount = list[accountIndex];

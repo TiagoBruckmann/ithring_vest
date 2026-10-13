@@ -2,8 +2,67 @@ import 'package:flutter_masked_text2/flutter_masked_text2.dart';
 import 'package:ithring_vest/session.dart';
 
 class CoinFormatter {
+  static const int _defaultMinorUnitDivisor = 100;
 
-  String doubleToCoin( double value, { String? leftSymbol, String? thousandSeparator, String? decimalSeparator } ) {
+  String intToCoin( int value, { String? leftSymbol, String? thousandSeparator, String? decimalSeparator }) {
+    return _coinMask(intToDouble(value), leftSymbol: leftSymbol, thousandSeparator: thousandSeparator, decimalSeparator: decimalSeparator);
+  }
+
+  String doubleToCoin( double value, { String? leftSymbol, String? thousandSeparator, String? decimalSeparator }) {
+    return _coinMask(value, leftSymbol: leftSymbol, thousandSeparator: thousandSeparator, decimalSeparator: decimalSeparator);
+  }
+
+  String intToPercentage( int value, { int precision = 2 }) {
+    return _percentageMask(intToDouble(value), precision: precision);
+  }
+
+  double maskToDouble( String value ) {
+    final parsedValue = _removeMask(value);
+    return double.tryParse(parsedValue) ?? 0.0;
+  }
+
+  int maskToInt( String value ) {
+    final parsedValue = _removeMask(value);
+    return doubleToInt(double.tryParse(parsedValue) ?? 0.0);
+  }
+
+  int doubleToInt( double value ) {
+    return ( value * _defaultMinorUnitDivisor ).toInt();
+  }
+
+  double intToDouble( int value, { int divisor = _defaultMinorUnitDivisor } ) {
+    if ( divisor <= 0 ) {
+      return value.toDouble();
+    }
+
+    return value / divisor;
+  }
+
+  double stringToDouble( String value ) {
+    final parsedValue = _removeMask(value);
+    return double.tryParse(parsedValue) ?? 0.0;
+  }
+
+  double percentageToDouble( int value ) {
+    final percentage = intToDouble(value);
+    return percentage / 100;
+  }
+
+  String percentageMathOperationToMask( String valueLimit, String spent ) {
+    return _percentageMask(percentageMathOperation(intToDouble(maskToInt(valueLimit)), intToDouble(maskToInt(spent))));
+  }
+
+  double percentageMathOperation( double valueLimit, double spent ) {
+    final rest = valueLimit - spent;
+    double percentageEssential = double.parse((( rest / valueLimit - 1) * 100).toString().replaceAll("-", ""));
+    if ( percentageEssential.isNaN || percentageEssential.isInfinite ) {
+      percentageEssential = 0;
+    }
+
+    return percentageEssential;
+  }
+
+  String _coinMask( double value, { String? leftSymbol, String? thousandSeparator, String? decimalSeparator }) {
     return MoneyMaskedTextController(
       leftSymbol: "${leftSymbol ?? Session.user.coinSymbol} ",
       initialValue: value,
@@ -12,7 +71,7 @@ class CoinFormatter {
     ).text;
   }
 
-  String doubleToPercentage( double value, { int precision = 2 }) {
+  String _percentageMask( double value, { int precision = 2 }) {
     return MoneyMaskedTextController(
       initialValue: value,
       decimalSeparator: ( precision == 2 ) ? "." : "",
@@ -21,14 +80,12 @@ class CoinFormatter {
     ).text;
   }
 
-  double coinToDouble( String value ) {
-    String cleanValue;
+  String _removeMask( String value ) {
     if ( value.contains(",") ) {
-      cleanValue = value.replaceAll(RegExp(r'[^\d,]'), "").replaceAll(",", ".");
+      return value.replaceAll(RegExp(r'[^\d,]'), "").replaceAll(",", ".");
     } else {
-      cleanValue = value.replaceAll(RegExp(r'[^\d.]'), "");
+      return value.replaceAll(RegExp(r'[^\d.]'), "");
     }
-    return double.tryParse(cleanValue) ?? 0.0;
   }
 
 }
