@@ -96,245 +96,250 @@ class _WalletPageState extends State<WalletPage> {
                 ),
 
                 for ( final account in _accountMobx.accountList )
-                  Card(
-                    child: ExpansionTile(
-                      enabled: account.accountsChildren.isNotEmpty,
-                      visualDensity: VisualDensity.compact,
-                      leading: Card(
-                        color: account.icon.color!.withValues(alpha: 0.3),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Padding(
-                          padding: EdgeInsets.symmetric( vertical: 5, horizontal: 8 ),
-                          child: account.icon,
-                        ),
-                      ),
-                      title: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-
-                          Text(
-                            account.name,
-                            style: theme.textTheme.titleMedium,
+                  GestureDetector(
+                    onTap: () => Session.navigation.push(WalletPath().addAccount, object: account),
+                    child: Card(
+                      child: ExpansionTile(
+                        enabled: account.accountsChildren.isNotEmpty,
+                        visualDensity: VisualDensity.compact,
+                        leading: Card(
+                          color: account.icon.color!.withValues(alpha: 0.3),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
                           ),
-
-                          Text(
-                            Session.coinFormatter.intToCoin(account.totalAmount),
-                            style: theme.textTheme.titleMedium,
-                          ),
-
-                        ],
-                      ),
-                      subtitle: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-
-                          Text(
-                            FlutterI18n.translate(context, account.typeAccount),
-                            style: theme.textTheme.bodyMedium,
-                          ),
-
-                          Text(
-                            account.amount,
-                            style: theme.textTheme.bodyMedium,
-                          ),
-
-                        ],
-                      ),
-                      children: [
-
-                        Divider(
-                          indent: 16,
-                          endIndent: 16,
-                          thickness: 0.2,
-                        ),
-
-                        Visibility(
-                          visible: account.accountsChildren.isNotEmpty,
                           child: Padding(
-                            padding: const EdgeInsets.fromLTRB( 16, 0, 16, 5 ),
-                            child: Row(
-                              children: [
+                            padding: EdgeInsets.symmetric( vertical: 5, horizontal: 8 ),
+                            child: account.icon,
+                          ),
+                        ),
+                        title: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
 
-                                Text(
-                                  FlutterI18n.translate(context, "pages.wallet.accounts.subaccount", translationParams: {"qtd": account.accountsChildren.length.toString()}),
-                                  textAlign: TextAlign.start,
-                                ),
+                            Text(
+                              account.name,
+                              style: theme.textTheme.titleMedium,
+                            ),
 
-                              ],
+                            Text(
+                              Session.coinFormatter.intToCoin(account.totalAmount),
+                              style: theme.textTheme.titleMedium,
+                            ),
+
+                          ],
+                        ),
+                        subtitle: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+
+                            Text(
+                              FlutterI18n.translate(context, account.typeAccount),
+                              style: theme.textTheme.bodyMedium,
+                            ),
+
+                            Text(
+                              account.amount,
+                              style: theme.textTheme.bodyMedium,
+                            ),
+
+                          ],
+                        ),
+                        children: [
+
+                          Divider(
+                            indent: 16,
+                            endIndent: 16,
+                            thickness: 0.2,
+                          ),
+
+                          Visibility(
+                            visible: account.accountsChildren.isNotEmpty,
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB( 16, 0, 16, 5 ),
+                              child: Row(
+                                children: [
+
+                                  Text(
+                                    FlutterI18n.translate(context, "pages.wallet.accounts.subaccount", translationParams: {"qtd": account.accountsChildren.length.toString()}),
+                                    textAlign: TextAlign.start,
+                                  ),
+
+                                ],
+                              ),
                             ),
                           ),
-                        ),
 
-                        for ( final child in account.accountsChildren )
-                          ListTile(
-                            leading: Card(
-                              color: child.icon.color!.withValues(alpha: 0.3),
+                          for ( final child in account.accountsChildren )
+                            ListTile(
+                              onTap: () => Session.navigation.push(WalletPath().addAccount, object: child),
+                              leading: Card(
+                                color: child.icon.color!.withValues(alpha: 0.3),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Padding(
+                                  padding: EdgeInsets.symmetric( vertical: 5, horizontal: 8 ),
+                                  child: child.icon,
+                                ),
+                              ),
+                              title: Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+
+                                  Text(
+                                    child.name,
+                                    style: theme.textTheme.titleMedium,
+                                  ),
+
+                                  Text(
+                                    child.amount,
+                                    style: theme.textTheme.titleMedium,
+                                  ),
+
+                                ],
+                              ),
+                              subtitle: Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+
+                                  Text(
+                                    FlutterI18n.translate(context, child.typeAccount),
+                                    style: theme.textTheme.bodyMedium,
+                                  ),
+
+                                ],
+                              ),
+                            ),
+
+                          Visibility(
+                            visible: account.investmentChildren.isNotEmpty,
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB( 16, 0, 16, 5 ),
+                              child: Row(
+                                children: [
+
+                                  Text(
+                                    FlutterI18n.translate(context, "pages.wallet.accounts.financial_assets", translationParams: {"qtd": account.investmentChildren.length.toString()}),
+                                  ),
+
+                                ],
+                              ),
+                            ),
+                          ),
+
+                          Padding(
+                            padding: const EdgeInsets.symmetric( horizontal: 16 ),
+                            child: Card(
+                              color: Colors.transparent,
+                              elevation: 0,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(8),
+                                side: BorderSide(
+                                  color: theme.colorScheme.onSurface.withValues(alpha: 0.3),
+                                ),
                               ),
-                              child: Padding(
-                                padding: EdgeInsets.symmetric( vertical: 5, horizontal: 8 ),
-                                child: child.icon,
-                              ),
-                            ),
-                            title: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
+                              child: Column(
+                                children: [
 
-                                Text(
-                                  child.name,
-                                  style: theme.textTheme.titleMedium,
-                                ),
-
-                                Text(
-                                  child.amount,
-                                  style: theme.textTheme.titleMedium,
-                                ),
-
-                              ],
-                            ),
-                            subtitle: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-
-                                Text(
-                                  FlutterI18n.translate(context, child.typeAccount),
-                                  style: theme.textTheme.bodyMedium,
-                                ),
-
-                              ],
-                            ),
-                          ),
-
-                        Visibility(
-                          visible: account.investmentChildren.isNotEmpty,
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB( 16, 0, 16, 5 ),
-                            child: Row(
-                              children: [
-
-                                Text(
-                                  FlutterI18n.translate(context, "pages.wallet.accounts.financial_assets", translationParams: {"qtd": account.investmentChildren.length.toString()}),
-                                ),
-
-                              ],
-                            ),
-                          ),
-                        ),
-
-                        Padding(
-                          padding: const EdgeInsets.symmetric( horizontal: 16 ),
-                          child: Card(
-                            color: Colors.transparent,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              side: BorderSide(
-                                color: theme.colorScheme.onSurface.withValues(alpha: 0.3),
-                              ),
-                            ),
-                            child: Column(
-                              children: [
-
-                                for ( final child in account.investmentChildren )
-                                  ListTile(
-                                    shape: LinearBorder.bottom(
-                                      side: BorderSide(
-                                        color: theme.colorScheme.onSurface.withValues(alpha: 0.2),
-                                      ),
-                                      size: 0.9
-                                    ),
-                                    visualDensity: VisualDensity.compact,
-                                    leading: Card(
-                                      color: child.icon.color!.withValues(alpha: 0.3),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: Padding(
-                                        padding: EdgeInsets.symmetric( vertical: 12, horizontal: 10 ),
-                                        child: child.icon,
-                                      ),
-                                    ),
-                                    title: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-
-                                        Row(
-                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                          spacing: 5,
-                                          children: [
-
-                                            Text(
-                                              child.name,
-                                              style: theme.textTheme.titleMedium,
-                                            ),
-
-                                            Text(
-                                              "+3.5%",
-                                              style: theme.textTheme.titleMedium,
-                                              textAlign: TextAlign.start,
-                                            ),
-
-                                          ],
+                                  for ( final child in account.investmentChildren )
+                                    ListTile(
+                                      onTap: () => Session.navigation.push(WalletPath().addAccount, object: child),
+                                      shape: LinearBorder.bottom(
+                                        side: BorderSide(
+                                          color: theme.colorScheme.onSurface.withValues(alpha: 0.2),
                                         ),
+                                        size: 0.9
+                                      ),
+                                      visualDensity: VisualDensity.compact,
+                                      leading: Card(
+                                        color: child.icon.color!.withValues(alpha: 0.3),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(8),
+                                        ),
+                                        child: Padding(
+                                          padding: EdgeInsets.symmetric( vertical: 12, horizontal: 10 ),
+                                          child: child.icon,
+                                        ),
+                                      ),
+                                      title: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
 
-                                        Padding(
-                                          padding: const EdgeInsets.symmetric( vertical: 1 ),
-                                          child: Row(
+                                          Row(
                                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                             spacing: 5,
                                             children: [
 
                                               Text(
-                                                FlutterI18n.translate(context, child.typeAccount),
-                                                style: theme.textTheme.bodyMedium,
+                                                child.name,
+                                                style: theme.textTheme.titleMedium,
                                               ),
 
                                               Text(
-                                                child.amount,
+                                                "+3.5%",
                                                 style: theme.textTheme.titleMedium,
+                                                textAlign: TextAlign.start,
                                               ),
 
                                             ],
                                           ),
-                                        ),
 
-                                        Row(
-                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                          spacing: 5,
-                                          children: [
+                                          Padding(
+                                            padding: const EdgeInsets.symmetric( vertical: 1 ),
+                                            child: Row(
+                                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                              spacing: 5,
+                                              children: [
 
-                                            Flexible(
-                                              flex: 2,
-                                              child: Text(
-                                                FlutterI18n.translate(context, "pages.wallet.accounts.quotas", translationParams: {"qtd": "5"}),
-                                                style: theme.textTheme.bodyMedium,
-                                              ),
+                                                Text(
+                                                  FlutterI18n.translate(context, child.typeAccount),
+                                                  style: theme.textTheme.bodyMedium,
+                                                ),
+
+                                                Text(
+                                                  child.amount,
+                                                  style: theme.textTheme.titleMedium,
+                                                ),
+
+                                              ],
                                             ),
+                                          ),
 
-                                            Flexible(
-                                              flex: 2,
-                                              child: Text(
-                                                FlutterI18n.translate(context, "pages.wallet.accounts.medium_and_current_amount", translationParams: {"medium": "R\$ 10,00", "current": "R\$ 15,00"}),
-                                                style: theme.textTheme.bodyMedium,
+                                          Row(
+                                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                            spacing: 5,
+                                            children: [
+
+                                              Flexible(
+                                                flex: 2,
+                                                child: Text(
+                                                  FlutterI18n.translate(context, "pages.wallet.accounts.quotas", translationParams: {"qtd": "5"}),
+                                                  style: theme.textTheme.bodyMedium,
+                                                ),
                                               ),
-                                            ),
 
-                                          ],
-                                        ),
+                                              Flexible(
+                                                flex: 2,
+                                                child: Text(
+                                                  FlutterI18n.translate(context, "pages.wallet.accounts.medium_and_current_amount", translationParams: {"medium": "R\$ 10,00", "current": "R\$ 15,00"}),
+                                                  style: theme.textTheme.bodyMedium,
+                                                ),
+                                              ),
 
-                                      ],
+                                            ],
+                                          ),
+
+                                        ],
+                                      ),
                                     ),
-                                  ),
 
-                              ],
+                                ],
+                              ),
                             ),
                           ),
-                        ),
 
-                      ],
+                        ],
+                      ),
                     ),
                   ),
 

@@ -188,9 +188,12 @@
       "user_created": "usuário criado com sucesso! Siga as próximas etapas para usar o app.",
       "categories_created": "Categories principais criadas com sucesso! Siga as próximas etapas para usar o app.",
       "categories_updated": "Categorias atualizadas com sucesso! Siga as próximas etapas para usar o app.",
-      "account_created": "Conta principal criada com sucesso! Siga as próximas etapas para usar o app.",
+      "account_created_register_user": "Conta principal criada com sucesso! Siga as próximas etapas para usar o app.",
+      "account_created": "Conta criada com sucesso!",
+      "account_updated": "Conta atualizada com sucesso!",
       "card_skipped": "Parabéns, agora você pode utilizar o app normalmente.",
-      "card_created": "Cartão cadastrado com sucesso! Agora você pode utilizar o app normalmente."
+      "card_created": "Cartão cadastrado com sucesso! Agora você pode utilizar o app normalmente.",
+      "account_deleted": "Conta excluída com sucesso!"
     }
   },
   "fields": {

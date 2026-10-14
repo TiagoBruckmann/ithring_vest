@@ -10,6 +10,7 @@ abstract class AccountDataSource {
   Future<List<AccountModel>> getUserAccounts( bool isBlockedFilter );
   Future<void> createUserAccount( AccountModel model );
   Future<void> updateUserAccount( Map<String, dynamic> json );
+  Future<void> deleteUserAccount( String accountId );
 }
 
 @Injectable(as: AccountDataSource)
@@ -24,7 +25,8 @@ class AccountDataSourceImpl implements AccountDataSource {
       final userId = _validateUser();
 
       final snapshot = await db.collection("accounts")
-        .where("user_id", isEqualTo: userId)
+        .doc(userId)
+        .collection(userId)
         .where("is_blocked", isEqualTo: isBlockedFilter)
         .get();
 
@@ -103,7 +105,7 @@ class AccountDataSourceImpl implements AccountDataSource {
       final userId = _validateUser();
 
       final WriteBatch batch = db.batch();
-      final DocumentReference docRef = db.collection("accounts").doc(model.id);
+      final DocumentReference docRef = db.collection("accounts").doc(userId).collection(userId).doc(model.id);
       batch.set(docRef, model.toJson());
       await batch.commit();
 
@@ -125,9 +127,13 @@ class AccountDataSourceImpl implements AccountDataSource {
   @override
   Future<void> updateUserAccount( Map<String, dynamic> json ) async {
     try {
-      _validateUser();
+      final userId = _validateUser();
+
       final WriteBatch batch = db.batch();
-      final DocumentReference docRef = db.collection("accounts").doc(json["id"] as String);
+      final DocumentReference docRef = db.collection("accounts")
+          .doc(userId)
+          .collection(userId)
+          .doc(json["id"] as String);
       batch.update(docRef, json);
       await batch.commit();
 
@@ -138,6 +144,26 @@ class AccountDataSourceImpl implements AccountDataSource {
       throw ServerExceptions(e.message ?? e.toString());
     } catch (e, st) {
       Session.crash.onError("updateUserAccount_error", error: e, stackTrace: st);
+      throw GeneralException(e.toString());
+    }
+  }
+
+  @override
+  Future<void> deleteUserAccount( String accountId ) async {
+    try {
+      final userId = _validateUser();
+      final WriteBatch batch = db.batch();
+      final DocumentReference docRef = db.collection("accounts").doc(userId).collection(userId).doc(accountId);
+      batch.delete(docRef);
+      await batch.commit();
+
+    } on UnauthorizedException {
+      rethrow;
+    } on FirebaseException catch (e, st) {
+      Session.crash.onError("deleteUserAccount_FirebaseException", error: e, stackTrace: st);
+      throw ServerExceptions(e.message ?? e.toString());
+    } catch (e, st) {
+      Session.crash.onError("deleteUserAccount_error", error: e, stackTrace: st);
       throw GeneralException(e.toString());
     }
   }

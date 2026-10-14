@@ -21,4 +21,8 @@ class AccountUseCase {
     return _repo.updateUserAccount(json);
   }
 
+  Future<Either<Failure, void>> deleteUserAccount( String accountId ) async {
+    return _repo.deleteUserAccount(accountId);
+  }
+
 }

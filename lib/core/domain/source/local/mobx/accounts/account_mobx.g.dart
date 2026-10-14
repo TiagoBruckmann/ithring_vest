@@ -124,12 +124,52 @@ mixin _$AccountMobx on _AccountMobx, Store {
     });
   }
 
+  late final _$accountAtom =
+      Atom(name: '_AccountMobx.account', context: context);
+
+  @override
+  AccountEntity get account {
+    _$accountAtom.reportRead();
+    return super.account;
+  }
+
+  @override
+  set account(AccountEntity value) {
+    _$accountAtom.reportWrite(value, super.account, () {
+      super.account = value;
+    });
+  }
+
+  late final _$isUpdatingAtom =
+      Atom(name: '_AccountMobx.isUpdating', context: context);
+
+  @override
+  bool get isUpdating {
+    _$isUpdatingAtom.reportRead();
+    return super.isUpdating;
+  }
+
+  @override
+  set isUpdating(bool value) {
+    _$isUpdatingAtom.reportWrite(value, super.isUpdating, () {
+      super.isUpdating = value;
+    });
+  }
+
   late final _$getAccountsAsyncAction =
       AsyncAction('_AccountMobx.getAccounts', context: context);
 
   @override
   Future<void> getAccounts() {
     return _$getAccountsAsyncAction.run(() => super.getAccounts());
+  }
+
+  late final _$deleteAccountAsyncAction =
+      AsyncAction('_AccountMobx.deleteAccount', context: context);
+
+  @override
+  Future<void> deleteAccount(AccountEntity? account) {
+    return _$deleteAccountAsyncAction.run(() => super.deleteAccount(account));
   }
 
   late final _$validateAndRegisterAccountAsyncAction =
@@ -141,6 +181,22 @@ mixin _$AccountMobx on _AccountMobx, Store {
         .run(() => super.validateAndRegisterAccount(isRegister));
   }
 
+  late final _$_getCoinsAsyncAction =
+      AsyncAction('_AccountMobx._getCoins', context: context);
+
+  @override
+  Future<void> _getCoins() {
+    return _$_getCoinsAsyncAction.run(() => super._getCoins());
+  }
+
+  late final _$_getTypeAccountsAsyncAction =
+      AsyncAction('_AccountMobx._getTypeAccounts', context: context);
+
+  @override
+  Future<void> _getTypeAccounts() {
+    return _$_getTypeAccountsAsyncAction.run(() => super._getTypeAccounts());
+  }
+
   late final _$_AccountMobxActionController =
       ActionController(name: '_AccountMobx', context: context);
 
@@ -150,6 +206,17 @@ mixin _$AccountMobx on _AccountMobx, Store {
         name: '_AccountMobx._setIsLoading');
     try {
       return super._setIsLoading(value);
+    } finally {
+      _$_AccountMobxActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
+  void setAccountData(AccountEntity? value) {
+    final _$actionInfo = _$_AccountMobxActionController.startAction(
+        name: '_AccountMobx.setAccountData');
+    try {
+      return super.setAccountData(value);
     } finally {
       _$_AccountMobxActionController.endAction(_$actionInfo);
     }
@@ -178,6 +245,17 @@ mixin _$AccountMobx on _AccountMobx, Store {
   }
 
   @override
+  void clearCreateCardFields() {
+    final _$actionInfo = _$_AccountMobxActionController.startAction(
+        name: '_AccountMobx.clearCreateCardFields');
+    try {
+      return super.clearCreateCardFields();
+    } finally {
+      _$_AccountMobxActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
   String toString() {
     return '''
 totalPatrimonyAmount: ${totalPatrimonyAmount},
@@ -186,7 +264,9 @@ emergencyReserveAccount: ${emergencyReserveAccount},
 isLoading: ${isLoading},
 nameController: ${nameController},
 amountController: ${amountController},
-defaultCoin: ${defaultCoin}
+defaultCoin: ${defaultCoin},
+account: ${account},
+isUpdating: ${isUpdating}
     ''';
   }
 }

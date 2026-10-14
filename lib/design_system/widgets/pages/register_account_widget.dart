@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
+import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:ithring_vest/core/domain/entities/coin_entity.dart';
 import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx.dart';
@@ -129,10 +130,13 @@ class RegisterAccountWidget extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
 
-            RegisterHeaderWidget(
-              step: 4,
-              title: "pages.login.register_account.welcome",
-              subtitle: "pages.login.register_account.subtitle",
+            Visibility(
+              visible: isRegister,
+              child: RegisterHeaderWidget(
+                step: 4,
+                title: "pages.login.register_account.welcome",
+                subtitle: "pages.login.register_account.subtitle",
+              ),
             ),
 
             Padding(
@@ -188,47 +192,53 @@ class RegisterAccountWidget extends StatelessWidget {
                     ),
                   ),
 
-                  PopupMenuButton<CoinEntity>(
-                    initialValue: accountMobx.defaultCoin,
-                    onSelected: accountMobx.setDefaultCoin,
-                    child: Card(
-                      elevation: 0,
-                      color: theme.inputDecorationTheme.fillColor,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        side: theme.inputDecorationTheme.border!.borderSide,
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
+                  Observer(
+                    builder: (context) {
 
-                            Text(
-                              "${accountMobx.defaultCoin.acronym} - ${FlutterI18n.translate(context, accountMobx.defaultCoin.name)}",
-                              style: const TextStyle(fontWeight: FontWeight.w600),
-                            ),
-
-                            const SizedBox(width: 8),
-
-                            const Icon(
-                              Icons.keyboard_arrow_down,
-                            ),
-
-                          ],
-                        ),
-                      ),
-                    ),
-                    itemBuilder: (builder) {
-
-                      return accountMobx.coins.map(( coin ) {
-                        return PopupMenuItem<CoinEntity>(
-                          value: coin,
-                          child: Text(
-                            "${coin.acronym} - ${FlutterI18n.translate(context, coin.name)}",
+                      return PopupMenuButton<CoinEntity>(
+                        initialValue: accountMobx.defaultCoin,
+                        onSelected: accountMobx.setDefaultCoin,
+                        child: Card(
+                          elevation: 0,
+                          color: theme.inputDecorationTheme.fillColor,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            side: theme.inputDecorationTheme.border!.borderSide,
                           ),
-                        );
-                      }).toList();
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+
+                                Text(
+                                  "${accountMobx.defaultCoin.acronym} - ${FlutterI18n.translate(context, accountMobx.defaultCoin.name)}",
+                                  style: const TextStyle(fontWeight: FontWeight.w600),
+                                ),
+
+                                const SizedBox(width: 8),
+
+                                const Icon(
+                                  Icons.keyboard_arrow_down,
+                                ),
+
+                              ],
+                            ),
+                          ),
+                        ),
+                        itemBuilder: (builder) {
+
+                          return accountMobx.coins.map(( coin ) {
+                            return PopupMenuItem<CoinEntity>(
+                              value: coin,
+                              child: Text(
+                                "${coin.acronym} - ${FlutterI18n.translate(context, coin.name)}",
+                              ),
+                            );
+                          }).toList();
+
+                        },
+                      );
 
                     },
                   ),
@@ -251,30 +261,36 @@ class RegisterAccountWidget extends StatelessWidget {
                   ),
                 ),
 
-                TextFormField(
-                  controller: accountMobx.amountController,
-                  keyboardType: TextInputType.number,
-                  textInputAction: TextInputAction.done,
-                  // onChanged: (value) => accountMobx.updateValueLimitCategory(category.id, value),
-                  decoration: InputDecoration(
-                    hintText: Session.coinFormatter.intToCoin(1050),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    errorBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: theme.inputDecorationTheme.errorBorder!.borderSide,
-                    ),
-                    focusedErrorBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
+                Observer(
+                  builder: (context) {
+
+                    return TextFormField(
+                      controller: accountMobx.amountController,
+                      keyboardType: TextInputType.number,
+                      textInputAction: TextInputAction.done,
+                      // onChanged: (value) => accountMobx.updateValueLimitCategory(category.id, value),
+                      decoration: InputDecoration(
+                        hintText: Session.coinFormatter.intToCoin(1050),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        errorBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: theme.inputDecorationTheme.errorBorder!.borderSide,
+                        ),
+                        focusedErrorBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                    );
+
+                  },
                 ),
 
               ],
@@ -293,11 +309,25 @@ class RegisterAccountWidget extends StatelessWidget {
               ),
             ),
 
-            buildTypeAccountGrid(),
+            Observer(
+              builder: ( builder ) {
 
-            DefaultButton(
-              function: accountMobx.validateAndRegisterAccount,
-              text: "shared.btn_continue",
+                return buildTypeAccountGrid();
+
+              },
+            ),
+
+            Observer(
+              builder: (context) {
+
+                return DefaultButton(
+                  function: () => accountMobx.validateAndRegisterAccount(isRegister),
+                  text: ( isRegister )
+                  ? "shared.btn_continue"
+                  : "pages.wallet.accounts.${accountMobx.isUpdating ? "upd_account" : "register_account"}",
+                );
+
+              },
             ),
 
           ],

@@ -10,6 +10,7 @@ abstract class AccountRepo {
   Future<Either<Failure, List<AccountEntity>>> getUserAccounts( bool isBlockedFilter );
   Future<Either<Failure, AccountEntity>> createUserAccount( AccountEntity account );
   Future<Either<Failure, void>> updateUserAccount( Map<String, dynamic> json );
+  Future<Either<Failure, void>> deleteUserAccount( String accountId );
 }
 
 @Injectable(as: AccountRepo)
@@ -50,6 +51,20 @@ class AccountRepoImpl implements AccountRepo {
   Future<Either<Failure, void>> updateUserAccount( Map<String, dynamic> json ) async {
     try {
       final result = await _dataSource.updateUserAccount(json);
+      return right(result);
+    } on UnauthorizedException catch (e) {
+      return left(UnauthorizedFailure(e.message));
+    } on ServerExceptions catch (e) {
+      return left(ServerFailure(e.message));
+    } catch (e) {
+      return left(GeneralFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> deleteUserAccount( String accountId ) async {
+    try {
+      final result = await _dataSource.deleteUserAccount(accountId);
       return right(result);
     } on UnauthorizedException catch (e) {
       return left(UnauthorizedFailure(e.message));
