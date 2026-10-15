@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/entities/coin_entity.dart';
 import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx.dart';
@@ -58,26 +60,25 @@ class RegisterAccountWidget extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
 
-                        Visibility(
-                          visible: typeAccount.icon != null,
-                          child: SizedBox(
-                            height: 32,
-                            width: 32,
-                            child: Center(
-                              child: IconTheme(
-                                data: IconThemeData(
-                                  color: ( typeAccount.isSelected )
-                                      ? theme.scaffoldBackgroundColor
-                                      : theme.colorScheme.secondary,
-                                  size: 28,
+                        if ( typeAccount.icon != null )
+                          Padding(
+                            padding: const EdgeInsets.only( bottom: 10 ),
+                            child: SizedBox(
+                              height: 32,
+                              width: 32,
+                              child: Center(
+                                child: IconTheme(
+                                  data: IconThemeData(
+                                    color: ( typeAccount.isSelected )
+                                        ? theme.scaffoldBackgroundColor
+                                        : theme.colorScheme.secondary,
+                                    size: 28,
+                                  ),
+                                  child: typeAccount.icon!,
                                 ),
-                                child: typeAccount.icon!,
                               ),
                             ),
                           ),
-                        ),
-
-                        const SizedBox(height: 8),
 
                         Flexible(
                           child: Text(
@@ -136,6 +137,113 @@ class RegisterAccountWidget extends StatelessWidget {
                 step: 4,
                 title: "pages.login.register_account.welcome",
                 subtitle: "pages.login.register_account.subtitle",
+              ),
+            ),
+
+            Visibility(
+              visible: !isRegister && !accountMobx.isUpdating,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+
+                  Padding(
+                    padding: const EdgeInsets.only( left: 12, bottom: 5 ),
+                    child: Row(
+                      children: [
+
+                        Padding(
+                          padding: const EdgeInsets.only( right: 10 ),
+                          child: FaIcon(
+                            FontAwesomeIcons.codeBranch,
+                            color: theme.primaryColor,
+                            size: 16,
+                          ),
+                        ),
+
+                        Text(
+                          FlutterI18n.translate(context, "fields.father_account.label"),
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+
+                      ],
+                    ),
+                  ),
+
+                  Observer(
+                    builder: (context) {
+
+                      return PopupMenuButton<AccountEntity>(
+                        initialValue: accountMobx.fatherAccount,
+                        onSelected: ( account ) => accountMobx.setFatherAccount(account.id, account: account),
+                        child: Card(
+                          elevation: 0,
+                          color: theme.inputDecorationTheme.fillColor,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            side: theme.inputDecorationTheme.border!.borderSide.copyWith(
+                              color: theme.primaryColor,
+                            ),
+                          ),
+                          child: ListTile(
+                            visualDensity: VisualDensity.compact,
+                            leading: accountMobx.fatherAccount.icon,
+                            title: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+
+                                Text(
+                                  FlutterI18n.translate(context, accountMobx.fatherAccount.name),
+                                  style: const TextStyle(fontWeight: FontWeight.w600),
+                                ),
+
+                                const SizedBox(width: 8),
+
+                                const Icon(
+                                  Icons.keyboard_arrow_down,
+                                ),
+
+                              ],
+                            ),
+                          ),
+                        ),
+                        itemBuilder: (builder) {
+
+                          return accountMobx.accountList.map(( account ) {
+                            return PopupMenuItem<AccountEntity>(
+                              value: account,
+                              child: ListTile(
+                                visualDensity: VisualDensity.compact,
+                                leading: account.icon,
+                                title: Text(
+                                  FlutterI18n.translate(context, account.name),
+                                  style: const TextStyle(fontWeight: FontWeight.w600),
+                                ),
+                              ),
+                            );
+                          }).toList();
+
+                        },
+                      );
+
+                    },
+                  ),
+
+                  Padding(
+                    padding: const EdgeInsets.only( left: 10, top: 5 ),
+                    child: Text(
+                      FlutterI18n.translate(context, "fields.father_account.obs"),
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ),
+
+                  Divider(
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                    height: 25,
+                  ),
+
+                ],
               ),
             ),
 
@@ -267,8 +375,9 @@ class RegisterAccountWidget extends StatelessWidget {
                     return TextFormField(
                       controller: accountMobx.amountController,
                       keyboardType: TextInputType.number,
-                      textInputAction: TextInputAction.done,
-                      // onChanged: (value) => accountMobx.updateValueLimitCategory(category.id, value),
+                      textInputAction: ( accountMobx.account.isInvestmentAccount )
+                        ? TextInputAction.next
+                        : TextInputAction.done,
                       decoration: InputDecoration(
                         hintText: Session.coinFormatter.intToCoin(1050),
                         border: OutlineInputBorder(
@@ -296,25 +405,91 @@ class RegisterAccountWidget extends StatelessWidget {
               ],
             ),
 
-            Padding(
-              padding: const EdgeInsets.symmetric( horizontal: 14, vertical: 12 ),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  FlutterI18n.translate(context, "pages.login.register_account.type_account"),
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
+            Observer(
+              builder: (context) {
+
+                return Visibility(
+                  visible: accountMobx.account.isInvestmentAccount,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+
+                      Padding(
+                        padding: const EdgeInsets.only( left: 12, bottom: 5 ),
+                        child: Text(
+                          FlutterI18n.translate(context, "fields.qtd_stock.label"),
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+
+                      Observer(
+                        builder: (context) {
+
+                          return TextFormField(
+                            controller: accountMobx.qtdStockController,
+                            keyboardType: TextInputType.number,
+                            textInputAction: TextInputAction.done,
+                            decoration: InputDecoration(
+                              hintText: Session.coinFormatter.intToCoin(1050),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              errorBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: theme.inputDecorationTheme.errorBorder!.borderSide,
+                              ),
+                              focusedErrorBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                          );
+
+                        },
+                      ),
+
+                    ],
                   ),
-                ),
-              ),
+                );
+
+              }
             ),
 
-            Observer(
-              builder: ( builder ) {
+            Visibility(
+              visible: !accountMobx.isUpdating,
+              child: Column(
+                children: [
 
-                return buildTypeAccountGrid();
+                  Padding(
+                    padding: const EdgeInsets.symmetric( horizontal: 14, vertical: 12 ),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        FlutterI18n.translate(context, "pages.login.register_account.type_account"),
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
 
-              },
+                  Observer(
+                    builder: ( builder ) {
+
+                      return buildTypeAccountGrid();
+
+                    },
+                  ),
+
+                ],
+              ),
             ),
 
             Observer(

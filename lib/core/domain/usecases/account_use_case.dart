@@ -17,8 +17,8 @@ class AccountUseCase {
     return _repo.createUserAccount(account);
   }
 
-  Future<Either<Failure, void>> updateUserAccount( Map<String, dynamic> json ) async {
-    return _repo.updateUserAccount(json);
+  Future<Either<Failure, void>> updateUserAccount( AccountEntity account ) async {
+    return _repo.updateUserAccount(account);
   }
 
   Future<Either<Failure, void>> deleteUserAccount( String accountId ) async {

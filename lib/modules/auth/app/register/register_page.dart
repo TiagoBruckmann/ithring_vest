@@ -24,6 +24,7 @@ class RegisterPage extends StatelessWidget {
 
           final cubit = BlocProvider.of<RegisterCubit>(builder);
           final accountMobx = getIt<AccountMobx>();
+          accountMobx.setAccountData(isRegisterUser: true);
           final cardMobx = getIt<CardMobx>();
 
           return Observer(

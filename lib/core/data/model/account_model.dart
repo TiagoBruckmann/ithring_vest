@@ -3,7 +3,7 @@ import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/session.dart';
 
 class AccountModel extends AccountEntity with Equatable {
-  AccountModel({ required super.id, required super.name, required super.typeAccount, required super.father, required super.isDefault, required super.isBlocked, required super.isInvestmentAccount, required super.amount, required super.oldBalance, required super.qtdStock, required super.icon, super.coinSymbol, super.thousandSeparator, super.decimalSeparator, super.investmentAmount, super.childrenAmount, super.totalAmount });
+  AccountModel({ required super.id, required super.name, required super.typeAccount, required super.father, required super.isDefault, required super.isBlocked, required super.isInvestmentAccount, required super.amount, required super.oldBalance, required super.qtdStock, required super.icon, super.coinSymbol, super.thousandSeparator, super.decimalSeparator, super.investmentAmount, super.childrenAmount, super.totalAmount, super.investmentChildren, super.accountsChildren });
 
   factory AccountModel.fromJson( Map<String, dynamic> json ) {
 
@@ -54,6 +54,8 @@ class AccountModel extends AccountEntity with Equatable {
     int? investmentAmount,
     int? childrenAmount,
     int? totalAmount,
+    List<AccountEntity>? investmentChildren,
+    List<AccountEntity>? accountsChildren,
   }) {
     return AccountModel(
       id: id,
@@ -73,6 +75,8 @@ class AccountModel extends AccountEntity with Equatable {
       investmentAmount: investmentAmount ?? this.investmentAmount,
       childrenAmount: childrenAmount ?? this.childrenAmount,
       totalAmount: totalAmount ?? this.totalAmount,
+      investmentChildren: investmentChildren ?? this.investmentChildren,
+      accountsChildren: accountsChildren ?? this.accountsChildren,
     );
   }
   

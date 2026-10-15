@@ -9,7 +9,7 @@ import 'package:ithring_vest/session.dart';
 abstract class AccountDataSource {
   Future<List<AccountModel>> getUserAccounts( bool isBlockedFilter );
   Future<void> createUserAccount( AccountModel model );
-  Future<void> updateUserAccount( Map<String, dynamic> json );
+  Future<void> updateUserAccount( AccountModel model );
   Future<void> deleteUserAccount( String accountId );
 }
 
@@ -37,24 +37,35 @@ class AccountDataSourceImpl implements AccountDataSource {
       final List<AccountModel> fatherList = List.from(list);
       fatherList.retainWhere((account) => account.father.trim().isNotEmpty);
 
-      for ( final account in fatherList ) {
-        final fatherAccountId = list.indexWhere((element) => element.id.trim() == account.father.trim());
+      list.removeWhere((account) => account.father.trim().isNotEmpty);
 
-        if ( !fatherAccountId.isNegative ) {
-          final fatherAccount = list[fatherAccountId];
-          list.removeAt(fatherAccountId);
+      for ( final account in fatherList ) {
+        final fatherAccountIdIndex = list.indexWhere((element) => element.id.trim() == account.father.trim());
+
+        if ( !fatherAccountIdIndex.isNegative ) {
+          final fatherAccount = list[fatherAccountIdIndex];
+          list.removeAt(fatherAccountIdIndex);
+
+          AccountModel fatherModel;
 
           if ( account.isInvestmentAccount ) {
-            fatherAccount.investmentChildren.add(account);
+            final newInvestmentChildren = List<AccountModel>.from(fatherAccount.investmentChildren)..add(account);
+            fatherModel = fatherAccount.copyModelWith(
+              investmentChildren: newInvestmentChildren,
+            );
           } else {
-            fatherAccount.accountsChildren.add(account);
+            final newAccountsChildren = List<AccountModel>.from(fatherAccount.accountsChildren)..add(account);
+            fatherModel = fatherAccount.copyModelWith(
+              accountsChildren: newAccountsChildren,
+            );
           }
 
-          list.insert(fatherAccountId, fatherAccount);
+          list.insert(fatherAccountIdIndex, fatherModel);
           list.removeWhere((element) => element.id.trim() == account.id.trim());
         }
 
       }
+
       fatherList.clear();
 
       final List<AccountModel> tempList = List.from(list);
@@ -125,7 +136,7 @@ class AccountDataSourceImpl implements AccountDataSource {
   }
 
   @override
-  Future<void> updateUserAccount( Map<String, dynamic> json ) async {
+  Future<void> updateUserAccount( AccountModel model ) async {
     try {
       final userId = _validateUser();
 
@@ -133,8 +144,8 @@ class AccountDataSourceImpl implements AccountDataSource {
       final DocumentReference docRef = db.collection("accounts")
           .doc(userId)
           .collection(userId)
-          .doc(json["id"] as String);
-      batch.update(docRef, json);
+          .doc(model.id);
+      batch.update(docRef, model.updateJson());
       await batch.commit();
 
     } on UnauthorizedException {

@@ -90,9 +90,11 @@ class VerifyConnectionWidget extends StatelessWidget {
                   padding: EdgeInsets.all(bodyPadding),
                   child: child,
                 ),
+                floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
                 floatingActionButton: ( fabFunction == null )
                 ? null
                 : FloatingActionButton(
+                  mini: true,
                   onPressed: () => fabFunction!.call(),
                   backgroundColor: theme.colorScheme.tertiaryContainer,
                   shape: RoundedRectangleBorder(

@@ -5,7 +5,6 @@ import 'package:flutter_masked_text2/flutter_masked_text2.dart';
 import 'package:injectable/injectable.dart';
 import 'package:ithring_vest/core/domain/entities/category_entity.dart';
 import 'package:ithring_vest/core/domain/entities/coin_entity.dart';
-import 'package:ithring_vest/core/domain/entities/type_account_entity.dart';
 import 'package:ithring_vest/core/domain/entities/user_entity.dart';
 import 'package:ithring_vest/core/domain/enums/step_missing_enum.dart';
 import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
@@ -14,7 +13,6 @@ import 'package:ithring_vest/core/domain/usecases/account_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/auth_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/category_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/coin_use_case.dart';
-import 'package:ithring_vest/core/domain/usecases/type_account_use_case.dart';
 import 'package:ithring_vest/design_system/widgets/toast_widget.dart';
 import 'package:ithring_vest/session.dart';
 
@@ -22,13 +20,11 @@ part 'register_state.dart';
 
 @injectable
 class RegisterCubit extends Cubit<RegisterState> {
-  final TypeAccountUseCase _typeAccountUseCase;
   final CategoryUseCase _categoryUseCase;
   final AccountUseCase _accountUseCase;
   final AuthUseCase _authUseCase;
   final CoinUseCase _coinUseCase;
   RegisterCubit(
-    this._typeAccountUseCase,
     this._categoryUseCase,
     this._accountUseCase,
     this._authUseCase,
@@ -56,12 +52,7 @@ class RegisterCubit extends Cubit<RegisterState> {
     }
 
     if ( Session.user.stepMissing == StepMissingEnum.accounts.name ) {
-      await Future.wait([
-        _getCoins(isCredentialState: false),
-        _getDefaultTypeAccounts(),
-      ]);
-
-      return;
+      return emit(RegisterAccountsState());
     }
 
     if ( Session.user.stepMissing == StepMissingEnum.creditCard.name ) {
@@ -130,28 +121,6 @@ class RegisterCubit extends Cubit<RegisterState> {
         );
       }
     );
-  }
-
-  Future<void> _getDefaultTypeAccounts() async {
-    /*
-    final result = await _typeAccountUseCase.getDefaultTypeAccount();
-    result.fold(
-      ( failure ) {
-        showError("toast.error.default_type_accounts_not_loaded");
-        return emit(
-          RegisterAccountsState(coins: coins),
-        );
-      },
-      ( typeAccounts ) {
-        return emit(
-          RegisterAccountsState(
-            typeAccounts: typeAccounts,
-            coins: coins,
-          ),
-        );
-      }
-    );
-     */
   }
 
   Future<void> _getAccount() async {
@@ -401,7 +370,6 @@ class RegisterCubit extends Cubit<RegisterState> {
     final currentState = state as RegisterCategoriesSelectedState;
     emit(RegisterLoadingState());
 
-    /*
     final response = await _categoryUseCase.updateUserCategories(currentState.categories);
     response.fold(
       (failure) {
@@ -417,14 +385,9 @@ class RegisterCubit extends Cubit<RegisterState> {
       (success) {
         currentState.dispose();
         showSuccess("toast.success.categories_updated");
-        return emit(
-          RegisterAccountsState(
-            coins: coins,
-          ),
-        );
+        return emit(RegisterAccountsState());
       },
     );
-     */
   }
 
 }

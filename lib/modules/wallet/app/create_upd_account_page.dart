@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx.dart';
@@ -19,30 +20,36 @@ class _CreateUpdAccountPageState extends State<CreateUpdAccountPage> {
 
   @override
   void initState() {
-    _accountMobx.setAccountData(widget.account);
+    _accountMobx.setAccountData(accountToUpd: widget.account);
     super.initState();
   }
 
   @override
   Widget build(BuildContext context) {
-    return VerifyConnectionWidget(
-      popFunction: _accountMobx.clearCreateCardFields,
-      isLoading: _accountMobx.isLoading,
-      keyAppBar: "pages.wallet.accounts.${widget.account != null ? "upd_account" : "register_account"}",
-      actionWidgets: [
+    return Observer(
+      builder: (context) {
 
-        Visibility(
-          visible: widget.account != null,
-          child: IconButton(
-            onPressed: () => _accountMobx.deleteAccount(widget.account),
-            icon: Icon(
-              Icons.delete_outline,
+        return VerifyConnectionWidget(
+          popFunction: _accountMobx.clearCreateCardFields,
+          isLoading: _accountMobx.isLoading,
+          keyAppBar: "pages.wallet.accounts.${widget.account != null ? "upd_account" : "register_account"}",
+          actionWidgets: [
+
+            Visibility(
+              visible: widget.account != null,
+              child: IconButton(
+                onPressed: () => _accountMobx.deleteAccount(widget.account),
+                icon: Icon(
+                  Icons.delete_outline,
+                ),
+              ),
             ),
-          ),
-        ),
 
-      ],
-      child: RegisterAccountWidget(),
+          ],
+          child: RegisterAccountWidget(),
+        );
+
+      }
     );
   }
 }

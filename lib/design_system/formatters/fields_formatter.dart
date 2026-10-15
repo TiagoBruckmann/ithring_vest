@@ -12,4 +12,11 @@ class FieldsFormatter {
     );
   }
 
+  MoneyMaskedTextController qtdStockController( double value, { String decimalSeparator = "." }) {
+    return MoneyMaskedTextController(
+      initialValue: value,
+      decimalSeparator: decimalSeparator,
+    );
+  }
+
 }

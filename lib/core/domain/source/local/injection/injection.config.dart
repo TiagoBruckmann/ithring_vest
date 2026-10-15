@@ -141,7 +141,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i912.CoinUseCase>(
         () => _i912.CoinUseCase(gh<_i812.CoinRepo>()));
     gh.factory<_i706.RegisterCubit>(() => _i706.RegisterCubit(
-          gh<_i527.TypeAccountUseCase>(),
           gh<_i999.CategoryUseCase>(),
           gh<_i69.AccountUseCase>(),
           gh<_i618.AuthUseCase>(),

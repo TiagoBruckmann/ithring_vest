@@ -156,6 +156,7 @@
         "child_account": "Conta filha",
         "financial_assets": "Ativos ({qtd})",
         "quotas": "{qtd} Cotas",
+        "exchange_rate": "Cotação atual: ",
         "medium_and_current_amount": "Médio {medium} → Atual {current}",
         "register_account": "Cadastrar conta",
         "upd_account": "Atualizar conta"
@@ -220,6 +221,9 @@
     "balance_account": {
       "label": "Saldo da conta"
     },
+    "qtd_stock": {
+      "label": "Quantidade de ações"
+    },
     "card_name": {
       "label": "Nome do cartão",
       "hint": "IthringVest"
@@ -235,6 +239,11 @@
     },
     "linked_account": {
       "label": "Conta vinculada"
+    },
+    "father_account": {
+      "label": "Conta pai (opcional)",
+      "hint": "Nenhuma - conta independente",
+      "obs": "Selecione uma conta para criar uma subconta. Se não selecionar nenhuma, esta será uma conta independente."
     }
   },
   "validations": {
@@ -276,7 +285,7 @@
     "cash": "Dinheiro",
     "cdi": "CDI",
     "lci_lca": "LCI/LCA",
-    "stocks": "Ações",
+    "stock": "Ações",
     "etf": "ETF",
     "bdr": "BDR",
     "fii": "FIIs",

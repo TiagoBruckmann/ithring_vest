@@ -167,37 +167,6 @@ class RegisterCategoriesSelectedState extends RegisterState {
 class RegisterAccountsState extends RegisterState {
   const RegisterAccountsState();
 
-  /*
-  CoinEntity getDefaultCoin() {
-    return coins.firstWhere((coin) => coin.symbol == Session.user.coinSymbol);
-  }
-
-  RegisterAccountsState copyWith({
-    List<TypeAccountEntity>? typeAccounts,
-    List<CoinEntity>? coins,
-    CoinEntity? defaultCoin,
-  }) {
-    return RegisterAccountsState(
-      nameController: nameController,
-      amountController: ,
-      coins: coins ?? this.coins,
-      defaultCoin: defaultCoin ?? this.defaultCoin,
-      typeAccounts: typeAccounts ?? this.typeAccounts,
-    );
-  }
-
-  void dispose() {
-    nameController.clear();
-    nameController.dispose();
-    amountController.clear();
-    amountController.dispose();
-    typeAccounts.clear();
-    coins.clear();
-  }
-
-  @override
-  List<Object?> get props => [nameController, amountController, typeAccounts, defaultCoin, coins];
-   */
   @override
   List<Object?> get props => [];
 }

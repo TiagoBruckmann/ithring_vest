@@ -9,7 +9,7 @@ import 'package:ithring_vest/core/domain/failures/failure.dart';
 abstract class AccountRepo {
   Future<Either<Failure, List<AccountEntity>>> getUserAccounts( bool isBlockedFilter );
   Future<Either<Failure, AccountEntity>> createUserAccount( AccountEntity account );
-  Future<Either<Failure, void>> updateUserAccount( Map<String, dynamic> json );
+  Future<Either<Failure, void>> updateUserAccount( AccountEntity account );
   Future<Either<Failure, void>> deleteUserAccount( String accountId );
 }
 
@@ -35,7 +35,7 @@ class AccountRepoImpl implements AccountRepo {
   @override
   Future<Either<Failure, AccountEntity>> createUserAccount( AccountEntity account ) async {
     try {
-      final AccountModel accountModel = AccountModel.fromEntity(account);
+      final accountModel = AccountModel.fromEntity(account);
       await _dataSource.createUserAccount(accountModel);
       return right(accountModel);
     } on UnauthorizedException catch (e) {
@@ -48,9 +48,10 @@ class AccountRepoImpl implements AccountRepo {
   }
 
   @override
-  Future<Either<Failure, void>> updateUserAccount( Map<String, dynamic> json ) async {
+  Future<Either<Failure, void>> updateUserAccount( AccountEntity account ) async {
     try {
-      final result = await _dataSource.updateUserAccount(json);
+      final accountModel = AccountModel.fromEntity(account);
+      final result = await _dataSource.updateUserAccount(accountModel);
       return right(result);
     } on UnauthorizedException catch (e) {
       return left(UnauthorizedFailure(e.message));

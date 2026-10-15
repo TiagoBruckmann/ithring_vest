@@ -108,6 +108,22 @@ mixin _$AccountMobx on _AccountMobx, Store {
     });
   }
 
+  late final _$qtdStockControllerAtom =
+      Atom(name: '_AccountMobx.qtdStockController', context: context);
+
+  @override
+  MoneyMaskedTextController get qtdStockController {
+    _$qtdStockControllerAtom.reportRead();
+    return super.qtdStockController;
+  }
+
+  @override
+  set qtdStockController(MoneyMaskedTextController value) {
+    _$qtdStockControllerAtom.reportWrite(value, super.qtdStockController, () {
+      super.qtdStockController = value;
+    });
+  }
+
   late final _$defaultCoinAtom =
       Atom(name: '_AccountMobx.defaultCoin', context: context);
 
@@ -137,6 +153,38 @@ mixin _$AccountMobx on _AccountMobx, Store {
   set account(AccountEntity value) {
     _$accountAtom.reportWrite(value, super.account, () {
       super.account = value;
+    });
+  }
+
+  late final _$fatherAccountAtom =
+      Atom(name: '_AccountMobx.fatherAccount', context: context);
+
+  @override
+  AccountEntity get fatherAccount {
+    _$fatherAccountAtom.reportRead();
+    return super.fatherAccount;
+  }
+
+  @override
+  set fatherAccount(AccountEntity value) {
+    _$fatherAccountAtom.reportWrite(value, super.fatherAccount, () {
+      super.fatherAccount = value;
+    });
+  }
+
+  late final _$isBlockedAtom =
+      Atom(name: '_AccountMobx.isBlocked', context: context);
+
+  @override
+  bool get isBlocked {
+    _$isBlockedAtom.reportRead();
+    return super.isBlocked;
+  }
+
+  @override
+  set isBlocked(bool value) {
+    _$isBlockedAtom.reportWrite(value, super.isBlocked, () {
+      super.isBlocked = value;
     });
   }
 
@@ -172,6 +220,16 @@ mixin _$AccountMobx on _AccountMobx, Store {
     return _$deleteAccountAsyncAction.run(() => super.deleteAccount(account));
   }
 
+  late final _$setAccountDataAsyncAction =
+      AsyncAction('_AccountMobx.setAccountData', context: context);
+
+  @override
+  Future<void> setAccountData(
+      {AccountEntity? accountToUpd, bool isRegisterUser = false}) {
+    return _$setAccountDataAsyncAction.run(() => super.setAccountData(
+        accountToUpd: accountToUpd, isRegisterUser: isRegisterUser));
+  }
+
   late final _$validateAndRegisterAccountAsyncAction =
       AsyncAction('_AccountMobx.validateAndRegisterAccount', context: context);
 
@@ -193,8 +251,36 @@ mixin _$AccountMobx on _AccountMobx, Store {
       AsyncAction('_AccountMobx._getTypeAccounts', context: context);
 
   @override
-  Future<void> _getTypeAccounts() {
-    return _$_getTypeAccountsAsyncAction.run(() => super._getTypeAccounts());
+  Future<void> _getTypeAccounts(bool isRegisterUser) {
+    return _$_getTypeAccountsAsyncAction
+        .run(() => super._getTypeAccounts(isRegisterUser));
+  }
+
+  late final _$_getDefaultTypeAccountsAsyncAction =
+      AsyncAction('_AccountMobx._getDefaultTypeAccounts', context: context);
+
+  @override
+  Future<void> _getDefaultTypeAccounts() {
+    return _$_getDefaultTypeAccountsAsyncAction
+        .run(() => super._getDefaultTypeAccounts());
+  }
+
+  late final _$_createAccountAsyncAction =
+      AsyncAction('_AccountMobx._createAccount', context: context);
+
+  @override
+  Future<void> _createAccount(
+      bool isRegister, List<TypeAccountEntity> typeAccounts) {
+    return _$_createAccountAsyncAction
+        .run(() => super._createAccount(isRegister, typeAccounts));
+  }
+
+  late final _$_updateAccountAsyncAction =
+      AsyncAction('_AccountMobx._updateAccount', context: context);
+
+  @override
+  Future<void> _updateAccount() {
+    return _$_updateAccountAsyncAction.run(() => super._updateAccount());
   }
 
   late final _$_AccountMobxActionController =
@@ -212,11 +298,11 @@ mixin _$AccountMobx on _AccountMobx, Store {
   }
 
   @override
-  void setAccountData(AccountEntity? value) {
+  void setFatherAccount(String accountId, {AccountEntity? account}) {
     final _$actionInfo = _$_AccountMobxActionController.startAction(
-        name: '_AccountMobx.setAccountData');
+        name: '_AccountMobx.setFatherAccount');
     try {
-      return super.setAccountData(value);
+      return super.setFatherAccount(accountId, account: account);
     } finally {
       _$_AccountMobxActionController.endAction(_$actionInfo);
     }
@@ -264,8 +350,11 @@ emergencyReserveAccount: ${emergencyReserveAccount},
 isLoading: ${isLoading},
 nameController: ${nameController},
 amountController: ${amountController},
+qtdStockController: ${qtdStockController},
 defaultCoin: ${defaultCoin},
 account: ${account},
+fatherAccount: ${fatherAccount},
+isBlocked: ${isBlocked},
 isUpdating: ${isUpdating}
     ''';
   }
