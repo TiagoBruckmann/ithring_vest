@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:injectable/injectable.dart';
+import 'package:ithring_vest/core/data/datasource/utils/firebase_utils.dart';
 import 'package:ithring_vest/core/data/exceptions/exception.dart';
 import 'package:ithring_vest/core/data/model/card_model.dart';
 import 'package:ithring_vest/core/domain/enums/step_missing_enum.dart';
@@ -15,13 +15,15 @@ abstract class CardDataSource {
 @Injectable(as: CardDataSource)
 class CardDataSourceImpl extends CardDataSource {
   final FirebaseFirestore db;
-  final FirebaseAuth auth;
-  CardDataSourceImpl( this.db, this.auth );
+  final FirebaseUtils utils;
+  CardDataSourceImpl( this.db, this.utils );
+
+  static const moduleName = "Card";
 
   @override
   Future<List<CardModel>> getCards() async {
     try {
-      final userId = _validateUser();
+      final userId = utils.validateUser(moduleName);
 
       final snapshot = await db.collection("cards").doc(userId).collection(userId).get();
       return snapshot.docs
@@ -43,7 +45,7 @@ class CardDataSourceImpl extends CardDataSource {
   @override
   Future<void> createCard( CardModel card ) async {
     try {
-      final userId = _validateUser();
+      final userId = utils.validateUser(moduleName);
 
       final WriteBatch batch = db.batch();
       final DocumentReference docRef = db.collection("cards").doc(userId).collection(userId).doc(card.id);
@@ -68,7 +70,7 @@ class CardDataSourceImpl extends CardDataSource {
   @override
   Future<void> updateCard( Map<String, dynamic> card ) async {
     try {
-      final userId = _validateUser();
+      final userId = utils.validateUser(moduleName);
 
       final WriteBatch batch = db.batch();
       final DocumentReference docRef = db.collection("cards").doc(userId).collection(userId).doc(card["id"] as String);
@@ -84,17 +86,6 @@ class CardDataSourceImpl extends CardDataSource {
       Session.crash.onError("updateCard_error", error: e, stackTrace: st);
       throw GeneralException(e.toString());
     }
-  }
-
-  String _validateUser() {
-    final user = auth.currentUser;
-    if ( user == null ) {
-      const errorMessage = "User unauthorized to Cards";
-      Session.crash.onError("CardDataSource _validateUser", error: errorMessage);
-      throw UnauthorizedException(errorMessage);
-    }
-
-    return user.uid;
   }
 
   int _getCardsPriority( CardModel card ) {

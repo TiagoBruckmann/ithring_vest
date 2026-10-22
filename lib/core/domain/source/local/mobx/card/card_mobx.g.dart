@@ -159,6 +159,14 @@ mixin _$CardMobx on _CardMobx, Store {
     return _$getCardsAsyncAction.run(() => super.getCards());
   }
 
+  late final _$setCardDataAsyncAction =
+      AsyncAction('_CardMobx.setCardData', context: context);
+
+  @override
+  Future<void> setCardData({CardEntity? value}) {
+    return _$setCardDataAsyncAction.run(() => super.setCardData(value: value));
+  }
+
   late final _$skipCreditCardAsyncAction =
       AsyncAction('_CardMobx.skipCreditCard', context: context);
 
@@ -193,17 +201,6 @@ mixin _$CardMobx on _CardMobx, Store {
         name: '_CardMobx._setIsLoading');
     try {
       return super._setIsLoading(value);
-    } finally {
-      _$_CardMobxActionController.endAction(_$actionInfo);
-    }
-  }
-
-  @override
-  void setCardData(CardEntity? value) {
-    final _$actionInfo =
-        _$_CardMobxActionController.startAction(name: '_CardMobx.setCardData');
-    try {
-      return super.setCardData(value);
     } finally {
       _$_CardMobxActionController.endAction(_$actionInfo);
     }

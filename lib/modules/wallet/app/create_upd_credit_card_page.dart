@@ -19,7 +19,7 @@ class _CreateUpdCreditCardPageState extends State<CreateUpdCreditCardPage> {
 
   @override
   void initState() {
-    _cardMobx.setCardData(widget.card);
+    _cardMobx.setCardData(value: widget.card);
     super.initState();
   }
 

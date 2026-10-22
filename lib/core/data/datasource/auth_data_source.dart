@@ -24,7 +24,7 @@ class AuthDataSourceImpl implements AuthDataSource {
     try {
       final User? user = auth.currentUser;
       if ( user == null ) {
-        final String message = "Usuário não autenticado ou sem conta";
+        final String message = "toast.error.user_unauthorized";
         Session.crash.onError("UserUnauthorized => ", error: message);
         throw UnauthorizedException(message);
       }
@@ -108,7 +108,7 @@ class AuthDataSourceImpl implements AuthDataSource {
   Future<UserModel> _getUserData( String userId ) async {
     final response = await db.collection("users").doc(userId).get();
     if ( !response.exists ) {
-      final String message = "Não foi possível encontrar o usuário";
+      final String message = "toast.error.user_unauthorized";
       Session.crash.onError("UserNotFound => ", error: message);
       throw UnauthorizedException(message);
     }

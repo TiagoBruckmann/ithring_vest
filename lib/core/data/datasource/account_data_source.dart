@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:injectable/injectable.dart';
+import 'package:ithring_vest/core/data/datasource/utils/firebase_utils.dart';
 import 'package:ithring_vest/core/data/exceptions/exception.dart';
 import 'package:ithring_vest/core/data/model/account_model.dart';
 import 'package:ithring_vest/core/domain/enums/step_missing_enum.dart';
@@ -16,13 +16,15 @@ abstract class AccountDataSource {
 @Injectable(as: AccountDataSource)
 class AccountDataSourceImpl implements AccountDataSource {
   final FirebaseFirestore db;
-  final FirebaseAuth auth;
-  AccountDataSourceImpl( this.db, this.auth );
+  final FirebaseUtils utils;
+  AccountDataSourceImpl( this.db, this.utils );
 
+  static const moduleName = "Accounts";
+  
   @override
   Future<List<AccountModel>> getUserAccounts( bool isBlockedFilter ) async {
     try {
-      final userId = _validateUser();
+      final userId = utils.validateUser(moduleName);
 
       final snapshot = await db.collection("accounts")
         .doc(userId)
@@ -113,7 +115,7 @@ class AccountDataSourceImpl implements AccountDataSource {
   @override
   Future<void> createUserAccount( AccountModel model ) async {
     try {
-      final userId = _validateUser();
+      final userId = utils.validateUser(moduleName);
 
       final WriteBatch batch = db.batch();
       final DocumentReference docRef = db.collection("accounts").doc(userId).collection(userId).doc(model.id);
@@ -138,7 +140,7 @@ class AccountDataSourceImpl implements AccountDataSource {
   @override
   Future<void> updateUserAccount( AccountModel model ) async {
     try {
-      final userId = _validateUser();
+      final userId = utils.validateUser(moduleName);
 
       final WriteBatch batch = db.batch();
       final DocumentReference docRef = db.collection("accounts")
@@ -162,7 +164,7 @@ class AccountDataSourceImpl implements AccountDataSource {
   @override
   Future<void> deleteUserAccount( String accountId ) async {
     try {
-      final userId = _validateUser();
+      final userId = utils.validateUser(moduleName);
       final WriteBatch batch = db.batch();
       final DocumentReference docRef = db.collection("accounts").doc(userId).collection(userId).doc(accountId);
       batch.delete(docRef);
@@ -177,17 +179,6 @@ class AccountDataSourceImpl implements AccountDataSource {
       Session.crash.onError("deleteUserAccount_error", error: e, stackTrace: st);
       throw GeneralException(e.toString());
     }
-  }
-
-  String _validateUser() {
-    final user = auth.currentUser;
-    if ( user == null ) {
-      const errorMessage = "User unauthorized to Accounts";
-      Session.crash.onError("AccountDataSource _validateUser", error: errorMessage);
-      throw UnauthorizedException(errorMessage);
-    }
-
-    return user.uid;
   }
 
 }

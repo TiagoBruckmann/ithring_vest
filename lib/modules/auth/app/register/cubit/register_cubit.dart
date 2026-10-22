@@ -167,15 +167,6 @@ class RegisterCubit extends Cubit<RegisterState> {
       );
     }
 
-    if ( currentState is RegisterAccountsState ) {
-      /*
-      return emit(
-        currentState.copyWith(
-          defaultCoin: coin,
-        ),
-      );
-      */
-    }
   }
 
   /// ***********************

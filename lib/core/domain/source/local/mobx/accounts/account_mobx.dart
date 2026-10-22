@@ -10,6 +10,7 @@ import 'package:ithring_vest/core/domain/usecases/account_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/coin_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/type_account_use_case.dart';
 import 'package:ithring_vest/design_system/widgets/toast_widget.dart';
+import 'package:ithring_vest/modules/auth/routes/auth_path.dart';
 import 'package:ithring_vest/session.dart';
 import 'package:mobx/mobx.dart';
 
@@ -43,6 +44,8 @@ abstract class _AccountMobx with Store {
 
   @action
   Future<void> getAccounts() async {
+    if ( accountList.isNotEmpty ) return;
+
     final response = await _accountUseCase.getUserAccounts();
 
     response.fold(
@@ -125,7 +128,7 @@ abstract class _AccountMobx with Store {
   Future<void> setAccountData({ AccountEntity? accountToUpd, bool isRegisterUser = false }) async {
     await Future.wait([
       _getCoins(),
-      _getTypeAccounts(isRegisterUser),
+      _getAllTypeAccounts(isRegisterUser),
     ]);
 
     if ( accountToUpd == null ) return;
@@ -219,6 +222,17 @@ abstract class _AccountMobx with Store {
     account = AccountEntity.empty();
     fatherAccount = AccountEntity.empty();
     isUpdating = false;
+
+    final list = List<TypeAccountEntity>.from(typeAccountList);
+    final oldIndexSelectedItem = list.indexWhere((item) => item.isSelected);
+    if ( !oldIndexSelectedItem.isNegative ) {
+      final oldItem = list[oldIndexSelectedItem];
+      list[oldIndexSelectedItem] = oldItem.copyWith(isSelected: !oldItem.isSelected);
+    }
+
+    typeAccountList.clear();
+    typeAccountList.addAll(list);
+
   }
 
   @action
@@ -237,23 +251,23 @@ abstract class _AccountMobx with Store {
   }
 
   @action
-  Future<void> _getTypeAccounts( bool isRegisterUser ) async {
+  Future<void> _getAllTypeAccounts( bool isRegisterUser ) async {
 
     if ( isRegisterUser ) {
-      return _getDefaultTypeAccounts();
+      return _getUserRegisterTypeAccounts();
     }
 
-    final response = await _typeAccountUseCase.getTypeAccounts();
+    final response = await _typeAccountUseCase.getAllTypeAccounts();
     response.fold(
       (failure) => showError(failure.message),
       (typeAccounts) => typeAccountList.addAll(typeAccounts),
     );
   }
   @action
-  Future<void> _getDefaultTypeAccounts() async {
+  Future<void> _getUserRegisterTypeAccounts() async {
     typeAccountList.clear();
 
-    final response = await _typeAccountUseCase.getDefaultTypeAccount();
+    final response = await _typeAccountUseCase.getUserRegisterTypeAccounts();
     response.fold(
       (failure) => showError(failure.message),
       (typeAccounts) => typeAccountList.addAll(typeAccounts),
@@ -306,7 +320,14 @@ abstract class _AccountMobx with Store {
         }
 
         clearCreateCardFields();
-        Session.navigation.pop();
+
+        if ( !isRegister ) {
+          return Session.navigation.pop();
+        }
+
+        Session.navigation.go(AuthPath.loginPath.presentation);
+        Session.navigation.go(AuthPath.registerPath.register);
+
       },
     );
   }

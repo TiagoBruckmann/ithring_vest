@@ -97,11 +97,12 @@ class _WalletPageState extends State<WalletPage> {
 
                 for ( final account in _accountMobx.accountList )
                   Card(
+                    margin: EdgeInsets.only( bottom: 5 ),
                     child: ExpansionTile(
                       enabled: account.accountsChildren.isNotEmpty || account.investmentChildren.isNotEmpty,
                       visualDensity: VisualDensity.compact,
                       leading: Card(
-                        color: account.icon.color!.withValues(alpha: 0.3),
+                        color: account.icon.color?.withValues(alpha: 0.3),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8),
                         ),

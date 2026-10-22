@@ -9,12 +9,12 @@ class TypeAccountUseCase {
   final TypeAccountRepo _repo;
   TypeAccountUseCase(this._repo);
 
-  Future<Either<Failure, List<TypeAccountEntity>>> getDefaultTypeAccount() async {
-    return _repo.getDefaultTypeAccount();
+  Future<Either<Failure, List<TypeAccountEntity>>> getUserRegisterTypeAccounts() async {
+    return _repo.getUserRegisterTypeAccounts();
   }
 
-  Future<Either<Failure, List<TypeAccountEntity>>> getTypeAccounts() async {
-    return _repo.getTypeAccounts();
+  Future<Either<Failure, List<TypeAccountEntity>>> getAllTypeAccounts() async {
+    return _repo.getAllTypeAccounts();
   }
 
 }

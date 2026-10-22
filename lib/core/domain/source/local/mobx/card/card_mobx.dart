@@ -73,15 +73,23 @@ abstract class _CardMobx with Store {
   @observable
   bool isCardActive = true;
 
-  late final List<AccountEntity> accountList = _accountMobx.accountList;
+  final List<AccountEntity> accountList = [];
   final defaultClosedDate = 3;
   final defaultDueDate = 10;
 
   @action
-  void setCardData( CardEntity? value ) {
+  Future<void> setCardData({ CardEntity? value }) async {
 
-    final defaultAccountIndex = _accountMobx.accountList.indexWhere((account) => account.isDefault);
-    selectedAccount = _accountMobx.accountList[defaultAccountIndex];
+    if ( Session.user.id.trim().isNotEmpty ) {
+      await _accountMobx.getAccounts();
+
+      if ( _accountMobx.accountList.isNotEmpty ) {
+        accountList.addAll(_accountMobx.accountList);
+        final defaultAccountIndex = _accountMobx.accountList.indexWhere((account) => account.isDefault);
+        selectedAccount = _accountMobx.accountList[defaultAccountIndex];
+      }
+
+    }
 
     if ( value == null ) return;
 

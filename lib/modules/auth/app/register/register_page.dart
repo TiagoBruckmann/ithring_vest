@@ -26,6 +26,7 @@ class RegisterPage extends StatelessWidget {
           final accountMobx = getIt<AccountMobx>();
           accountMobx.setAccountData(isRegisterUser: true);
           final cardMobx = getIt<CardMobx>();
+          cardMobx.setCardData();
 
           return Observer(
             builder: (context) {

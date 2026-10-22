@@ -247,22 +247,23 @@ mixin _$AccountMobx on _AccountMobx, Store {
     return _$_getCoinsAsyncAction.run(() => super._getCoins());
   }
 
-  late final _$_getTypeAccountsAsyncAction =
-      AsyncAction('_AccountMobx._getTypeAccounts', context: context);
+  late final _$_getAllTypeAccountsAsyncAction =
+      AsyncAction('_AccountMobx._getAllTypeAccounts', context: context);
 
   @override
-  Future<void> _getTypeAccounts(bool isRegisterUser) {
-    return _$_getTypeAccountsAsyncAction
-        .run(() => super._getTypeAccounts(isRegisterUser));
+  Future<void> _getAllTypeAccounts(bool isRegisterUser) {
+    return _$_getAllTypeAccountsAsyncAction
+        .run(() => super._getAllTypeAccounts(isRegisterUser));
   }
 
-  late final _$_getDefaultTypeAccountsAsyncAction =
-      AsyncAction('_AccountMobx._getDefaultTypeAccounts', context: context);
+  late final _$_getUserRegisterTypeAccountsAsyncAction = AsyncAction(
+      '_AccountMobx._getUserRegisterTypeAccounts',
+      context: context);
 
   @override
-  Future<void> _getDefaultTypeAccounts() {
-    return _$_getDefaultTypeAccountsAsyncAction
-        .run(() => super._getDefaultTypeAccounts());
+  Future<void> _getUserRegisterTypeAccounts() {
+    return _$_getUserRegisterTypeAccountsAsyncAction
+        .run(() => super._getUserRegisterTypeAccounts());
   }
 
   late final _$_createAccountAsyncAction =

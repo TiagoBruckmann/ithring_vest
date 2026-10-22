@@ -70,6 +70,7 @@ class RegisterCreditCardWidget extends StatelessWidget {
                 ),
 
                 Visibility(
+                  visible: !isRegister,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

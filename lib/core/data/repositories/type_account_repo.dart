@@ -6,8 +6,8 @@ import 'package:ithring_vest/core/domain/entities/type_account_entity.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
 
 abstract class TypeAccountRepo {
-  Future<Either<Failure, List<TypeAccountEntity>>> getDefaultTypeAccount();
-  Future<Either<Failure, List<TypeAccountEntity>>> getTypeAccounts();
+  Future<Either<Failure, List<TypeAccountEntity>>> getUserRegisterTypeAccounts();
+  Future<Either<Failure, List<TypeAccountEntity>>> getAllTypeAccounts();
 }
 
 @Injectable(as: TypeAccountRepo)
@@ -16,9 +16,9 @@ class TypeAccountRepoImpl implements TypeAccountRepo {
   TypeAccountRepoImpl(this._dataSource);
 
   @override
-  Future<Either<Failure, List<TypeAccountEntity>>> getDefaultTypeAccount() async {
+  Future<Either<Failure, List<TypeAccountEntity>>> getUserRegisterTypeAccounts() async {
     try {
-      final result = await _dataSource.getDefaultTypeAccount();
+      final result = await _dataSource.getUserRegisterTypeAccounts();
       return right(result);
     } on ServerExceptions catch (e) {
       return left(ServerFailure(e.message));
@@ -28,9 +28,9 @@ class TypeAccountRepoImpl implements TypeAccountRepo {
   }
 
   @override
-  Future<Either<Failure, List<TypeAccountEntity>>> getTypeAccounts() async {
+  Future<Either<Failure, List<TypeAccountEntity>>> getAllTypeAccounts() async {
     try {
-      final result = await _dataSource.getTypeAccounts();
+      final result = await _dataSource.getAllTypeAccounts();
       return right(result);
     } on ServerExceptions catch (e) {
       return left(ServerFailure(e.message));

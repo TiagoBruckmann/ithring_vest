@@ -5,8 +5,8 @@ import 'package:ithring_vest/core/data/model/type_account_model.dart';
 import 'package:ithring_vest/session.dart';
 
 abstract class TypeAccountDataSource {
-  Future<List<TypeAccountModel>> getDefaultTypeAccount();
-  Future<List<TypeAccountModel>> getTypeAccounts();
+  Future<List<TypeAccountModel>> getUserRegisterTypeAccounts();
+  Future<List<TypeAccountModel>> getAllTypeAccounts();
 }
 
 @Injectable(as : TypeAccountDataSource)
@@ -15,10 +15,13 @@ class TypeAccountDataSourceImpl implements TypeAccountDataSource {
   TypeAccountDataSourceImpl( this.db );
 
   @override
-  Future<List<TypeAccountModel>> getDefaultTypeAccount() async {
+  Future<List<TypeAccountModel>> getUserRegisterTypeAccounts() async {
     try {
 
-      final snapshot = await db.collection("default_type_account").get();
+      final snapshot = await db.collection("default_type_accounts")
+          .where("show_in_user_register", isEqualTo: true)
+          .get();
+
       return snapshot.docs
           .map((doc) => TypeAccountModel.fromJson(doc.data()))
           .toList();
@@ -33,10 +36,13 @@ class TypeAccountDataSourceImpl implements TypeAccountDataSource {
   }
 
   @override
-  Future<List<TypeAccountModel>> getTypeAccounts() async {
+  Future<List<TypeAccountModel>> getAllTypeAccounts() async {
     try {
 
-      final snapshot = await db.collection("type_accounts").get();
+      final snapshot = await db.collection("default_type_accounts")
+        .where("show_in_user_register", isEqualTo: false)
+        .get();
+
       return snapshot.docs
           .map((doc) => TypeAccountModel.fromJson(doc.data()))
           .toList();

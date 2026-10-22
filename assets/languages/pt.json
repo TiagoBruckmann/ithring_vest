@@ -176,6 +176,8 @@
   },
   "toast": {
     "error": {
+      "user_unauthorized": "Usuário não autenticado ou sem conta.",
+      "fail_get_user": "Falha ao buscar usuário.",
       "invalid_fields_red_validations": "Campos inválidos, verifique as validações em vermelho e tente novamente.",
       "login_failed": "Falha ao realizar login, tente novamente.",
       "user_register_failed": "Falha ao cadastrar usuário, tente novamente.",
@@ -279,10 +281,11 @@
     "CHF": "Franco Suíço",
     "INR": "Rupia Indiana"
   },
-  "type_accounts": {
-    "checking": "Conta Corrente",
+  "default_type_account": {
+    "checking_account": "Conta Corrente",
     "savings": "Poupança",
     "cash": "Dinheiro",
+    "international": "Conta internacional",
     "cdi": "CDI",
     "lci_lca": "LCI/LCA",
     "stock": "Ações",
@@ -293,13 +296,6 @@
     "crypto": "Criptomoedas",
     "emergency_reserve": "Reserva de Emergência",
     "retirement": "Aposentadoria"
-  },
-  "default_type_account": {
-    "checking_account": "Conta Corrente",
-    "savings": "Poupança",
-    "cash": "Dinheiro",
-    "international": "Conta internacional",
-    "investment": "Investimentos"
   },
   "default_categories": {
     "house": "Moradia",
