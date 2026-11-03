@@ -1,4 +1,4 @@
-# AGENTS.md — IthiringVest
+# AGENTS.md — IthringVest
 
 Guia para agentes de IA (GitHub Copilot coding agent, agent mode e similares) que trabalham neste repositório.
 Coloque este arquivo na **raiz** do projeto.
@@ -13,7 +13,7 @@ Coloque este arquivo na **raiz** do projeto.
 
 ## 1. Visão geral
 
-**IthiringVest** é um app financeiro Android/iOS de **controle de patrimônio**: carteira (ativos, passivos, bens móveis e imóveis, carteira nacional e internacional, cotação de moedas), lançamentos (receita, despesa, transferência, investimento) e categorias de gasto (essenciais e não essenciais).
+**IthringVest** é um app financeiro Android/iOS de **controle de patrimônio**: carteira (ativos, passivos, bens móveis e imóveis, carteira nacional e internacional, cotação de moedas), lançamentos (receita, despesa, transferência, investimento) e categorias de gasto (essenciais e não essenciais).
 
 - **Stack:** Flutter 3.47.5 / Dart 3.13.4 · MobX (estado global) + Cubit (estado local) · Firebase (Firestore, Auth, Performance, Crashlytics, Analytics, App Check) · OneSignal · `go_router` · `get_it` + `injectable` · `http`.
 - **Arquitetura:** Clean Architecture, feature-first, single package (`lib/`).

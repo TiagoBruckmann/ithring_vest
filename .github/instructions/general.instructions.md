@@ -2,7 +2,7 @@
 applyTo: "**/*"
 ---
 
-# Instruções Gerais — IthiringVest (Flutter / Dart)
+# Instruções Gerais — IthringVest (Flutter / Dart)
 
 > Coloque este arquivo em `.github/instructions/general.instructions.md`.
 > Ele **complementa** o `.github/copilot-instructions.md` (arquitetura, stack e regras do projeto).

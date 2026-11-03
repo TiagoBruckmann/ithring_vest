@@ -1,8 +1,8 @@
-# Instruções do GitHub Copilot — IthiringVest
+# Instruções do GitHub Copilot — IthringVest
 
 ## 1. Sobre o projeto
 
-**IthiringVest** é um aplicativo financeiro (Android / iOS) de **controle de patrimônio**.
+**IthringVest** é um aplicativo financeiro (Android / iOS) de **controle de patrimônio**.
 
 Funcionalidades principais:
 
