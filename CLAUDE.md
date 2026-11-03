@@ -1,7 +1,8 @@
 @AGENTS.md
 @.github/copilot-instructions.md
+@docs/product-context.md
 
-# Instruções específicas do Claude Code — IthiringVest
+# Instruções específicas do Claude Code — IthringVest
 
 > O `AGENTS.md` (comandos, limites, definição de pronto) e o `.github/copilot-instructions.md`
 > (arquitetura, stack, segurança) são importados acima e valem para o Claude Code igualmente.
