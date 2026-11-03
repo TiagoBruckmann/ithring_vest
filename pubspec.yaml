@@ -2,7 +2,7 @@ name: ithring_vest
 description: "deixar de ter dor com o dinheiro para alcançar a liberdade financeira."
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 
-version: 1.0.0+18
+version: 1.0.0+19
 
 environment:
   sdk: ">=3.5.0 <4.0.0"
@@ -60,6 +60,8 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   build_runner: ^2.16.1
   mobx_codegen: ^2.8.0
+  bloc_test: ^10.0.0
+  mocktail: ^1.0.5
 
 # configuracao do launch icon
 flutter_launcher_icons:
