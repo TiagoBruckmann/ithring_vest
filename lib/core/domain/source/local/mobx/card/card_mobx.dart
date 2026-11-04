@@ -165,6 +165,7 @@ abstract class _CardMobx with Store {
       valueLimit: limitController.text,
       valueSpent: valueSpent,
       percentage: "0",
+      coinAcronym: selectedAccount.coinAcronym ?? Session.user.coinAcronym,
       coinSymbol: selectedAccount.coinSymbol ?? Session.user.coinSymbol,
       thousandSeparator: selectedAccount.thousandSeparator ?? Session.user.thousandSeparator,
       decimalSeparator: selectedAccount.decimalSeparator ?? Session.user.decimalSeparator,

@@ -5,15 +5,16 @@ class TypeAccountEntity extends Equatable {
 
   final String id, name;
   final bool isSelected, isInvestmentAccount;
+  final int decimalPlaces;
   final Icon? icon;
   final double? rate;
 
   const TypeAccountEntity({
-    required this.id, required this.name, this.isSelected = false, this.isInvestmentAccount = false,
+    required this.id, required this.name, required this.decimalPlaces, this.isSelected = false, this.isInvestmentAccount = false,
     this.icon, this.rate,
   });
 
-  const TypeAccountEntity.empty() : id = "", name = "", isSelected = false, isInvestmentAccount = false, icon = null, rate = null;
+  const TypeAccountEntity.empty() : id = "", name = "", decimalPlaces = 2, isSelected = false, isInvestmentAccount = false, icon = null, rate = null;
 
   TypeAccountEntity copyWith({
     bool? isSelected,
@@ -22,6 +23,7 @@ class TypeAccountEntity extends Equatable {
     return TypeAccountEntity(
       id: id,
       name: name,
+      decimalPlaces: decimalPlaces,
       isSelected: isSelected ?? this.isSelected,
       isInvestmentAccount: isInvestmentAccount ?? this.isInvestmentAccount,
       icon: icon,
@@ -38,6 +40,7 @@ class TypeAccountEntity extends Equatable {
     name,
     isSelected,
     isInvestmentAccount,
+    decimalPlaces,
     rate,
   ];
 

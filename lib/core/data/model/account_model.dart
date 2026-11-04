@@ -3,7 +3,7 @@ import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/session.dart';
 
 class AccountModel extends AccountEntity with Equatable {
-  AccountModel({ required super.id, required super.name, required super.typeAccount, required super.father, required super.isDefault, required super.isBlocked, required super.isInvestmentAccount, required super.amount, required super.oldBalance, required super.qtdStock, required super.icon, super.coinSymbol, super.thousandSeparator, super.decimalSeparator, super.investmentAmount, super.childrenAmount, super.totalAmount, super.investmentChildren, super.accountsChildren });
+  AccountModel({ required super.id, required super.name, required super.typeAccount, required super.father, required super.isDefault, required super.isBlocked, required super.isInvestmentAccount, required super.amount, required super.oldBalance, required super.qtdStock, required super.icon, super.coinAcronym, super.coinSymbol, super.thousandSeparator, super.decimalSeparator, super.investmentAmount, super.childrenAmount, super.totalAmount, super.investmentChildren, super.accountsChildren });
 
   factory AccountModel.fromJson( Map<String, dynamic> json ) {
 
@@ -23,6 +23,7 @@ class AccountModel extends AccountEntity with Equatable {
       oldBalance: Session.coinFormatter.intToCoin(json["old_balance"] as int, leftSymbol: coinSymbol, thousandSeparator: thousandSeparator, decimalSeparator: decimalSeparator),
       qtdStock: json["qtd_stock"] as double,
       icon: Session.utils.buildIconFromApi(json["icon"] as int, json["icon_color"] as int, json["icon_font_family"] as String),
+      coinAcronym: json["coin_acronym"] as String,
     );
   }
 
@@ -44,6 +45,7 @@ class AccountModel extends AccountEntity with Equatable {
       oldBalance: entity.oldBalance,
       qtdStock: entity.qtdStock,
       icon: entity.icon,
+      coinAcronym: entity.coinAcronym,
       coinSymbol: entity.coinSymbol,
       thousandSeparator: entity.thousandSeparator,
       decimalSeparator: entity.decimalSeparator,
@@ -61,6 +63,7 @@ class AccountModel extends AccountEntity with Equatable {
       id: id,
       name: name,
       father: father,
+      coinAcronym: coinAcronym,
       coinSymbol: coinSymbol,
       thousandSeparator: thousandSeparator,
       decimalSeparator: decimalSeparator,

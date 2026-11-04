@@ -6,7 +6,7 @@ import 'package:ithring_vest/session.dart';
 class CategoryEntity extends Equatable {
 
   final String id, name, coinSymbol, thousandSeparator, decimalSeparator;
-  final int valueLimit, valueSpent, percentage;
+  final int valueLimit, valueSpent, percentage, decimalPlaces;
   final Icon icon;
   final bool isEssentialExpense, isRevenue, isSelected, isDefaultCoin;
   final String? coinAcronym;
@@ -14,14 +14,14 @@ class CategoryEntity extends Equatable {
   const CategoryEntity(
     this.id, this.name, this.icon, this.isRevenue,
     this.isEssentialExpense, this.valueLimit, this.valueSpent,
-    this.percentage,
+    this.percentage, this.decimalPlaces,
     {
       this.coinSymbol = "", this.thousandSeparator = "", this.decimalSeparator = "", this.isSelected = false,
       this.isDefaultCoin = true, this.coinAcronym,
     }
   );
 
-  CategoryEntity.empty() : id = "", name = "", coinSymbol = "", thousandSeparator = "", decimalSeparator = "", icon = Icon(Icons.auto_graph_rounded), isRevenue = false, isEssentialExpense = false, valueLimit = 0, valueSpent = 0, percentage = 0, isSelected = false, isDefaultCoin = true, coinAcronym = "BRL";
+  CategoryEntity.empty() : id = "", name = "", coinSymbol = "", thousandSeparator = "", decimalSeparator = "", icon = Icon(Icons.auto_graph_rounded), isRevenue = false, isEssentialExpense = false, valueLimit = 0, valueSpent = 0, percentage = 0, decimalPlaces = 2, isSelected = false, isDefaultCoin = true, coinAcronym = "BRL";
 
   CategoryEntity copyWith({
     int? valueLimit,
@@ -38,6 +38,7 @@ class CategoryEntity extends Equatable {
       valueLimit ?? this.valueLimit,
       valueSpent,
       percentage,
+      coin?.decimalPlaces ?? decimalPlaces,
       isSelected: isSelected ?? this.isSelected,
       isDefaultCoin: isDefaultCoin ?? this.isDefaultCoin,
       coinAcronym: coin?.acronym ?? coinAcronym,
@@ -51,6 +52,7 @@ class CategoryEntity extends Equatable {
     return {
       "id": id,
       "name": name,
+      "coin_acronym": coinAcronym,
       "coin_symbol": coinSymbol,
       "thousand_separator": thousandSeparator,
       "decimal_separator": decimalSeparator,
@@ -60,6 +62,7 @@ class CategoryEntity extends Equatable {
       "value_limit":valueLimit,
       "value_spent": valueSpent,
       "percentage": percentage,
+      "decimal_places": decimalPlaces,
       "is_essential_expense": isEssentialExpense,
       "is_revenue": isRevenue,
       "created_at": DateTime.now().toIso8601String(),
@@ -68,19 +71,24 @@ class CategoryEntity extends Equatable {
 
   Map<String, dynamic> updateJson() {
 
+    int decimalPlaces = this.decimalPlaces;
+    String coinAcronym = this.coinAcronym ?? "";
     String coinSymbol = this.coinSymbol;
     String thousandSeparator = this.thousandSeparator;
     String decimalSeparator = this.decimalSeparator;
     if ( coinSymbol.trim().isEmpty ) {
+      coinAcronym = Session.user.coinAcronym;
       coinSymbol = Session.user.coinSymbol;
       thousandSeparator = Session.user.thousandSeparator;
       decimalSeparator = Session.user.decimalSeparator;
     }
 
     return {
+      "coin_acronym": coinAcronym,
       "coin_symbol": coinSymbol,
       "thousand_separator": thousandSeparator,
       "decimal_separator": decimalSeparator,
+      "decimal_places": decimalPlaces,
       "value_limit": valueLimit,
       "value_spent": valueSpent,
       "percentage": percentage,
@@ -95,6 +103,7 @@ class CategoryEntity extends Equatable {
   List<Object?> get props => [
     id,
     name,
+    coinAcronym,
     coinSymbol,
     thousandSeparator,
     decimalSeparator,
@@ -104,6 +113,7 @@ class CategoryEntity extends Equatable {
     valueLimit,
     valueSpent,
     percentage,
+    decimalPlaces,
     isSelected,
     isDefaultCoin,
   ];

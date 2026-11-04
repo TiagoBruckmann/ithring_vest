@@ -9,18 +9,18 @@ class AccountEntity extends Equatable {
 
   final String id, name, typeAccount, amount, oldBalance, father;
   final bool isDefault, isBlocked, isInvestmentAccount;
-  final int investmentAmount, childrenAmount, totalAmount;
+  final int investmentAmount, childrenAmount, totalAmount, decimalPlaces;
   final double qtdStock;
   final Icon icon;
-  final String? coinSymbol, thousandSeparator, decimalSeparator;
+  final String? coinAcronym, coinSymbol, thousandSeparator, decimalSeparator;
   final List<AccountEntity> investmentChildren, accountsChildren;
 
   AccountEntity({
     required this.name, required this.typeAccount,
     required this.amount, required this.oldBalance, required this.isDefault,
     required this.isBlocked, required this.isInvestmentAccount, required this.qtdStock, required this.icon,
-    this.id = "", this.father = "", this.coinSymbol, this.thousandSeparator,
-    this.decimalSeparator, this.investmentAmount = 0, this.childrenAmount = 0, this.totalAmount = 0,
+    this.id = "", this.father = "", this.coinAcronym, this.coinSymbol, this.thousandSeparator,
+    this.decimalSeparator, this.investmentAmount = 0, this.childrenAmount = 0, this.totalAmount = 0, this.decimalPlaces = 2,
     List<AccountEntity>? investmentChildren, List<AccountEntity>? accountsChildren,
   })  : investmentChildren = investmentChildren ?? [],
         accountsChildren = accountsChildren ?? [];
@@ -28,6 +28,7 @@ class AccountEntity extends Equatable {
   const AccountEntity.empty()
       : id = "",
         name = "fields.father_account.hint",
+        coinAcronym = "",
         coinSymbol = "",
         thousandSeparator = "",
         decimalSeparator = "",
@@ -44,7 +45,8 @@ class AccountEntity extends Equatable {
         accountsChildren = const [],
         investmentAmount = 0,
         childrenAmount = 0,
-        totalAmount = 0;
+        totalAmount = 0,
+        decimalPlaces = 2;
 
   factory AccountEntity.createAccount( String name, String amount, CoinEntity coin, TypeAccountEntity typeAccount, { bool isDefaultAccount = false, double qtdStock = 0, String father = "" }) {
     return AccountEntity(
@@ -57,9 +59,11 @@ class AccountEntity extends Equatable {
       isBlocked: false,
       qtdStock: qtdStock,
       icon: typeAccount.icon ?? const FaIcon(FontAwesomeIcons.buildingColumns),
+      coinAcronym: coin.acronym,
       coinSymbol: coin.symbol,
       thousandSeparator: coin.thousandSeparator,
       decimalSeparator: coin.decimalSeparator,
+      decimalPlaces: coin.decimalPlaces,
       father: father,
     );
   }
@@ -92,9 +96,11 @@ class AccountEntity extends Equatable {
       id: id,
       name: name ?? this.name,
       father: father ?? this.father,
+      coinAcronym: coin?.acronym ?? coinAcronym,
       coinSymbol: coin?.symbol ?? coinSymbol,
       thousandSeparator: coin?.thousandSeparator ?? thousandSeparator,
       decimalSeparator: coin?.decimalSeparator ?? decimalSeparator,
+      decimalPlaces: coin?.decimalPlaces ?? decimalPlaces,
       typeAccount: typeAccount ?? this.typeAccount,
       isDefault: isDefault ?? this.isDefault,
       isBlocked: isBlocked ?? this.isBlocked,
@@ -111,9 +117,11 @@ class AccountEntity extends Equatable {
       "id": id,
       "user_id": Session.user.id,
       "name": name,
+      "coin_acronym": coinAcronym,
       "coin_symbol": coinSymbol,
       "thousand_separator": thousandSeparator,
       "decimal_separator": decimalSeparator,
+      "decimal_places": decimalPlaces,
       "type_account": typeAccount,
       "is_default": isDefault,
       "is_blocked": isBlocked,
@@ -145,7 +153,7 @@ class AccountEntity extends Equatable {
   @override
   List<Object?> get props => [
     id, name, typeAccount, amount, oldBalance, father, isDefault, isBlocked, isInvestmentAccount, qtdStock,
-    icon, coinSymbol, thousandSeparator, decimalSeparator, investmentAmount, childrenAmount, totalAmount,
+    icon, coinAcronym, coinSymbol, thousandSeparator, decimalSeparator, investmentAmount, childrenAmount, totalAmount, decimalPlaces,
   ];
 
 }

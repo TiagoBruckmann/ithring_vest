@@ -2,7 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:ithring_vest/core/domain/entities/user_entity.dart';
 
 class UserModel extends UserEntity with Equatable {
-  UserModel({required super.id, required super.photoUrl, required super.name, required super.email, required super.coinSymbol, required super.thousandSeparator, required super.decimalSeparator, required super.stepMissing, required super.financialBalance, required super.settings, required super.oldBalance, required super.isRegisterFinished });
+  UserModel({required super.id, required super.photoUrl, required super.name, required super.email, required super.coinAcronym, required super.coinSymbol, required super.thousandSeparator, required super.decimalSeparator, required super.stepMissing, required super.financialBalance, required super.settings, required super.oldBalance, required super.isRegisterFinished });
 
   factory UserModel.fromJson( Map<String, dynamic> json ) {
     return UserModel(
@@ -10,6 +10,7 @@ class UserModel extends UserEntity with Equatable {
       photoUrl: json["photo_url"] as String,
       name: json["name"] as String,
       email: json["email"] as String,
+      coinAcronym: json["coin_acronym"] as String,
       coinSymbol: json["coin_symbol"] as String,
       thousandSeparator: json["thousand_separator"] as String,
       decimalSeparator: json["decimal_separator"] as String,
@@ -27,6 +28,7 @@ class UserModel extends UserEntity with Equatable {
       photoUrl: "",
       name: user.name,
       email: user.email,
+      coinAcronym: user.coinAcronym,
       coinSymbol: user.coinSymbol,
       thousandSeparator: user.thousandSeparator,
       decimalSeparator: user.decimalSeparator,
@@ -44,6 +46,7 @@ class UserModel extends UserEntity with Equatable {
       photoUrl: "https://ui-avatars.com/api/?name=$name",
       name: name,
       email: email,
+      coinAcronym: coinAcronym,
       coinSymbol: coinSymbol,
       thousandSeparator: thousandSeparator,
       decimalSeparator: decimalSeparator,

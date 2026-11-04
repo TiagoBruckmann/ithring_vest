@@ -3,7 +3,7 @@ import 'package:ithring_vest/core/domain/entities/card_entity.dart';
 import 'package:ithring_vest/session.dart';
 
 class CardModel extends CardEntity with Equatable {
-  CardModel({ required super.name, required super.accountId, required super.coinSymbol, required super.thousandSeparator, required super.decimalSeparator, required super.instatementAmount, required super.valueLimit, required super.valueSpent, required super.percentage, required super.closedDate, required super.dueDate,  super.id, super.isActive });
+  CardModel({ required super.name, required super.accountId, required super.coinAcronym, required super.coinSymbol, required super.thousandSeparator, required super.decimalSeparator, required super.instatementAmount, required super.valueLimit, required super.valueSpent, required super.percentage, required super.closedDate, required super.dueDate,  super.id, super.isActive });
 
   factory CardModel.fromJson( Map<String, dynamic> json ) {
     return CardModel(
@@ -15,6 +15,7 @@ class CardModel extends CardEntity with Equatable {
       instatementAmount: Session.coinFormatter.intToCoin(json["installment_amount"] as int),
       percentage: Session.coinFormatter.intToPercentage(json["percentage"] as int),
       isActive: json["is_active"] as bool,
+      coinAcronym: json["coin_acronym"] as String,
       coinSymbol: json["coin_symbol"] as String,
       thousandSeparator: json["thousand_separator"] as String,
       decimalSeparator: json["decimal_separator"] as String,
@@ -38,6 +39,7 @@ class CardModel extends CardEntity with Equatable {
       valueSpent: entity.valueSpent,
       percentage: entity.percentage,
       isActive: entity.isActive,
+      coinAcronym: entity.coinAcronym,
       coinSymbol: entity.coinSymbol,
       thousandSeparator: entity.thousandSeparator,
       decimalSeparator: entity.decimalSeparator,

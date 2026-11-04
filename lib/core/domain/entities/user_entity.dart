@@ -4,7 +4,7 @@ import 'package:ithring_vest/core/domain/enums/step_missing_enum.dart';
 
 class UserEntity extends Equatable {
 
-  final String id, photoUrl, name, email, coinSymbol, thousandSeparator, decimalSeparator, stepMissing;
+  final String id, photoUrl, name, email, coinAcronym, coinSymbol, thousandSeparator, decimalSeparator, stepMissing;
   final UserFinancialBalanceEntity financialBalance;
   final UserSettingsEntity settings;
   final num oldBalance;
@@ -16,6 +16,7 @@ class UserEntity extends Equatable {
     required this.photoUrl,
     required this.name,
     required this.email,
+    required this.coinAcronym,
     required this.coinSymbol,
     required this.thousandSeparator,
     required this.decimalSeparator,
@@ -33,6 +34,7 @@ class UserEntity extends Equatable {
       photoUrl: "",
       name: "",
       email: "",
+      coinAcronym: "",
       coinSymbol: "",
       thousandSeparator: "",
       decimalSeparator: "",
@@ -50,6 +52,7 @@ class UserEntity extends Equatable {
       photoUrl: "",
       name: name,
       email: email,
+      coinAcronym: coin.acronym,
       coinSymbol: coin.symbol,
       thousandSeparator: coin.thousandSeparator,
       decimalSeparator: coin.decimalSeparator,
@@ -69,6 +72,7 @@ class UserEntity extends Equatable {
       photoUrl: photoUrl,
       name: name,
       email: email,
+      coinAcronym: coinAcronym,
       coinSymbol: coinSymbol,
       thousandSeparator: thousandSeparator,
       decimalSeparator: decimalSeparator,
@@ -87,6 +91,7 @@ class UserEntity extends Equatable {
       "name": name,
       "photo_url": photoUrl,
       "email": email,
+      "coin_acronym" : coinAcronym,
       "coin_symbol" : coinSymbol,
       "thousand_separator" : thousandSeparator,
       "decimal_separator" : decimalSeparator,
@@ -108,6 +113,7 @@ class UserEntity extends Equatable {
       "photo_url" : photoUrl,
       "name" : name,
       "email" : email,
+      "coin_acronym" : coinAcronym,
       "coin_symbol" : coinSymbol,
       "thousand_separator" : thousandSeparator,
       "decimal_separator" : decimalSeparator,
@@ -144,7 +150,7 @@ class UserEntity extends Equatable {
   String toString() => "UserEntity($id, $name, $coinSymbol)";
 
   @override
-  List<Object?> get props => [id, name, photoUrl, email, coinSymbol, thousandSeparator, decimalSeparator, financialBalance, settings, oldBalance, isRegisterFinished, stepMissing, financialHealth];
+  List<Object?> get props => [id, name, photoUrl, email, coinAcronym, coinSymbol, thousandSeparator, decimalSeparator, financialBalance, settings, oldBalance, isRegisterFinished, stepMissing, financialHealth];
 
 }
 

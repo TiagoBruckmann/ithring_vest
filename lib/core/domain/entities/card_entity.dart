@@ -4,24 +4,26 @@ import 'package:ithring_vest/session.dart';
 
 class CardEntity extends Equatable {
 
-  final String id, name, accountId, coinSymbol, thousandSeparator, decimalSeparator;
+  final String id, name, accountId, coinAcronym, coinSymbol, thousandSeparator, decimalSeparator;
   final String instatementAmount, valueLimit, valueSpent, percentage;
   final int closedDate, dueDate;
   final bool isActive;
 
   const CardEntity({
-    required this.name, required this.accountId, required this.coinSymbol,
-    required this.thousandSeparator, required this.decimalSeparator,
-    required this.instatementAmount, required this.valueLimit, required this.valueSpent,
-    required this.percentage, required this.closedDate, required this.dueDate, this.id = "", this.isActive = true,
+    required this.name, required this.accountId, required this.coinAcronym,
+    required this.coinSymbol, required this.thousandSeparator,
+    required this.decimalSeparator, required this.instatementAmount,
+    required this.valueLimit, required this.valueSpent, required this.percentage,
+    required this.closedDate, required this.dueDate, this.id = "", this.isActive = true,
   });
 
-  const CardEntity.empty() : id = "", name = "", accountId = "", coinSymbol = "", thousandSeparator = "", decimalSeparator = "", instatementAmount = "", valueLimit = "", valueSpent = "", percentage = "", closedDate = 3, dueDate = 10, isActive = true;
+  const CardEntity.empty() : id = "", name = "", accountId = "", coinAcronym = "", coinSymbol = "", thousandSeparator = "", decimalSeparator = "", instatementAmount = "", valueLimit = "", valueSpent = "", percentage = "", closedDate = 3, dueDate = 10, isActive = true;
 
   factory CardEntity.create( String name, String accountId, String valueLimit, int closedDate, int dueDate, CoinEntity coin ) {
     return CardEntity(
       name: name,
       accountId: accountId,
+      coinAcronym: coin.acronym,
       coinSymbol: coin.symbol,
       thousandSeparator: coin.thousandSeparator,
       decimalSeparator: coin.decimalSeparator,
@@ -48,6 +50,7 @@ class CardEntity extends Equatable {
       "user_id": Session.user.id,
       "account_id": accountId,
       "name": name,
+      "coin_acronym": coinAcronym,
       "coin_symbol": coinSymbol,
       "thousand_separator": thousandSeparator,
       "decimal_separator": decimalSeparator,
@@ -85,7 +88,7 @@ class CardEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-    id, name, accountId, coinSymbol, thousandSeparator, decimalSeparator,
+    id, name, accountId, coinAcronym, coinSymbol, thousandSeparator, decimalSeparator,
     instatementAmount, valueLimit, valueSpent, percentage, closedDate, dueDate, isActive,
   ];
 
