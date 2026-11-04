@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:ithring_vest/core/domain/enums/monthly_flow_type_enum.dart';
@@ -9,6 +8,7 @@ import 'package:ithring_vest/core/domain/source/local/mobx/categories/category_m
 import 'package:ithring_vest/core/domain/source/local/mobx/user/user_mobx.dart';
 import 'package:ithring_vest/design_system/widgets/bottom_navigation_bar_widget.dart';
 import 'package:ithring_vest/design_system/widgets/dialog_widget.dart';
+import 'package:ithring_vest/design_system/widgets/exit_app_dialog.dart';
 import 'package:ithring_vest/design_system/widgets/financial_score_widget.dart';
 import 'package:ithring_vest/design_system/widgets/store_result_listener.dart';
 import 'package:ithring_vest/design_system/widgets/verify_connection_widget.dart';
@@ -36,20 +36,6 @@ class _DashboardPageState extends State<DashboardPage> {
   void initState() {
     super.initState();
     _userMobx.loadUserData();
-  }
-
-  Future<void> _exitApp( BuildContext context ) async {
-    await showCustomDialog(
-      showDefaultDialog(
-        title: "modal.exit_app.title",
-        body: Text(
-          FlutterI18n.translate(context, "modal.exit_app.subtitle"),
-          style: Theme.of(context).textTheme.titleMedium,
-          textAlign: TextAlign.start,
-        ),
-        confirmFunction: SystemNavigator.pop,
-      ),
-    );
   }
 
   Future<void> _logout( BuildContext context ) async {
@@ -90,7 +76,7 @@ class _DashboardPageState extends State<DashboardPage> {
         final defaultAccount = _accountMobx.defaultAccount;
 
         return VerifyConnectionWidget(
-          popFunction: () => _exitApp(context),
+          popFunction: () => showExitAppDialog(context),
           canPop: false,
           keyAppBar: "pages.dashboard.greetings.${_userMobx.greeting}",
           secondaryKeyAppBar: "${_userMobx.user.name}!",
