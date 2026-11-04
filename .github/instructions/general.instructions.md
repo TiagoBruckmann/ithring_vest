@@ -4,9 +4,9 @@ applyTo: "**/*"
 
 # Instruções Gerais — IthringVest (Flutter / Dart)
 
-> Coloque este arquivo em `.github/instructions/general.instructions.md`.
-> Ele **complementa** o `.github/copilot-instructions.md` (arquitetura, stack e regras do projeto).
-> Em caso de conflito, **o `copilot-instructions.md` e as regras do time prevalecem** sobre qualquer recomendação genérica deste arquivo.
+> Ele **complementa** o `.github/copilot-instructions.md` (arquitetura, stack e regras do projeto) e o `docs/product-context.md` (regras de negócio).
+> Em caso de conflito, **o `product-context.md`, o `copilot-instructions.md` e as regras do time prevalecem** sobre qualquer recomendação genérica deste arquivo.
+> Regras de testes estão em `.github/instructions/testing.instructions.md`.
 
 Referências base: *Effective Dart*, *Flutter Architecture Guidelines* e *Flutter Performance Best Practices* (documentação oficial do time Flutter/Google).
 
@@ -34,7 +34,7 @@ Referências base: *Effective Dart*, *Flutter Architecture Guidelines* e *Flutte
 | Classes, enums, typedefs, extensions | `UpperCamelCase` | `AssetRepository`, `EntryType` |
 | Variáveis, métodos, parâmetros, named params | `lowerCamelCase` | `totalInCents`, `loadAssets` |
 | Constantes | `lowerCamelCase` (não `SCREAMING_CASE`) | `defaultTimeout` |
-| Arquivos, pastas, packages | `snake_case` | `asset_repository_impl.dart` |
+| Arquivos, pastas, packages | `snake_case` | `account_repo.dart` |
 | Membros privados | prefixo `_` | `_repository` |
 | Booleanos | prefixo semântico | `isActive`, `hasError`, `canSubmit` |
 | Siglas com 3+ letras | tratadas como palavra | `HttpClient`, `Cpf`, `Uuid` |
@@ -120,7 +120,7 @@ String describeEntry( EntryEntity? entry ) {
 
 ### 4.2 Tema e design
 
-- Use `Theme.of( context )` / `ColorScheme` / `TextTheme` e os tokens do projeto (`AppColors`, `AppSpacing`, `AppTextStyles`, `AppRadius`).
+- Use `Theme.of( context )` / `ColorScheme` / `TextTheme` e as cores do projeto (`AppColorsLight` / `AppColorsDark`). Tokens de espaçamento, raio e tipografia ainda não existem: proponha criá-los antes de repetir valores.
 - **Não** use cores, tamanhos ou estilos "mágicos" inline.
 - Prefira componentes Material 3 (`FilledButton`, `NavigationBar`, `SegmentedButton`, etc.).
 - Use `Theme`-aware colors para suportar **light e dark**.
@@ -198,17 +198,18 @@ String describeEntry( EntryEntity? entry ) {
 
 ## 7. Camada de dados e Firebase
 
-- Firebase **somente** em `RemoteDataSource` (camada `data`).
+- Firebase **somente** nos DataSources de `core/data/datasource`.
 - Leia o **mínimo necessário**: use `where`, `limit`, `select`/campos específicos quando aplicável; evite carregar coleções inteiras.
 - **Paginação** com `limit` + `startAfter` em listas grandes.
 - **Operações financeiras compostas** (ex.: transferência entre contas, ajuste de saldo + criação de lançamento) devem ser **atômicas**: use `Transaction` ou `WriteBatch` — nunca duas escritas independentes.
-- Prefira executar regras críticas e cálculos sensíveis em **Cloud Functions**; o client apenas solicita.
+- **Não há back-end nem Cloud Functions**: regras críticas rodam no app. Valide no UseCase **e** descreva ao usuário a regra correspondente para o Firestore Security Rules (que fica só no console).
+- Coleções padrão (`coins`, `default_type_accounts`, `default_categories`, `payment_methods`) são **somente leitura** no app; mudanças nelas vão por migration no `ithring_vest_liquibase`.
 - **Idempotência:** operações que possam ser repetidas (retry, duplo toque) não podem duplicar lançamentos (use IDs gerados no client/ idempotency key).
 - Converta `FirebaseException` / `FirebaseAuthException` em exceptions/`Failure` do domínio; **não vaze tipos do Firebase** para domain ou presentation.
 - Mapeie códigos de erro para mensagens amigáveis (via `flutter_i18n`), sem expor detalhes técnicos ao usuário.
 - Planeje **índices compostos** necessários e documente-os no PR.
-- Faça parse defensivo de documentos (campos ausentes/tipos inesperados) nos Models; nunca assuma a forma do documento.
-- Ao evoluir o esquema do Firestore, mantenha **compatibilidade retroativa** (versões antigas do app continuam em uso).
+- Nos Models, leia campos obrigatórios com cast obrigatório (`as String`, `as int`) — um documento incompleto é erro e deve falhar, não virar valor padrão silencioso (ex.: moeda caindo em BRL). Só campos realmente opcionais têm valor padrão; números que o Firestore pode devolver como `int` ou `double` são lidos como `num`.
+- O app **ainda não foi lançado** (não há dados reais), então hoje não é preciso compatibilidade retroativa. Depois do lançamento, ao evoluir o esquema, mantenha compatibilidade com as versões antigas do app (migration no liquibase ou leitura com valor padrão).
 
 ---
 
@@ -219,7 +220,7 @@ String describeEntry( EntryEntity? entry ) {
 - Trate **sem conexão**, **timeout**, **4xx**, **5xx** e **resposta malformada** como `Failure` distintas.
 - Nunca confie no formato da resposta: valide/parseie defensivamente.
 - Use **HTTPS** sempre. Considere *certificate pinning* para APIs financeiras sensíveis.
-- Faça **cache em memória** de cotações com TTL para reduzir chamadas; exiba a data/hora da última atualização ao usuário.
+- Cotações (Brapi): buscadas pelo **código ISO** da moeda (`coin_acronym`), nunca pelo símbolo. **Não** busque a cada abertura de tela (problema da versão antiga). A estratégia de cache/atualização está _(em aberto)_: proponha (ex.: cache em memória no MobX com TTL e data/hora da última atualização visível) e **pergunte** antes de implementar.
 - Retry apenas em operações **idempotentes**, com backoff.
 - Não logue request/response com dados sensíveis.
 
@@ -253,24 +254,15 @@ String describeEntry( EntryEntity? entry ) {
 - Nenhuma string de UI hardcoded; sempre chaves de tradução.
 - Chaves organizadas por feature e semânticas (`register.title`, `asset.empty_state`).
 - Textos com plural/variáveis devem usar os recursos do pacote, nunca concatenação manual.
-- Formatação de **moeda, número e data** centralizada (extensions/formatters), respeitando locale e `currencyCode`.
+- Formatação de **moeda, número e data** centralizada (`design_system/formatters`), usando o símbolo, os separadores e as casas decimais da moeda (`coin_symbol`, `thousand_separator`, `decimal_separator`, `decimal_places`).
+- Toda chave nova entra em `assets/languages/pt.json` **e** `en.json`.
 - Considere expansão de texto em outros idiomas (layout não pode quebrar).
 
 ---
 
-## 12. Testes (boas práticas gerais)
+## 12. Testes
 
-- Teste **comportamento**, não implementação.
-- Um conceito por teste; nomes descritivos (`should emit Error when repository fails`).
-- Padrão **Arrange / Act / Assert**.
-- Testes **determinísticos**: nada de `DateTime.now()`, `Random` ou rede reais — injete um `Clock`/seed e use mocks/fakes.
-- Cubit: `bloc_test`. Mocks: `mocktail`. Registre `registerFallbackValue` quando necessário.
-- Cubra caminhos **felizes e de falha** (`Left( Failure )`), estados vazios, limites numéricos (zero, negativos, valores muito grandes) e arredondamento monetário.
-- Widget tests: use `Key`/`find.byType`/`find.text` estáveis; teste com tema light/dark e escala de fonte maior quando relevante.
-- Golden tests para telas-chave; atualize goldens apenas com intenção explícita.
-- Integration tests para fluxos críticos (login, criar lançamento, transferência).
-- Meta: >= 80% de cobertura em `domain` e `data`. Cobertura não substitui testes significativos.
-- Teste **cálculos financeiros** com casos de borda documentados (arredondamento, conversão de moeda, moedas com 0 casas).
+As regras de testes (estado atual, dependências, estrutura, prioridades e exemplos) estão em `.github/instructions/testing.instructions.md`. Ao criar ou alterar lógica, crie ou sugira os testes correspondentes conforme aquele arquivo.
 
 ---
 
@@ -302,7 +294,7 @@ String describeEntry( EntryEntity? entry ) {
 - ❌ `double` para valores monetários.
 - ❌ `print()` / logs com dados sensíveis.
 - ❌ Usar `BuildContext` em Cubit/Store (código novo) ou após `await` sem `context.mounted`.
-- ❌ Acessar Firebase fora de `RemoteDataSource`; vazar tipos Firebase para `domain`/`presentation`.
+- ❌ Acessar Firebase fora de `core/data/datasource`; vazar tipos Firebase para entities, use cases ou UI.
 - ❌ Lógica de negócio em widgets ou no `build`.
 - ❌ Métodos `_buildXxx()` retornando widgets.
 - ❌ Imports relativos; editar arquivos gerados (`*.g.dart`, `*.config.dart`).
@@ -314,6 +306,10 @@ String describeEntry( EntryEntity? entry ) {
 - ❌ Duas escritas financeiras independentes onde deveria haver `Transaction`/`WriteBatch`.
 - ❌ Adicionar dependências ou refatorar código fora do escopo sem confirmar.
 - ❌ Ignorar warnings do `flutter analyze` ou usar `// ignore:` sem justificativa em comentário.
+- ❌ Persistir valores derivados (agregador de conta pai, pontuação de saúde financeira).
+- ❌ Deduzir o código da moeda a partir do símbolo (`$` é ambíguo).
+- ❌ Criar conta filha de outra filha, ou permitir excluir conta com saldo.
+- ❌ Mensagens de saúde financeira julgadoras ou constrangedoras.
 
 ---
 
