@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
+import 'package:ithring_vest/design_system/style/theme/app_semantic_colors.dart';
 import 'package:ithring_vest/modules/dashboard/routes/dash_path.dart';
 import 'package:ithring_vest/modules/wallet/routes/wallet_path.dart';
 import 'package:ithring_vest/session.dart';
@@ -66,9 +67,9 @@ class BottomNavigationBarWidget extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: theme.scaffoldBackgroundColor,
-        border: const Border(
+        border: Border(
           top: BorderSide(
-            color: Color(0xFF1E2630), // Borda superior sutil
+            color: AppSemanticColors.of(context).subtleBorder,
           ),
         ),
       ),

@@ -1,13 +1,9 @@
 import 'package:equatable/equatable.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
-import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/user/user_mobx.dart';
 import 'package:ithring_vest/core/domain/usecases/auth_use_case.dart';
-import 'package:ithring_vest/design_system/widgets/toast_widget.dart';
-import 'package:ithring_vest/modules/auth/routes/auth_path.dart';
-import 'package:ithring_vest/modules/dashboard/routes/dash_path.dart';
 import 'package:ithring_vest/session.dart';
 
 part 'login_state.dart';
@@ -15,95 +11,108 @@ part 'login_state.dart';
 @injectable
 class LoginCubit extends Cubit<LoginState> {
   final AuthUseCase _authUseCase;
+  final UserMobx _userMobx;
   LoginCubit(
     this._authUseCase,
-  ) : super(LoginInitialState()) {
+    this._userMobx,
+  ) : super(const LoginInitialState()) {
     fillFields();
   }
 
-  TextEditingController emailController = TextEditingController();
-  TextEditingController passwordController = TextEditingController();
+  final TextEditingController emailController = TextEditingController();
+  final TextEditingController passwordController = TextEditingController();
   final formKey = GlobalKey<FormState>();
 
+  /// Only the e-mail is remembered; the password is never stored.
   Future<void> fillFields() async {
     final isRemember = await Session.localStorage.getRememberLogin();
     final email = await Session.localStorage.getLoginEmail();
-    final password = await Session.localStorage.getLoginPassword();
-    emailController = TextEditingController(text: email);
-    passwordController = TextEditingController(text: password);
+    if ( isClosed ) {
+      return;
+    }
+
+    emailController.text = email;
     toggleRemember(isRemember);
   }
 
   void togglePwdVisibility() {
     final currentState = state;
     if ( currentState is LoginInitialState ) {
-      return emit(
-        currentState.copyWith(
-          obscurePassword: !currentState.obscurePassword,
-        ),
-      );
+      emit(currentState.copyWith(obscurePassword: !currentState.obscurePassword));
     }
   }
 
   void toggleRemember( bool value ) {
     final currentState = state;
-    if ( currentState is LoginInitialState ) {
-      return emit(
-        currentState.copyWith(
-          rememberMe: value,
-        ),
-      );
+    if ( currentState is LoginInitialState && currentState.rememberMe != value ) {
+      emit(currentState.copyWith(rememberMe: value));
     }
   }
 
   void validateFields() {
-    if ( !formKey.currentState!.validate() ) {
-      return showError("toast.error.invalid_fields_red_validations");
+    final currentState = state;
+    if ( currentState is! LoginInitialState ) {
+      return;
     }
 
-    _login();
+    if ( !( formKey.currentState?.validate() ?? false ) ) {
+      emit(currentState.copyWith(error: "toast.error.invalid_fields_red_validations"));
+      return;
+    }
+
+    _login(currentState);
   }
 
-  Future<void> _login() async {
-    final currentState = state as LoginInitialState;
-    emit(LoginLoadingState());
+  Future<void> _login( LoginInitialState currentState ) async {
+    emit(const LoginLoadingState());
 
-    final email = emailController.text.trim();
-    final password = passwordController.text.trim();
+    final response = await _authUseCase.loginWithEmail(
+      emailController.text.trim(),
+      passwordController.text,
+      currentState.rememberMe,
+    );
 
-    final response = await _authUseCase.loginWithEmail(email, password, currentState.rememberMe);
+    if ( isClosed ) {
+      return;
+    }
 
     response.fold(
-      ( failure ) {
-        return emit(
-          currentState.copyWith(
-            error: failure.message,
-          ),
-        );
-      },
+      ( failure ) => emit(currentState.copyWith(error: failure.message)),
       ( user ) {
-        final userMobx = getIt<UserMobx>();
-        userMobx.setUser(user);
-
-        if ( user.isRegisterFinished ) {
-          return Session.navigation.go(DashPath().dashboard);
-        }
-
-        _dispose();
-        return Session.navigation.go(AuthPath.registerPath.register);
+        _userMobx.setUser(user);
+        emit(LoginSuccessState(isRegisterFinished: user.isRegisterFinished));
       },
     );
   }
 
-  Future<void> signInWithGoogle() async {
-    emit(LoginLoadingState());
-    await Future.delayed(Duration(seconds: 2));
-    _dispose();
-    emit(LoginInitialState());
+  Future<void> forgotPassword( String email ) async {
+    final currentState = state;
+    if ( currentState is! LoginInitialState ) {
+      return;
+    }
+
+    // The format itself is validated by Firebase (invalid-email -> InvalidEmailFailure).
+    if ( email.trim().isEmpty ) {
+      emit(currentState.copyWith(error: "validations.invalid.email"));
+      return;
+    }
+
+    emit(const LoginLoadingState());
+    final response = await _authUseCase.forgotPassword(email.trim());
+    if ( isClosed ) {
+      return;
+    }
+
+    response.fold(
+      ( failure ) => emit(currentState.copyWith(error: failure.message)),
+      ( _ ) => emit(currentState.copyWith(info: "toast.success.password_reset_sent")),
+    );
   }
 
-  void _dispose() {
+  @override
+  Future<void> close() {
     emailController.dispose();
     passwordController.dispose();
+    return super.close();
   }
 }

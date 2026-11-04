@@ -3,12 +3,16 @@ import 'package:ithring_vest/session.dart';
 
 class FieldsFormatter {
 
-  MoneyMaskedTextController moneyController( double value, { String? leftSymbol, String? thousandSeparator, String? decimalSeparator }) {
+  MoneyMaskedTextController moneyController( double value, { String? leftSymbol, String? thousandSeparator, String? decimalSeparator, int? precision }) {
+    final decimalPlaces = precision ?? 2;
+
     return MoneyMaskedTextController(
       leftSymbol: "${leftSymbol ?? Session.user.coinSymbol} ",
       initialValue: value,
       thousandSeparator: thousandSeparator ?? Session.user.thousandSeparator,
-      decimalSeparator: decimalSeparator ?? Session.user.decimalSeparator,
+      // Without decimal places (e.g. JPY) the mask would end with a dangling separator.
+      decimalSeparator: ( decimalPlaces == 0 ) ? "" : decimalSeparator ?? Session.user.decimalSeparator,
+      precision: decimalPlaces,
     );
   }
 

@@ -1,95 +1,134 @@
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_masked_text2/flutter_masked_text2.dart';
 import 'package:injectable/injectable.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
+import 'package:ithring_vest/core/domain/entities/coin_amount_entity.dart';
 import 'package:ithring_vest/core/domain/entities/coin_entity.dart';
 import 'package:ithring_vest/core/domain/entities/type_account_entity.dart';
-import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
-import 'package:ithring_vest/core/domain/source/local/mobx/categories/category_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/store_result.dart';
+import 'package:ithring_vest/core/domain/usecases/account_aggregator.dart';
 import 'package:ithring_vest/core/domain/usecases/account_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/coin_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/type_account_use_case.dart';
-import 'package:ithring_vest/design_system/widgets/toast_widget.dart';
-import 'package:ithring_vest/modules/auth/routes/auth_path.dart';
 import 'package:ithring_vest/session.dart';
 import 'package:mobx/mobx.dart';
 
 part 'account_mobx.g.dart';
 
 @lazySingleton
-class AccountMobx extends _AccountMobx with _$AccountMobx {}
+class AccountMobx extends _AccountMobx with _$AccountMobx {
+  AccountMobx( super.accountUseCase, super.typeAccountUseCase, super.coinUseCase, super.aggregator );
+}
 
 abstract class _AccountMobx with Store {
 
-  final _typeAccountUseCase = TypeAccountUseCase(getIt());
-  final _accountUseCase = AccountUseCase(getIt());
-  final _coinUseCase = CoinUseCase(getIt());
+  final AccountUseCase _accountUseCase;
+  final TypeAccountUseCase _typeAccountUseCase;
+  final CoinUseCase _coinUseCase;
+  final AccountAggregator _aggregator;
 
+  _AccountMobx( this._accountUseCase, this._typeAccountUseCase, this._coinUseCase, this._aggregator );
+
+  /// Accounts organized as father -> children (see [AccountAggregator]).
   ObservableList<AccountEntity> accountList = ObservableList();
 
   @observable
-  double totalPatrimonyAmount = 0;
-
-  @observable
-  String defaultAccountAmount = Session.coinFormatter.doubleToCoin(0);
-
-  @observable
-  AccountEntity? emergencyReserveAccount;
+  bool isLoaded = false;
 
   @observable
   bool isLoading = false;
+
+  /// Result of the form actions (create, update, delete).
+  @observable
+  StoreResult? result;
+
+  /// Failure while loading the list, shown by the pages that display it.
+  @observable
+  StoreResult? loadResult;
+
+  /// Fathers and children in a single list.
+  @computed
+  List<AccountEntity> get allAccounts => _aggregator.flatten(accountList);
+
+  /// Patrimony per currency, the user's currency first. Values in other currencies are not
+  /// converted until the quotation exists.
+  @computed
+  List<CoinAmountEntity> get patrimony => _aggregator.totalsByCoin(accountList, userCoinAcronym: Session.user.coinAcronym);
+
+  @computed
+  AccountEntity? get emergencyReserveAccount => _aggregator.findEmergencyReserve(accountList);
+
+  @computed
+  AccountEntity? get defaultAccount {
+    for ( final account in allAccounts ) {
+      if ( account.isDefault ) {
+        return account;
+      }
+    }
+
+    return null;
+  }
+
+  /// Accounts that can be a father: only independent accounts (no grandchildren) and never
+  /// the account being edited.
+  @computed
+  List<AccountEntity> get fatherOptions {
+    return accountList
+        .where((item) => !item.isChild && item.id != account.id)
+        .toList();
+  }
 
   @action
   void _setIsLoading( bool value ) => isLoading = value;
 
   @action
-  Future<void> getAccounts() async {
-    if ( accountList.isNotEmpty ) return;
+  Future<void> getAccounts({ bool forceRefresh = false }) async {
+    if ( isLoaded && !forceRefresh ) {
+      return;
+    }
 
     final response = await _accountUseCase.getUserAccounts();
-
-    response.fold(
-      ( failure ) => showError(failure.message),
-      ( accounts ) async {
-        final categoryMobx = getIt<CategoryMobx>();
-        await categoryMobx.getCategories();
-
-        accountList.addAll(accounts);
-        final emergencyReserve = accountList.firstWhere((account) => account.name.contains("emergency_reserve"), orElse: AccountEntity.empty);
-
-        if ( emergencyReserve.id.trim().isNotEmpty ) {
-          emergencyReserveAccount = emergencyReserve;
-        }
-
-        for (  final account in accountList ) {
-          totalPatrimonyAmount += Session.coinFormatter.maskToInt(account.amount);
-
-          if ( account.isDefault ) {
-            defaultAccountAmount = account.amount;
-          }
-        }
-
+    _applyAccounts(response.fold(
+      ( failure ) {
+        loadResult = StoreFailure(failure.message);
+        return null;
       },
-    );
+      ( accounts ) => accounts,
+    ));
+  }
+
+  @action
+  void _applyAccounts( List<AccountEntity>? accounts ) {
+    if ( accounts == null ) {
+      return;
+    }
+
+    accountList
+      ..clear()
+      ..addAll(accounts);
+    isLoaded = true;
   }
 
   @action
   Future<void> deleteAccount( AccountEntity? account ) async {
-
-    if ( account == null ) return;
+    if ( account == null ) {
+      return;
+    }
 
     _setIsLoading(true);
-    final response = await _accountUseCase.deleteUserAccount(account.id);
-    _setIsLoading(false);
+    final response = await _accountUseCase.deleteUserAccount(account);
 
-    response.fold(
-      (failure) => showError(failure.message),
-      (success) {
-        showSuccess("toast.success.account_deleted");
-        accountList.removeWhere((item) => item.id == account.id);
-        clearCreateCardFields();
+    await response.fold(
+      ( failure ) async {
+        result = StoreFailure(failure.message);
+      },
+      ( _ ) async {
+        clearFields();
+        await getAccounts(forceRefresh: true);
+        result = const StoreSuccess("toast.success.account_deleted");
       },
     );
+    _setIsLoading(false);
   }
 
   /// ***********************
@@ -108,15 +147,15 @@ abstract class _AccountMobx with Store {
   ObservableList<TypeAccountEntity> typeAccountList = ObservableList();
 
   @observable
-  CoinEntity defaultCoin = CoinEntity.defaultBrl();
+  CoinEntity defaultCoin = const CoinEntity.defaultBrl();
 
   ObservableList<CoinEntity> coins = ObservableList();
 
   @observable
-  AccountEntity account = AccountEntity.empty();
+  AccountEntity account = const AccountEntity.empty();
 
   @observable
-  AccountEntity fatherAccount = AccountEntity.empty();
+  AccountEntity fatherAccount = const AccountEntity.empty();
 
   @observable
   bool isBlocked = false;
@@ -129,35 +168,47 @@ abstract class _AccountMobx with Store {
     await Future.wait([
       _getCoins(),
       _getAllTypeAccounts(isRegisterUser),
+      if ( !isRegisterUser ) getAccounts(),
     ]);
 
-    if ( accountToUpd == null ) return;
+    if ( accountToUpd == null ) {
+      return;
+    }
 
-    final coin = coins.firstWhere((coin) => coin.symbol == accountToUpd.coinSymbol);
+    // The currency is identified by the ISO code, never by the symbol.
+    final coin = coins.firstWhere(
+      (coin) => coin.acronym == accountToUpd.coinAcronym,
+      orElse: () => CoinEntity(
+        name: "coins.${accountToUpd.coinAcronym ?? ""}",
+        acronym: accountToUpd.coinAcronym ?? "",
+        symbol: accountToUpd.coinSymbol ?? "",
+        thousandSeparator: accountToUpd.thousandSeparator ?? "",
+        decimalSeparator: accountToUpd.decimalSeparator ?? "",
+        decimalPlaces: accountToUpd.decimalPlaces,
+      ),
+    );
 
     account = accountToUpd;
 
     setFatherAccount(accountToUpd.father);
     nameController.text = account.name;
-    amountController.updateValue(Session.coinFormatter.maskToDouble(account.amount));
-    qtdStockController.updateValue(account.qtdStock);
     setDefaultCoin(coin);
+    amountController.updateValue(Session.coinFormatter.intToDouble(account.amountInCents));
+    qtdStockController.updateValue(account.qtdStock);
     isBlocked = account.isBlocked;
     isUpdating = true;
   }
 
+  /// [accountId] empty (or [account] empty) makes the new account independent.
   @action
   void setFatherAccount( String accountId, { AccountEntity? account }) {
-
     if ( account != null ) {
       fatherAccount = account;
       return;
     }
 
     final index = accountList.indexWhere((item) => item.id == accountId);
-    if ( index != -1 ) {
-      fatherAccount = accountList[index];
-    }
+    fatherAccount = ( index.isNegative ) ? const AccountEntity.empty() : accountList[index];
   }
 
   @action
@@ -190,15 +241,13 @@ abstract class _AccountMobx with Store {
       leftSymbol: defaultCoin.symbol,
       thousandSeparator: defaultCoin.thousandSeparator,
       decimalSeparator: defaultCoin.decimalSeparator,
+      precision: defaultCoin.decimalPlaces,
     );
   }
 
+  /// The form must be validated by the UI before calling this method.
   @action
   Future<void> validateAndRegisterAccount( bool isRegister ) async {
-    if ( !Session.formKey.currentState!.validate() ) {
-      return showError("toast.error.invalid_fields_red_validations");
-    }
-
     if ( isUpdating ) {
       return _updateAccount();
     }
@@ -207,20 +256,22 @@ abstract class _AccountMobx with Store {
     list.retainWhere((item) => item.isSelected);
 
     if ( list.isEmpty ) {
-      return showError("validations.required.type_account");
+      result = const StoreFailure("validations.required.type_account");
+      return;
     }
 
     return _createAccount(isRegister, list);
   }
 
   @action
-  void clearCreateCardFields() {
+  void clearFields() {
     nameController.clear();
-    amountController.updateValue(0);
     qtdStockController.updateValue(0);
-    setDefaultCoin(CoinEntity.defaultBrl());
-    account = AccountEntity.empty();
-    fatherAccount = AccountEntity.empty();
+    setDefaultCoin(_userCoin());
+    amountController.updateValue(0);
+    account = const AccountEntity.empty();
+    fatherAccount = const AccountEntity.empty();
+    isBlocked = false;
     isUpdating = false;
 
     final list = List<TypeAccountEntity>.from(typeAccountList);
@@ -232,54 +283,89 @@ abstract class _AccountMobx with Store {
 
     typeAccountList.clear();
     typeAccountList.addAll(list);
+  }
 
+  /// Clears everything kept in memory (used on logout).
+  @action
+  void reset() {
+    clearFields();
+    accountList.clear();
+    typeAccountList.clear();
+    coins.clear();
+    isLoaded = false;
+    isLoading = false;
+    result = null;
+    loadResult = null;
+  }
+
+  /// New accounts start with the user's main currency.
+  CoinEntity _userCoin() {
+    final user = Session.user;
+    if ( user.coinAcronym.trim().isEmpty ) {
+      return const CoinEntity.defaultBrl();
+    }
+
+    return CoinEntity(
+      name: "coins.${user.coinAcronym}",
+      acronym: user.coinAcronym,
+      symbol: user.coinSymbol,
+      thousandSeparator: user.thousandSeparator,
+      decimalSeparator: user.decimalSeparator,
+      decimalPlaces: user.decimalPlaces,
+    );
   }
 
   @action
   Future<void> _getCoins() async {
-    if ( coins.length > 1 ) return;
-    coins.clear();
+    if ( coins.length > 1 ) {
+      return;
+    }
 
     final response = await _coinUseCase.getCoins();
-    response.fold(
-      (failure) {
-        showError(failure.message);
-        coins.add(CoinEntity.defaultBrl());
+    _setCoins(response.fold(
+      ( failure ) {
+        result = StoreFailure(failure.message);
+        return [const CoinEntity.defaultBrl()];
       },
-      (coinsList) => coins.addAll(coinsList),
-    );
+      ( coinsList ) => coinsList,
+    ));
+  }
+
+  @action
+  void _setCoins( List<CoinEntity> list ) {
+    coins
+      ..clear()
+      ..addAll(list);
   }
 
   @action
   Future<void> _getAllTypeAccounts( bool isRegisterUser ) async {
+    final response = ( isRegisterUser )
+        ? await _typeAccountUseCase.getUserRegisterTypeAccounts()
+        : await _typeAccountUseCase.getAllTypeAccounts();
 
-    if ( isRegisterUser ) {
-      return _getUserRegisterTypeAccounts();
-    }
-
-    final response = await _typeAccountUseCase.getAllTypeAccounts();
-    response.fold(
-      (failure) => showError(failure.message),
-      (typeAccounts) => typeAccountList.addAll(typeAccounts),
-    );
+    _setTypeAccounts(response.fold(
+      ( failure ) {
+        result = StoreFailure(failure.message);
+        return [];
+      },
+      ( typeAccounts ) => typeAccounts,
+    ));
   }
-  @action
-  Future<void> _getUserRegisterTypeAccounts() async {
-    typeAccountList.clear();
 
-    final response = await _typeAccountUseCase.getUserRegisterTypeAccounts();
-    response.fold(
-      (failure) => showError(failure.message),
-      (typeAccounts) => typeAccountList.addAll(typeAccounts),
-    );
+  @action
+  void _setTypeAccounts( List<TypeAccountEntity> list ) {
+    typeAccountList
+      ..clear()
+      ..addAll(list);
   }
 
   @action
   Future<void> _createAccount( bool isRegister, List<TypeAccountEntity> typeAccounts ) async {
     _setIsLoading(true);
 
-    final account = AccountEntity.createAccount(
-      nameController.text,
+    final newAccount = AccountEntity.createAccount(
+      nameController.text.trim(),
       amountController.text,
       defaultCoin,
       typeAccounts.first,
@@ -288,48 +374,19 @@ abstract class _AccountMobx with Store {
       father: fatherAccount.id,
     );
 
-    final response = await _accountUseCase.createUserAccount(account);
-    _setIsLoading(false);
+    final response = await _accountUseCase.createUserAccount(newAccount, user: Session.user);
 
-    response.fold(
-      (failure) => showError(failure.message),
-      (account) {
-
-        String suffixMessage = "account_created";
-        if ( isRegister ) {
-          suffixMessage = "account_created_register_user";
-        }
-
-        showSuccess("toast.success.$suffixMessage");
-
-        if ( fatherAccount.id.trim().isNotEmpty ) {
-          final index = accountList.indexWhere((item) => item.id == fatherAccount.id);
-          if ( !index.isNegative ) {
-            final father = accountList[index];
-
-            if ( father.isInvestmentAccount ) {
-              father.investmentChildren.add(account);
-            } else {
-              father.accountsChildren.add(account);
-            }
-
-            accountList[index] = father;
-          }
-        } else {
-          accountList.add(account);
-        }
-
-        clearCreateCardFields();
-
-        if ( !isRegister ) {
-          return Session.navigation.pop();
-        }
-
-        Session.navigation.go(AuthPath.loginPath.presentation);
-        Session.navigation.go(AuthPath.registerPath.register);
-
+    await response.fold(
+      ( failure ) async {
+        result = StoreFailure(failure.message);
+      },
+      ( _ ) async {
+        clearFields();
+        await getAccounts(forceRefresh: true);
+        result = StoreSuccess(isRegister ? "toast.success.account_created_register_user" : "toast.success.account_created");
       },
     );
+    _setIsLoading(false);
   }
 
   @action
@@ -337,29 +394,29 @@ abstract class _AccountMobx with Store {
     _setIsLoading(true);
 
     final updatedAccount = account.copyWith(
-      amount: Session.coinFormatter.maskToInt(amountController.text),
+      name: nameController.text.trim(),
+      amount: Session.coinFormatter.maskToInt(
+        amountController.text,
+        thousandSeparator: defaultCoin.thousandSeparator,
+        decimalSeparator: defaultCoin.decimalSeparator,
+      ),
       isBlocked: isBlocked,
-      qtdStock: Session.coinFormatter.maskToDouble(qtdStockController.text),
+      qtdStock: qtdStockController.numberValue,
     );
 
     final response = await _accountUseCase.updateUserAccount(updatedAccount);
-    _setIsLoading(false);
 
-    response.fold(
-      (failure) => showError(failure.message),
-      (success) {
-        showSuccess("toast.success.account_updated");
-
-        final index = accountList.indexWhere((item) => item.id == updatedAccount.id);
-        if ( !index.isNegative ) {
-          accountList[index] = updatedAccount;
-        }
-
-        clearCreateCardFields();
-        Session.navigation.pop();
+    await response.fold(
+      ( failure ) async {
+        result = StoreFailure(failure.message);
+      },
+      ( _ ) async {
+        clearFields();
+        await getAccounts(forceRefresh: true);
+        result = const StoreSuccess("toast.success.account_updated");
       },
     );
-
+    _setIsLoading(false);
   }
 
 }

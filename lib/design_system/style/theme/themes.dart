@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:ithring_vest/design_system/style/theme/app_colors_dark.dart';
 import 'package:ithring_vest/design_system/style/theme/app_colors_light.dart';
+import 'package:ithring_vest/design_system/style/theme/app_semantic_colors.dart';
 
 class Themes {
   Themes._();
@@ -92,6 +93,7 @@ class Themes {
     brightness: Brightness.dark,
     scaffoldBackgroundColor: AppColorsDark.primaryBackground,
     colorScheme: _colorSchemeDark,
+    extensions: const [AppSemanticColors.dark],
     primaryColor: AppColorsDark.primaryGreen,
     primaryColorDark: AppColorsDark.darkGreen,
     primaryColorLight: AppColorsDark.lightGreen,
@@ -461,6 +463,7 @@ class Themes {
     brightness: Brightness.light,
     scaffoldBackgroundColor: AppColorsLight.primaryBackground,
     colorScheme: _colorSchemeLight,
+    extensions: const [AppSemanticColors.light],
     primaryColor: AppColorsLight.primaryGreen,
     primaryColorDark: AppColorsLight.darkGreen,
     primaryColorLight: AppColorsLight.lightGreen,

@@ -6,17 +6,41 @@ import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/entities/coin_entity.dart';
 import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx.dart';
+import 'package:ithring_vest/design_system/widgets/app_icon_widget.dart';
 import 'package:ithring_vest/design_system/widgets/default_button.dart';
-import 'package:ithring_vest/modules/auth/app/register/widgets/register_header_widget.dart';
+import 'package:ithring_vest/design_system/widgets/register_header_widget.dart';
+import 'package:ithring_vest/design_system/widgets/store_result_listener.dart';
+import 'package:ithring_vest/design_system/widgets/toast_widget.dart';
 import 'package:ithring_vest/session.dart';
 
-class RegisterAccountWidget extends StatelessWidget {
+class RegisterAccountWidget extends StatefulWidget {
   final bool isRegister;
-  const RegisterAccountWidget({ super.key, this.isRegister = false });
+
+  /// Called after the account was saved (next register step, or closing the page).
+  final VoidCallback? onSaved;
+  const RegisterAccountWidget({ super.key, this.isRegister = false, this.onSaved });
+
+  @override
+  State<RegisterAccountWidget> createState() => _RegisterAccountWidgetState();
+}
+
+class _RegisterAccountWidgetState extends State<RegisterAccountWidget> {
+
+  final _formKey = GlobalKey<FormState>();
+
+  bool get isRegister => widget.isRegister;
+
+  void _submit( AccountMobx accountMobx ) {
+    if ( !( _formKey.currentState?.validate() ?? false ) ) {
+      return showError("toast.error.invalid_fields_red_validations");
+    }
+
+    accountMobx.validateAndRegisterAccount(isRegister);
+  }
 
   @override
   Widget build(BuildContext context) {
-    
+
     final accountMobx = getIt<AccountMobx>();
     final theme = Theme.of(context);
 
@@ -60,7 +84,6 @@ class RegisterAccountWidget extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
 
-                        if ( typeAccount.icon != null )
                           Padding(
                             padding: const EdgeInsets.only( bottom: 10 ),
                             child: SizedBox(
@@ -74,7 +97,7 @@ class RegisterAccountWidget extends StatelessWidget {
                                         : theme.colorScheme.secondary,
                                     size: 28,
                                   ),
-                                  child: typeAccount.icon!,
+                                  child: AppIconWidget(icon: typeAccount.icon),
                                 ),
                               ),
                             ),
@@ -124,9 +147,12 @@ class RegisterAccountWidget extends StatelessWidget {
       );
     }
     
-    return SingleChildScrollView(
+    return StoreResultListener(
+      select: () => accountMobx.result,
+      onSuccess: ( _ ) => widget.onSaved?.call(),
+      child: SingleChildScrollView(
       child: Form(
-        key: Session.formKey,
+        key: _formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -177,6 +203,7 @@ class RegisterAccountWidget extends StatelessWidget {
                       return PopupMenuButton<AccountEntity>(
                         initialValue: accountMobx.fatherAccount,
                         onSelected: ( account ) => accountMobx.setFatherAccount(account.id, account: account),
+                        tooltip: FlutterI18n.translate(context, "fields.father_account.label"),
                         child: Card(
                           elevation: 0,
                           color: theme.inputDecorationTheme.fillColor,
@@ -188,7 +215,10 @@ class RegisterAccountWidget extends StatelessWidget {
                           ),
                           child: ListTile(
                             visualDensity: VisualDensity.compact,
-                            leading: accountMobx.fatherAccount.icon,
+                            leading: AppIconWidget(
+                              icon: accountMobx.fatherAccount.icon,
+                              fallback: Icons.do_not_disturb_alt_outlined,
+                            ),
                             title: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
@@ -210,19 +240,34 @@ class RegisterAccountWidget extends StatelessWidget {
                         ),
                         itemBuilder: (builder) {
 
-                          return accountMobx.accountList.map(( account ) {
-                            return PopupMenuItem<AccountEntity>(
-                              value: account,
+                          return [
+
+                            PopupMenuItem<AccountEntity>(
+                              value: const AccountEntity.empty(),
                               child: ListTile(
                                 visualDensity: VisualDensity.compact,
-                                leading: account.icon,
+                                leading: const Icon(Icons.do_not_disturb_alt_outlined),
                                 title: Text(
-                                  FlutterI18n.translate(context, account.name),
+                                  FlutterI18n.translate(context, "fields.father_account.hint"),
                                   style: const TextStyle(fontWeight: FontWeight.w600),
                                 ),
                               ),
-                            );
-                          }).toList();
+                            ),
+
+                            for ( final account in accountMobx.fatherOptions )
+                              PopupMenuItem<AccountEntity>(
+                                value: account,
+                                child: ListTile(
+                                  visualDensity: VisualDensity.compact,
+                                  leading: AppIconWidget(icon: account.icon),
+                                  title: Text(
+                                    FlutterI18n.translate(context, account.name),
+                                    style: const TextStyle(fontWeight: FontWeight.w600),
+                                  ),
+                                ),
+                              ),
+
+                          ];
 
                         },
                       );
@@ -303,7 +348,9 @@ class RegisterAccountWidget extends StatelessWidget {
                   Observer(
                     builder: (context) {
 
+                      // The currency of an existing balance cannot be changed (it would need a conversion).
                       return PopupMenuButton<CoinEntity>(
+                        enabled: !accountMobx.isUpdating,
                         initialValue: accountMobx.defaultCoin,
                         onSelected: accountMobx.setDefaultCoin,
                         child: Card(
@@ -379,7 +426,7 @@ class RegisterAccountWidget extends StatelessWidget {
                         ? TextInputAction.next
                         : TextInputAction.done,
                       decoration: InputDecoration(
-                        hintText: Session.coinFormatter.intToCoin(1050),
+                        hintText: accountMobx.amountController.text,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
                         ),
@@ -432,7 +479,7 @@ class RegisterAccountWidget extends StatelessWidget {
                             keyboardType: TextInputType.number,
                             textInputAction: TextInputAction.done,
                             decoration: InputDecoration(
-                              hintText: Session.coinFormatter.intToCoin(1050),
+                              hintText: accountMobx.qtdStockController.text,
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(10),
                               ),
@@ -496,7 +543,7 @@ class RegisterAccountWidget extends StatelessWidget {
               builder: (context) {
 
                 return DefaultButton(
-                  function: () => accountMobx.validateAndRegisterAccount(isRegister),
+                  function: () => _submit(accountMobx),
                   text: ( isRegister )
                   ? "shared.btn_continue"
                   : "pages.wallet.accounts.${accountMobx.isUpdating ? "upd_account" : "register_account"}",
@@ -507,6 +554,7 @@ class RegisterAccountWidget extends StatelessWidget {
 
           ],
         ),
+      ),
       ),
     );
   }

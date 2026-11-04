@@ -19,8 +19,8 @@ Widget showDefaultDialog({
   String? textCancel,
   String? textConfirm,
   Color? confirmTextColor,
-  Function? confirmFunction,
-  Function? cancelFunction,
+  VoidCallback? confirmFunction,
+  VoidCallback? cancelFunction,
   double horizontalPadding = 10 }) {
 
   final builder = Session.globalContext.currentContext!;

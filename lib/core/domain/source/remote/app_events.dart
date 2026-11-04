@@ -9,6 +9,10 @@ class AppEvents {
 
   final FirebaseAnalytics _analytics = FirebaseAnalytics.instance;
 
+  /// Device data does not change while the app runs; read once instead of on every event
+  /// (the version check queries the store).
+  Map<String, String>? _deviceParams;
+
   Future<void> sendScreen( String screenName, { String? params } ) async {
     await _analytics.logScreenView(
         screenName: screenName,
@@ -45,19 +49,33 @@ class AppEvents {
   }
 
   Future<void> login( String loginMethod, Map<String, String> params ) async{
-    Session.logs.successLog("auth_login => $params");
     return _analytics.logSignUp(signUpMethod: loginMethod, parameters: params);
   }
 
   Future<void> _logEvent(String eventName, Map<String, String> params) async {
+    params.addAll(await _getDeviceParams());
+
+    // Only the uid identifies the user: never e-mail, name or financial values (PII).
+    params['user_identifier'] = Session.user.id;
+
+    await _analytics.logEvent(
+      name: eventName,
+      parameters: params,
+    );
+  }
+
+  Future<Map<String, String>> _getDeviceParams() async {
+    final cached = _deviceParams;
+    if ( cached != null ) {
+      return cached;
+    }
+
+    final Map<String, String> params = {};
 
     final NewVersionPlus versionPlus = NewVersionPlus();
     final version = await versionPlus.getVersionStatus();
-
     if ( version != null ) {
-      params.addAll({
-        'app_version': version.localVersion,
-      });
+      params['app_version'] = version.localVersion;
     }
 
     final DeviceInfoPlugin deviceInfoPlugin = DeviceInfoPlugin();
@@ -77,17 +95,13 @@ class AppEvents {
     }
 
     params.addAll({
-      'user_identifier': Session.user.id,
-      'email': Session.user.email,
       'platform': platform,
       'device': model,
       'device_version': systemVersion,
     });
 
-    await _analytics.logEvent(
-      name: eventName,
-      parameters: params,
-    );
+    _deviceParams = params;
+    return params;
   }
 
 }

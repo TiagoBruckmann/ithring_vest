@@ -3,35 +3,33 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 class LocalStorage {
   final _secureStorage = const FlutterSecureStorage();
 
+  static const _rememberLoginKey = "remember_login";
+  static const _loginEmailKey = "login_email";
+
   Future<void> saveRememberLogin( bool value ) async {
-    await _secureStorage.write(key: "remember_login", value: value.toString());
+    await _secureStorage.write(key: _rememberLoginKey, value: value.toString());
   }
 
   Future<bool> getRememberLogin() async {
-    return bool.tryParse(await _secureStorage.read(key: "remember_login") ?? "true") ?? true;
+    return bool.tryParse(await _secureStorage.read(key: _rememberLoginKey) ?? "true") ?? true;
   }
 
   Future<void> saveLoginEmail( String email ) async {
-    await _secureStorage.write(key: "login_email", value: email);
+    await _secureStorage.write(key: _loginEmailKey, value: email);
   }
 
   Future<String> getLoginEmail() async {
-    return await _secureStorage.read(key: "login_email") ?? "";
+    return await _secureStorage.read(key: _loginEmailKey) ?? "";
   }
 
-  Future<void> saveLoginPassword( String password ) async {
-    await _secureStorage.write(key: "login_password", value: password);
-  }
-
-  Future<String> getLoginPassword() async {
-    return await _secureStorage.read(key: "login_password") ?? "";
+  Future<void> deleteLoginEmail() async {
+    await _secureStorage.delete(key: _loginEmailKey);
   }
 
   Future <void> clearLoginData() async {
     await Future.wait([
-      _secureStorage.delete(key: "remember_login"),
-      _secureStorage.delete(key: "login_email"),
-      _secureStorage.delete(key: "login_password"),
+      _secureStorage.delete(key: _rememberLoginKey),
+      _secureStorage.delete(key: _loginEmailKey),
     ]);
   }
 

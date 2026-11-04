@@ -45,6 +45,7 @@ class RegisterCredentialState extends RegisterState {
       emailController: emailController,
       passwordController: passwordController,
       confirmPasswordController: confirmPasswordController,
+      formKey: formKey,
       coins: coins ?? this.coins,
       obscurePassword: obscurePassword ?? this.obscurePassword,
       obscureConfirmPassword: obscureConfirmPassword ?? this.obscureConfirmPassword,
@@ -112,10 +113,6 @@ class RegisterCategoriesState extends RegisterState {
     return list;
   }
 
-  void dispose() {
-    categories.clear();
-  }
-
   @override
   List<Object?> get props => [categories];
 }
@@ -125,14 +122,17 @@ class RegisterCategoriesSelectedState extends RegisterState {
   final List<CategoryEntity> categories;
   final List<CoinEntity> coins;
   const RegisterCategoriesSelectedState({
-    GlobalKey<FormState>? formKey,
     this.controllers = const {},
     this.categories = const [],
     this.coins = const [],
   });
 
+  /// User's main currency, identified by the ISO code (never by the symbol).
   CoinEntity getDefaultCoin() {
-    return coins.firstWhere((coin) => coin.symbol == Session.user.coinSymbol);
+    return coins.firstWhere(
+      (coin) => coin.acronym == Session.user.coinAcronym,
+      orElse: () => const CoinEntity.defaultBrl(),
+    );
   }
 
   MoneyMaskedTextController? getController(String categoryId) {
@@ -152,12 +152,9 @@ class RegisterCategoriesSelectedState extends RegisterState {
   }
 
   void dispose() {
-    for ( final category in categories ) {
-      // controllers[category.id]?.clear();
-      controllers[category.id]?.dispose();
+    for ( final controller in controllers.values ) {
+      controller.dispose();
     }
-
-    controllers.clear();
   }
 
   @override
@@ -182,10 +179,18 @@ class RegisterLoadingState extends RegisterState {
   const RegisterLoadingState();
 }
 
-class RegisterFailureState extends RegisterState {
-  final String error;
-  const RegisterFailureState({required this.error});
+/// Register concluded: the page navigates to the dashboard.
+class RegisterFinishedState extends RegisterState {
+  const RegisterFinishedState();
+}
+
+/// One-shot message shown by the page listener. The cubit emits the screen state right after it.
+class RegisterMessageState extends RegisterState {
+  final String message;
+  final bool isError;
+  final int id;
+  const RegisterMessageState({ required this.message, required this.id, this.isError = true });
 
   @override
-  List<Object?> get props => [error];
+  List<Object?> get props => [message, isError, id];
 }

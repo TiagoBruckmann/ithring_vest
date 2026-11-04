@@ -3,15 +3,14 @@ import 'package:injectable/injectable.dart';
 import 'package:ithring_vest/core/data/datasource/utils/firebase_utils.dart';
 import 'package:ithring_vest/core/data/exceptions/exception.dart';
 import 'package:ithring_vest/core/data/model/category_model.dart';
-import 'package:ithring_vest/core/domain/enums/step_missing_enum.dart';
 import 'package:ithring_vest/session.dart';
 
 abstract class CategoryDataSource {
   Future<List<CategoryModel>> getDefaultCategories();
   Future<List<CategoryModel>> getUserCategories();
-  Future<void> createUserCategories( List<CategoryModel> categories );
+  Future<void> createUserCategories( List<CategoryModel> categories, { Map<String, dynamic>? userStatus } );
   Future<void> createUserCategory( Map<String, dynamic> json );
-  Future<void> updateUserCategories( List<CategoryModel> categories );
+  Future<void> updateUserCategories( List<CategoryModel> categories, { Map<String, dynamic>? userStatus } );
   Future<void> updateUserCategory( Map<String, dynamic> json );
 }
 
@@ -22,6 +21,9 @@ class CategoryDataSourceImpl implements CategoryDataSource {
   CategoryDataSourceImpl( this.db, this.utils );
 
   static const moduleName = "Categories";
+  static const int _batchLimit = 500;
+
+  CollectionReference<Map<String, dynamic>> _categories( String userId ) => db.collection("categories").doc(_currentMonthKey()).collection(userId);
 
   @override
   Future<List<CategoryModel>> getDefaultCategories() async {
@@ -46,13 +48,7 @@ class CategoryDataSourceImpl implements CategoryDataSource {
     try {
       final userId = utils.validateUser(moduleName);
 
-      final dateNow = DateTime.now();
-      final int year = dateNow.year;
-      final int month = dateNow.month;
-
-      final String date = "$year-${Session.utils.parseNumberLessThan10(month)}";
-
-      final snapshot = await db.collection("categories").doc(date).collection(userId).get();
+      final snapshot = await _categories(userId).get();
       return snapshot.docs
           .map((doc) => CategoryModel.fromJson(doc.data()))
           .toList()
@@ -69,33 +65,17 @@ class CategoryDataSourceImpl implements CategoryDataSource {
     }
   }
 
+  /// [userStatus], when informed, updates the register step together with the last batch.
   @override
-  Future<void> createUserCategories( List<CategoryModel> categories ) async {
+  Future<void> createUserCategories( List<CategoryModel> categories, { Map<String, dynamic>? userStatus } ) async {
     try {
       final userId = utils.validateUser(moduleName);
-
-      const int batchLimit = 500;
-
-      final dateNow = DateTime.now();
-
-      final date = "${dateNow.year}-${Session.utils.parseNumberLessThan10(dateNow.month)}";
-
-      for ( int i = 0; i < categories.length; i += batchLimit ) {
-        final end = (i + batchLimit < categories.length) ? i + batchLimit : categories.length;
-        final WriteBatch batch = db.batch();
-
-        for ( int j = i; j < end; j++ ) {
-          final CategoryModel category = categories[j];
-          final DocumentReference docRef = db.collection("categories").doc(date).collection(userId).doc(category.id);
-          batch.set(docRef, category.toJson());
-        }
-
-        await batch.commit();
-      }
-
-      if ( Session.user.stepMissing.trim() == StepMissingEnum.categories.name ) {
-        await db.collection("users").doc(userId).update(Session.user.updStatusRegisterJson());
-      }
+      await _writeInBatches(
+        userId,
+        categories,
+        ( batch, docRef, category ) => batch.set(docRef, category.toJson()),
+        userStatus: userStatus,
+      );
 
     } on UnauthorizedException {
       rethrow;
@@ -112,17 +92,7 @@ class CategoryDataSourceImpl implements CategoryDataSource {
   Future<void> createUserCategory( Map<String, dynamic> json ) async {
     try {
       final userId = utils.validateUser(moduleName);
-
-      final dateNow = DateTime.now();
-      final int year = dateNow.year;
-      final int month = dateNow.month;
-
-      final String date = "$year-${Session.utils.parseNumberLessThan10(month)}";
-
-      final WriteBatch batch = db.batch();
-      final DocumentReference docRef = db.collection("categories").doc(date).collection(userId).doc(json["id"] as String);
-      batch.set(docRef, json);
-      await batch.commit();
+      await _categories(userId).doc(json["id"] as String).set(json);
 
     } on UnauthorizedException {
       rethrow;
@@ -135,33 +105,17 @@ class CategoryDataSourceImpl implements CategoryDataSource {
     }
   }
 
+  /// [userStatus], when informed, updates the register step together with the last batch.
   @override
-  Future<void> updateUserCategories( List<CategoryModel> categories ) async {
+  Future<void> updateUserCategories( List<CategoryModel> categories, { Map<String, dynamic>? userStatus } ) async {
     try {
       final userId = utils.validateUser(moduleName);
-
-      const int batchLimit = 500;
-
-      final dateNow = DateTime.now();
-
-      final date = "${dateNow.year}-${Session.utils.parseNumberLessThan10(dateNow.month)}";
-
-      for ( int i = 0; i < categories.length; i += batchLimit ) {
-        final end = (i + batchLimit < categories.length) ? i + batchLimit : categories.length;
-        final WriteBatch batch = db.batch();
-
-        for ( int j = i; j < end; j++ ) {
-          final CategoryModel category = categories[j];
-          final DocumentReference docRef = db.collection("categories").doc(date).collection(userId).doc(category.id);
-          batch.update(docRef, category.updateJson());
-        }
-
-        await batch.commit();
-      }
-
-      if ( Session.user.stepMissing.trim() == StepMissingEnum.categoriesSelected.name ) {
-        await db.collection("users").doc(userId).update(Session.user.updStatusRegisterJson());
-      }
+      await _writeInBatches(
+        userId,
+        categories,
+        ( batch, docRef, category ) => batch.update(docRef, category.updateJson()),
+        userStatus: userStatus,
+      );
 
     } on UnauthorizedException {
       rethrow;
@@ -178,16 +132,7 @@ class CategoryDataSourceImpl implements CategoryDataSource {
   Future<void> updateUserCategory( Map<String, dynamic> json ) async {
     try {
       final userId = utils.validateUser(moduleName);
-      final dateNow = DateTime.now();
-      final int year = dateNow.year;
-      final int month = dateNow.month;
-
-      final String date = "$year-${Session.utils.parseNumberLessThan10(month)}";
-
-      final WriteBatch batch = db.batch();
-      final DocumentReference docRef = db.collection("categories").doc(date).collection(userId).doc(json["id"] as String);
-      batch.update(docRef, json);
-      await batch.commit();
+      await _categories(userId).doc(json["id"] as String).update(json);
 
     } on UnauthorizedException {
       rethrow;
@@ -198,6 +143,41 @@ class CategoryDataSourceImpl implements CategoryDataSource {
       Session.crash.onError("updateUserCategory_error", error: e, stackTrace: st);
       throw GeneralException(e.toString());
     }
+  }
+
+  Future<void> _writeInBatches(
+    String userId,
+    List<CategoryModel> categories,
+    void Function( WriteBatch batch, DocumentReference<Map<String, dynamic>> docRef, CategoryModel category ) write,
+    { Map<String, dynamic>? userStatus }
+  ) async {
+    final collection = _categories(userId);
+
+    // Keeps one slot free in the last batch for the user status update.
+    for ( int i = 0; i < categories.length || i == 0; i += _batchLimit - 1 ) {
+      final end = ( i + _batchLimit - 1 < categories.length ) ? i + _batchLimit - 1 : categories.length;
+      final WriteBatch batch = db.batch();
+
+      for ( int j = i; j < end; j++ ) {
+        write(batch, collection.doc(categories[j].id), categories[j]);
+      }
+
+      if ( userStatus != null && end == categories.length ) {
+        batch.update(db.collection("users").doc(userId), userStatus);
+      }
+
+      await batch.commit();
+
+      if ( end == categories.length ) {
+        break;
+      }
+    }
+  }
+
+  /// Budget month of the user (local time), used as the categories document key.
+  String _currentMonthKey() {
+    final dateNow = DateTime.now();
+    return "${dateNow.year}-${Session.utils.parseNumberLessThan10(dateNow.month)}";
   }
 
   int _getCategoryPriority( CategoryModel category ) {

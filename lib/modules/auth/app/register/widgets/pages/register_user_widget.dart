@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/domain/entities/coin_entity.dart';
 import 'package:ithring_vest/design_system/widgets/default_button.dart';
+import 'package:ithring_vest/design_system/widgets/register_header_widget.dart';
 import 'package:ithring_vest/modules/auth/app/register/cubit/register_cubit.dart';
-import 'package:ithring_vest/modules/auth/app/register/widgets/register_header_widget.dart';
 import 'package:ithring_vest/session.dart';
 
 class RegisterUserWidget extends StatelessWidget {

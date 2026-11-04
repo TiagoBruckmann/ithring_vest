@@ -16,6 +16,7 @@ class RouterRegister {
     navigatorKey: Session.globalContext,
     initialLocation: AuthPath.splashPath.splash,
     errorBuilder: ( context, state ) => _errorRoute( context ),
+    redirect: ( context, state ) => _redirect( state.matchedLocation ),
     routes: [
       ...AuthRoute.getInstance().routes,
       ...DashRoute.getInstance().routes,
@@ -24,6 +25,31 @@ class RouterRegister {
       // ...NewSaleRoute.getInstance().routes,
     ],
   );
+
+  /// Central route guard: pages never check authentication by themselves.
+  static String? _redirect( String location ) {
+    final splash = AuthPath.splashPath.splash;
+    if ( location == splash ) {
+      return null;
+    }
+
+    final publicPaths = {
+      AuthPath.loginPath.presentation,
+      AuthPath.loginPath.login,
+      AuthPath.registerPath.register,
+    };
+
+    final user = Session.user;
+    if ( user.id.trim().isEmpty ) {
+      return publicPaths.contains(location) ? null : AuthPath.loginPath.presentation;
+    }
+
+    if ( !user.isRegisterFinished ) {
+      return ( location == AuthPath.registerPath.register ) ? null : AuthPath.registerPath.register;
+    }
+
+    return publicPaths.contains(location) ? DashPath().dashboard : null;
+  }
 
   static Widget _errorRoute( BuildContext context ) {
 

@@ -1,0 +1,74 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:fpdart/fpdart.dart';
+import 'package:ithring_vest/core/domain/failures/failure.dart';
+import 'package:ithring_vest/core/domain/usecases/auth_use_case.dart';
+import 'package:mocktail/mocktail.dart';
+
+import '../../../helpers/fixtures/user_fixtures.dart';
+import '../../../helpers/mocks.dart';
+import '../../../helpers/secure_storage_mock.dart';
+
+void main() {
+  late MockAuthRepo repo;
+  late AuthUseCase useCase;
+
+  setUp( () {
+    repo = MockAuthRepo();
+    useCase = AuthUseCase(repo);
+    when(() => repo.logout()).thenAnswer((_) async => right(null));
+  } );
+
+  group( 'AuthUseCase.loginWithEmail', () {
+    test( 'should remember only the e-mail, never the password', () async {
+      final storage = mockSecureStorage();
+      when(() => repo.loginWithEmail(any(), any())).thenAnswer((_) async => right(buildUser()));
+
+      await useCase.loginWithEmail("murtagh@example.com", "secret", true);
+
+      expect(storage["login_email"], "murtagh@example.com");
+      expect(storage.values, isNot(contains("secret")));
+    } );
+
+    test( 'should forget the e-mail when remember me is off', () async {
+      final storage = mockSecureStorage({"login_email": "old@example.com"});
+      when(() => repo.loginWithEmail(any(), any())).thenAnswer((_) async => right(buildUser()));
+
+      await useCase.loginWithEmail("murtagh@example.com", "secret", false);
+
+      expect(storage.containsKey("login_email"), isFalse);
+      expect(storage["remember_login"], "false");
+    } );
+  } );
+
+  group( 'AuthUseCase.verifyConnection', () {
+    test( 'should restore the session when remember me is on', () async {
+      mockSecureStorage();
+      when(() => repo.verifyConnection()).thenAnswer((_) async => right(buildUser()));
+
+      final result = await useCase.verifyConnection();
+
+      expect(result.isRight(), isTrue);
+      verifyNever(() => repo.logout());
+    } );
+
+    test( 'should sign out and not restore the session when remember me is off', () async {
+      mockSecureStorage({"remember_login": "false"});
+
+      final result = await useCase.verifyConnection();
+
+      expect(result.getLeft().toNullable(), isA<UnauthorizedFailure>());
+      verify(() => repo.logout()).called(1);
+      verifyNever(() => repo.verifyConnection());
+    } );
+  } );
+
+  group( 'AuthUseCase.logout', () {
+    test( 'should keep the remembered e-mail only when remember me is on', () async {
+      final storage = mockSecureStorage({"remember_login": "false", "login_email": "murtagh@example.com"});
+
+      await useCase.logout();
+
+      expect(storage.containsKey("login_email"), isFalse);
+    } );
+  } );
+}

@@ -1,7 +1,7 @@
 import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
 import 'package:ithring_vest/core/data/datasource/category_data_source.dart';
-import 'package:ithring_vest/core/data/exceptions/exception.dart';
+import 'package:ithring_vest/core/data/exceptions/exception_mapper.dart';
 import 'package:ithring_vest/core/data/model/category_model.dart';
 import 'package:ithring_vest/core/domain/entities/category_entity.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
@@ -9,8 +9,8 @@ import 'package:ithring_vest/core/domain/failures/failure.dart';
 abstract class CategoryRepo {
   Future<Either<Failure, List<CategoryEntity>>> getDefaultCategories();
   Future<Either<Failure, List<CategoryEntity>>> getUserCategories();
-  Future<Either<Failure, List<CategoryEntity>>> createUserCategories( List<CategoryEntity> categories );
-  Future<Either<Failure, void>> updateUserCategories( List<CategoryEntity> categories );
+  Future<Either<Failure, List<CategoryEntity>>> createUserCategories( List<CategoryEntity> categories, { Map<String, dynamic>? userStatus } );
+  Future<Either<Failure, void>> updateUserCategories( List<CategoryEntity> categories, { Map<String, dynamic>? userStatus } );
   Future<Either<Failure, void>> createUserCategory( Map<String, dynamic> json );
   Future<Either<Failure, void>> updateUserCategory( Map<String, dynamic> json );
 }
@@ -25,10 +25,8 @@ class CategoryRepoImpl implements CategoryRepo {
     try {
       final result = await _dataSource.getDefaultCategories();
       return right(result);
-    } on ServerExceptions catch (e) {
-      return left(ServerFailure(e.message));
     } catch (e) {
-      return left(GeneralFailure(e.toString()));
+      return left(ExceptionMapper.toFailure(e));
     }
   }
 
@@ -37,70 +35,50 @@ class CategoryRepoImpl implements CategoryRepo {
     try {
       final result = await _dataSource.getUserCategories();
       return right(result);
-    } on UnauthorizedException catch (e) {
-      return left(UnauthorizedFailure(e.message));
-    } on ServerExceptions catch (e) {
-      return left(ServerFailure(e.message));
-    }  catch (e) {
-      return left(GeneralFailure(e.toString()));
+    } catch (e) {
+      return left(ExceptionMapper.toFailure(e));
     }
   }
 
   @override
-  Future<Either<Failure, List<CategoryEntity>>> createUserCategories( List<CategoryEntity> categories ) async {
+  Future<Either<Failure, List<CategoryEntity>>> createUserCategories( List<CategoryEntity> categories, { Map<String, dynamic>? userStatus } ) async {
     try {
       final List<CategoryModel> list = categories.map(CategoryModel.fromEntity).toList();
-      await _dataSource.createUserCategories(list);
+      await _dataSource.createUserCategories(list, userStatus: userStatus);
       return right(list);
-    } on UnauthorizedException catch (e) {
-      return left(UnauthorizedFailure(e.message));
-    } on ServerExceptions catch (e) {
-      return left(ServerFailure(e.message));
     } catch (e) {
-      return left(GeneralFailure(e.toString()));
+      return left(ExceptionMapper.toFailure(e));
     }
   }
 
   @override
   Future<Either<Failure, void>> createUserCategory( Map<String, dynamic> json ) async {
     try {
-      final result = await _dataSource.createUserCategory(json);
-      return right(result);
-    } on UnauthorizedException catch (e) {
-      return left(UnauthorizedFailure(e.message));
-    } on ServerExceptions catch (e) {
-      return left(ServerFailure(e.message));
+      await _dataSource.createUserCategory(json);
+      return right(null);
     } catch (e) {
-      return left(GeneralFailure(e.toString()));
+      return left(ExceptionMapper.toFailure(e));
     }
   }
 
   @override
-  Future<Either<Failure, void>> updateUserCategories( List<CategoryEntity> categories ) async {
+  Future<Either<Failure, void>> updateUserCategories( List<CategoryEntity> categories, { Map<String, dynamic>? userStatus } ) async {
     try {
       final List<CategoryModel> list = categories.map(CategoryModel.fromEntity).toList();
-      final result = await _dataSource.updateUserCategories(list);
-      return right(result);
-    } on UnauthorizedException catch (e) {
-      return left(UnauthorizedFailure(e.message));
-    } on ServerExceptions catch (e) {
-      return left(ServerFailure(e.message));
+      await _dataSource.updateUserCategories(list, userStatus: userStatus);
+      return right(null);
     } catch (e) {
-      return left(GeneralFailure(e.toString()));
+      return left(ExceptionMapper.toFailure(e));
     }
   }
 
   @override
   Future<Either<Failure, void>> updateUserCategory( Map<String, dynamic> json ) async {
     try {
-      final result = await _dataSource.updateUserCategory(json);
-      return right(result);
-    } on UnauthorizedException catch (e) {
-      return left(UnauthorizedFailure(e.message));
-    } on ServerExceptions catch (e) {
-      return left(ServerFailure(e.message));
+      await _dataSource.updateUserCategory(json);
+      return right(null);
     } catch (e) {
-      return left(GeneralFailure(e.toString()));
+      return left(ExceptionMapper.toFailure(e));
     }
   }
 

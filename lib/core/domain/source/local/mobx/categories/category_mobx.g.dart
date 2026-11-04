@@ -9,103 +9,57 @@ part of 'category_mobx.dart';
 // ignore_for_file: non_constant_identifier_names, unnecessary_brace_in_string_interps, unnecessary_lambdas, prefer_expression_function_bodies, lines_longer_than_80_chars, avoid_as, avoid_annotating_with_dynamic, no_leading_underscores_for_local_identifiers
 
 mixin _$CategoryMobx on _CategoryMobx, Store {
-  late final _$revenueAmountAtom =
-      Atom(name: '_CategoryMobx.revenueAmount', context: context);
+  Computed<CategoryTotals>? _$totalsComputed;
 
   @override
-  double get revenueAmount {
-    _$revenueAmountAtom.reportRead();
-    return super.revenueAmount;
+  CategoryTotals get totals =>
+      (_$totalsComputed ??= Computed<CategoryTotals>(() => super.totals,
+              name: '_CategoryMobx.totals'))
+          .value;
+  Computed<int>? _$revenueAmountComputed;
+
+  @override
+  int get revenueAmount =>
+      (_$revenueAmountComputed ??= Computed<int>(() => super.revenueAmount,
+              name: '_CategoryMobx.revenueAmount'))
+          .value;
+  Computed<int>? _$expenseAmountComputed;
+
+  @override
+  int get expenseAmount =>
+      (_$expenseAmountComputed ??= Computed<int>(() => super.expenseAmount,
+              name: '_CategoryMobx.expenseAmount'))
+          .value;
+
+  late final _$isLoadedAtom =
+      Atom(name: '_CategoryMobx.isLoaded', context: context);
+
+  @override
+  bool get isLoaded {
+    _$isLoadedAtom.reportRead();
+    return super.isLoaded;
   }
 
   @override
-  set revenueAmount(double value) {
-    _$revenueAmountAtom.reportWrite(value, super.revenueAmount, () {
-      super.revenueAmount = value;
+  set isLoaded(bool value) {
+    _$isLoadedAtom.reportWrite(value, super.isLoaded, () {
+      super.isLoaded = value;
     });
   }
 
-  late final _$essentialExpenseAmountAtom =
-      Atom(name: '_CategoryMobx.essentialExpenseAmount', context: context);
+  late final _$loadResultAtom =
+      Atom(name: '_CategoryMobx.loadResult', context: context);
 
   @override
-  double get essentialExpenseAmount {
-    _$essentialExpenseAmountAtom.reportRead();
-    return super.essentialExpenseAmount;
+  StoreResult? get loadResult {
+    _$loadResultAtom.reportRead();
+    return super.loadResult;
   }
 
   @override
-  set essentialExpenseAmount(double value) {
-    _$essentialExpenseAmountAtom
-        .reportWrite(value, super.essentialExpenseAmount, () {
-      super.essentialExpenseAmount = value;
-    });
-  }
-
-  late final _$expenseAmountAtom =
-      Atom(name: '_CategoryMobx.expenseAmount', context: context);
-
-  @override
-  double get expenseAmount {
-    _$expenseAmountAtom.reportRead();
-    return super.expenseAmount;
-  }
-
-  @override
-  set expenseAmount(double value) {
-    _$expenseAmountAtom.reportWrite(value, super.expenseAmount, () {
-      super.expenseAmount = value;
-    });
-  }
-
-  late final _$investmentAmountAtom =
-      Atom(name: '_CategoryMobx.investmentAmount', context: context);
-
-  @override
-  double get investmentAmount {
-    _$investmentAmountAtom.reportRead();
-    return super.investmentAmount;
-  }
-
-  @override
-  set investmentAmount(double value) {
-    _$investmentAmountAtom.reportWrite(value, super.investmentAmount, () {
-      super.investmentAmount = value;
-    });
-  }
-
-  late final _$essentialLimitExpensePercentageAtom = Atom(
-      name: '_CategoryMobx.essentialLimitExpensePercentage', context: context);
-
-  @override
-  double get essentialLimitExpensePercentage {
-    _$essentialLimitExpensePercentageAtom.reportRead();
-    return super.essentialLimitExpensePercentage;
-  }
-
-  @override
-  set essentialLimitExpensePercentage(double value) {
-    _$essentialLimitExpensePercentageAtom
-        .reportWrite(value, super.essentialLimitExpensePercentage, () {
-      super.essentialLimitExpensePercentage = value;
-    });
-  }
-
-  late final _$nonEssentialLimitExpensePercentageAtom = Atom(
-      name: '_CategoryMobx.nonEssentialLimitExpensePercentage',
-      context: context);
-
-  @override
-  double get nonEssentialLimitExpensePercentage {
-    _$nonEssentialLimitExpensePercentageAtom.reportRead();
-    return super.nonEssentialLimitExpensePercentage;
-  }
-
-  @override
-  set nonEssentialLimitExpensePercentage(double value) {
-    _$nonEssentialLimitExpensePercentageAtom
-        .reportWrite(value, super.nonEssentialLimitExpensePercentage, () {
-      super.nonEssentialLimitExpensePercentage = value;
+  set loadResult(StoreResult? value) {
+    _$loadResultAtom.reportWrite(value, super.loadResult, () {
+      super.loadResult = value;
     });
   }
 
@@ -113,19 +67,31 @@ mixin _$CategoryMobx on _CategoryMobx, Store {
       AsyncAction('_CategoryMobx.getCategories', context: context);
 
   @override
-  Future<void> getCategories() {
-    return _$getCategoriesAsyncAction.run(() => super.getCategories());
+  Future<void> getCategories({bool forceRefresh = false}) {
+    return _$getCategoriesAsyncAction
+        .run(() => super.getCategories(forceRefresh: forceRefresh));
   }
 
   late final _$_CategoryMobxActionController =
       ActionController(name: '_CategoryMobx', context: context);
 
   @override
-  void _treatLimitExpensePercentages() {
+  void _applyCategories(List<CategoryEntity>? categories) {
     final _$actionInfo = _$_CategoryMobxActionController.startAction(
-        name: '_CategoryMobx._treatLimitExpensePercentages');
+        name: '_CategoryMobx._applyCategories');
     try {
-      return super._treatLimitExpensePercentages();
+      return super._applyCategories(categories);
+    } finally {
+      _$_CategoryMobxActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
+  void reset() {
+    final _$actionInfo = _$_CategoryMobxActionController.startAction(
+        name: '_CategoryMobx.reset');
+    try {
+      return super.reset();
     } finally {
       _$_CategoryMobxActionController.endAction(_$actionInfo);
     }
@@ -134,12 +100,11 @@ mixin _$CategoryMobx on _CategoryMobx, Store {
   @override
   String toString() {
     return '''
+isLoaded: ${isLoaded},
+loadResult: ${loadResult},
+totals: ${totals},
 revenueAmount: ${revenueAmount},
-essentialExpenseAmount: ${essentialExpenseAmount},
-expenseAmount: ${expenseAmount},
-investmentAmount: ${investmentAmount},
-essentialLimitExpensePercentage: ${essentialLimitExpensePercentage},
-nonEssentialLimitExpensePercentage: ${nonEssentialLimitExpensePercentage}
+expenseAmount: ${expenseAmount}
     ''';
   }
 }

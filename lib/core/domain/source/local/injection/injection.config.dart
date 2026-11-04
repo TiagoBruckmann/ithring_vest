@@ -52,6 +52,8 @@ import 'package:ithring_vest/core/domain/source/local/mobx/connection/connection
     as _i311;
 import 'package:ithring_vest/core/domain/source/local/mobx/user/user_mobx.dart'
     as _i477;
+import 'package:ithring_vest/core/domain/usecases/account_aggregator.dart'
+    as _i673;
 import 'package:ithring_vest/core/domain/usecases/account_use_case.dart'
     as _i69;
 import 'package:ithring_vest/core/domain/usecases/auth_use_case.dart' as _i618;
@@ -59,6 +61,8 @@ import 'package:ithring_vest/core/domain/usecases/card_use_case.dart' as _i584;
 import 'package:ithring_vest/core/domain/usecases/category_use_case.dart'
     as _i999;
 import 'package:ithring_vest/core/domain/usecases/coin_use_case.dart' as _i912;
+import 'package:ithring_vest/core/domain/usecases/financial_health_use_case.dart'
+    as _i726;
 import 'package:ithring_vest/core/domain/usecases/type_account_use_case.dart'
     as _i527;
 import 'package:ithring_vest/core/domain/usecases/user_use_case.dart' as _i25;
@@ -81,14 +85,13 @@ extension GetItInjectableX on _i174.GetIt {
       environmentFilter,
     );
     final externalModule = _$ExternalModule();
+    gh.factory<_i673.AccountAggregator>(() => const _i673.AccountAggregator());
+    gh.factory<_i726.FinancialHealthUseCase>(
+        () => const _i726.FinancialHealthUseCase());
     gh.singleton<_i311.ConnectionMobx>(() => _i311.ConnectionMobx());
     gh.lazySingleton<_i974.FirebaseFirestore>(() => externalModule.firestore);
     gh.lazySingleton<_i59.FirebaseAuth>(() => externalModule.firebaseAuth);
     gh.lazySingleton<_i519.Client>(() => externalModule.httpClient);
-    gh.lazySingleton<_i33.AccountMobx>(() => _i33.AccountMobx());
-    gh.lazySingleton<_i242.CardMobx>(() => _i242.CardMobx());
-    gh.lazySingleton<_i992.CategoryMobx>(() => _i992.CategoryMobx());
-    gh.lazySingleton<_i477.UserMobx>(() => _i477.UserMobx());
     gh.factory<_i975.AuthDataSource>(() => _i975.AuthDataSourceImpl(
           gh<_i974.FirebaseFirestore>(),
           gh<_i59.FirebaseAuth>(),
@@ -129,10 +132,10 @@ extension GetItInjectableX on _i174.GetIt {
         () => _i476.CategoryRepoImpl(gh<_i830.CategoryDataSource>()));
     gh.factory<_i999.CategoryUseCase>(
         () => _i999.CategoryUseCase(gh<_i476.CategoryRepo>()));
-    gh.factory<_i1023.LoginCubit>(
-        () => _i1023.LoginCubit(gh<_i618.AuthUseCase>()));
-    gh.factory<_i814.SplashCubit>(
-        () => _i814.SplashCubit(gh<_i618.AuthUseCase>()));
+    gh.lazySingleton<_i992.CategoryMobx>(() => _i992.CategoryMobx(
+          gh<_i999.CategoryUseCase>(),
+          gh<_i726.FinancialHealthUseCase>(),
+        ));
     gh.factory<_i268.AccountRepo>(
         () => _i268.AccountRepoImpl(gh<_i459.AccountDataSource>()));
     gh.factory<_i788.UserRepo>(
@@ -142,16 +145,45 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i156.CardRepo>(
         () => _i156.CardRepoImpl(gh<_i390.CardDataSource>()));
     gh.factory<_i25.UserUseCase>(() => _i25.UserUseCase(gh<_i788.UserRepo>()));
-    gh.factory<_i69.AccountUseCase>(
-        () => _i69.AccountUseCase(gh<_i268.AccountRepo>()));
-    gh.factory<_i706.RegisterCubit>(() => _i706.RegisterCubit(
-          gh<_i999.CategoryUseCase>(),
-          gh<_i69.AccountUseCase>(),
-          gh<_i618.AuthUseCase>(),
-          gh<_i912.CoinUseCase>(),
+    gh.factory<_i69.AccountUseCase>(() => _i69.AccountUseCase(
+          gh<_i268.AccountRepo>(),
+          gh<_i156.CardRepo>(),
+          gh<_i673.AccountAggregator>(),
         ));
     gh.factory<_i584.CardUseCase>(
         () => _i584.CardUseCase(gh<_i156.CardRepo>()));
+    gh.lazySingleton<_i33.AccountMobx>(() => _i33.AccountMobx(
+          gh<_i69.AccountUseCase>(),
+          gh<_i527.TypeAccountUseCase>(),
+          gh<_i912.CoinUseCase>(),
+          gh<_i673.AccountAggregator>(),
+        ));
+    gh.lazySingleton<_i242.CardMobx>(() => _i242.CardMobx(
+          gh<_i584.CardUseCase>(),
+          gh<_i33.AccountMobx>(),
+        ));
+    gh.lazySingleton<_i477.UserMobx>(() => _i477.UserMobx(
+          gh<_i33.AccountMobx>(),
+          gh<_i992.CategoryMobx>(),
+          gh<_i242.CardMobx>(),
+          gh<_i726.FinancialHealthUseCase>(),
+          gh<_i618.AuthUseCase>(),
+        ));
+    gh.factory<_i706.RegisterCubit>(() => _i706.RegisterCubit(
+          gh<_i999.CategoryUseCase>(),
+          gh<_i618.AuthUseCase>(),
+          gh<_i912.CoinUseCase>(),
+          gh<_i25.UserUseCase>(),
+          gh<_i477.UserMobx>(),
+        ));
+    gh.factory<_i1023.LoginCubit>(() => _i1023.LoginCubit(
+          gh<_i618.AuthUseCase>(),
+          gh<_i477.UserMobx>(),
+        ));
+    gh.factory<_i814.SplashCubit>(() => _i814.SplashCubit(
+          gh<_i618.AuthUseCase>(),
+          gh<_i477.UserMobx>(),
+        ));
     return this;
   }
 }

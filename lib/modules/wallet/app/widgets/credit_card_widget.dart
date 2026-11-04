@@ -75,7 +75,7 @@ class CreditCardWidget extends StatelessWidget {
                 ),
 
                 Text(
-                  card.percentage,
+                  Session.coinFormatter.intToPercentage(card.usedPercentage),
                   style: theme.textTheme.titleSmall!.apply(
                     color: theme.primaryColor,
                   ),
@@ -85,11 +85,12 @@ class CreditCardWidget extends StatelessWidget {
             ),
 
             LinearProgressIndicator(
-              value: Session.coinFormatter.maskToDouble(card.percentage),
+              // usedPercentage is the percentage multiplied by 100 (5000 = 50%).
+              value: ( card.usedPercentage / 10000 ).clamp(0, 1).toDouble(),
               backgroundColor: theme.bottomNavigationBarTheme.unselectedItemColor!,
-              color: ( Session.coinFormatter.maskToInt(card.percentage) > 80 )
+              color: ( card.usedPercentage > 8000 )
                 ? theme.colorScheme.error
-                : ( Session.coinFormatter.maskToInt(card.percentage) > 50 )
+                : ( card.usedPercentage > 5000 )
                 ? theme.colorScheme.onTertiary
                 : theme.primaryColor,
             ),

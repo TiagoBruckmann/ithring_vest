@@ -7,7 +7,7 @@ import 'package:ithring_vest/design_system/widgets/circular_progress_painter_wid
 
 class FinancialScoreWidget extends StatelessWidget {
   final bool showSeeDetailsBtn;
-  const FinancialScoreWidget({ super.key, this.showSeeDetailsBtn = true });
+  const FinancialScoreWidget({ super.key, this.showSeeDetailsBtn = false });
 
   @override
   Widget build(BuildContext context) {
@@ -26,6 +26,15 @@ class FinancialScoreWidget extends StatelessWidget {
       ),
       child: Observer(
         builder: (context) {
+
+          if ( !userMobx.isFinancialHealthReady ) {
+            return const SizedBox(
+              height: 150,
+              child: Center(child: CircularProgressIndicator()),
+            );
+          }
+
+          final health = userMobx.financialHealth;
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -77,13 +86,13 @@ class FinancialScoreWidget extends StatelessWidget {
                     height: 110,
                     child: CustomPaint(
                       painter: CircularProgressPainterWidget(
-                        progress: userMobx.user.financialHealth.percentage / 100,
-                        primaryColor: ( userMobx.user.financialHealth.percentage > 80 )
+                        progress: health.percentage / 100,
+                        primaryColor: ( health.percentage > 80 )
                         ? theme.colorScheme.error
-                        : ( userMobx.user.financialHealth.percentage > 50 )
+                        : ( health.percentage > 50 )
                         ? theme.colorScheme.onTertiary
                         : theme.primaryColor,
-                        backgroundColor: theme.snackBarTheme.backgroundColor!,
+                        backgroundColor: theme.snackBarTheme.backgroundColor ?? theme.colorScheme.surface,
                       ),
                       child: Center(
                         child: Column(
@@ -91,7 +100,7 @@ class FinancialScoreWidget extends StatelessWidget {
                           children: [
 
                             Text(
-                              userMobx.user.financialHealth.percentage.toString(),
+                              health.percentage.toString(),
                               style: theme.textTheme.headlineMedium,
                             ),
 
@@ -118,7 +127,7 @@ class FinancialScoreWidget extends StatelessWidget {
                       children: [
 
                         Text(
-                          FlutterI18n.translate(context, "pages.financial_score.${userMobx.user.financialHealth.name}.title"),
+                          FlutterI18n.translate(context, "pages.financial_score.${health.name}.title"),
                           style: theme.textTheme.titleMedium!.apply(
                             color: theme.primaryColor,
                           ),
@@ -127,9 +136,9 @@ class FinancialScoreWidget extends StatelessWidget {
                         const SizedBox(height: 6),
 
                         Text(
-                          ( userMobx.user.financialHealth.detailedMessage != null )
-                            ? FlutterI18n.translate(context, "pages.financial_score.detailed_message.${userMobx.user.financialHealth.detailedMessage}")
-                            : FlutterI18n.translate(context, "pages.financial_score.${userMobx.user.financialHealth.name}.subtitle"),
+                          ( health.detailedMessage != null )
+                            ? FlutterI18n.translate(context, "pages.financial_score.detailed_message.${health.detailedMessage}")
+                            : FlutterI18n.translate(context, "pages.financial_score.${health.name}.subtitle"),
                           style: theme.textTheme.titleSmall,
                         ),
 

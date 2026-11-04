@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
@@ -17,11 +19,11 @@ class VerifyConnectionWidget extends StatelessWidget {
   final Widget child;
   final Widget? drawer;
   final bool canPop;
-  final Function? popFunction;
+  final FutureOr<void> Function()? popFunction;
   final bool isLoading;
   final String loadingMessage;
   final Widget? bottomNavigationBar;
-  final Function? fabFunction;
+  final VoidCallback? fabFunction;
   const VerifyConnectionWidget({ super.key, this.keyAppBar = "", this.secondaryKeyAppBar, this.appBarParams, this.actionWidgets, this.bodyPadding = 16, this.titleColor, required this.child, this.drawer, this.canPop = true, this.popFunction, this.isLoading = false, this.loadingMessage = "", this.bottomNavigationBar, this.fabFunction });
 
   @override
@@ -39,7 +41,7 @@ class VerifyConnectionWidget extends StatelessWidget {
             canPop: canPop,
             onPopInvokedWithResult: ( canPop, object ) async {
               if ( canPop == false && popFunction != null ) {
-                return await popFunction!.call();
+                return await popFunction?.call();
               }
 
               if ( !isLoading && canPop == false ) {
@@ -47,7 +49,7 @@ class VerifyConnectionWidget extends StatelessWidget {
               }
 
               if ( canPop && popFunction != null ) {
-                return await popFunction!.call();
+                return await popFunction?.call();
               }
 
             },
@@ -95,7 +97,7 @@ class VerifyConnectionWidget extends StatelessWidget {
                 ? null
                 : FloatingActionButton(
                   mini: true,
-                  onPressed: () => fabFunction!.call(),
+                  onPressed: fabFunction,
                   backgroundColor: theme.colorScheme.tertiaryContainer,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(30),

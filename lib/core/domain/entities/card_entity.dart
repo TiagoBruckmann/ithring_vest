@@ -38,11 +38,26 @@ class CardEntity extends Equatable {
     );
   }
 
-  String getAvailableAmount() {
-    final limit = Session.coinFormatter.maskToInt(valueLimit);
-    final spent = Session.coinFormatter.maskToInt(valueSpent);
-    final available = limit - spent;
+  int _toCents( String value ) => Session.coinFormatter.maskToInt(value, thousandSeparator: thousandSeparator, decimalSeparator: decimalSeparator);
 
+  int get valueLimitInCents => _toCents(valueLimit);
+
+  int get valueSpentInCents => _toCents(valueSpent);
+
+  int get instatementAmountInCents => _toCents(instatementAmount);
+
+  /// Used percentage of the limit, multiplied by 100 (same scale as [CoinFormatter.intToPercentage]).
+  int get usedPercentage {
+    final limit = valueLimitInCents;
+    if ( limit <= 0 ) {
+      return 0;
+    }
+
+    return ( valueSpentInCents * 10000 ) ~/ limit;
+  }
+
+  String getAvailableAmount() {
+    final available = valueLimitInCents - valueSpentInCents;
     return Session.coinFormatter.intToCoin(available, leftSymbol: coinSymbol, thousandSeparator: thousandSeparator, decimalSeparator: decimalSeparator, decimalPlaces: decimalPlaces);
   }
 
@@ -57,32 +72,35 @@ class CardEntity extends Equatable {
       "thousand_separator": thousandSeparator,
       "decimal_separator": decimalSeparator,
       "decimal_places": decimalPlaces,
-      "installment_amount": Session.coinFormatter.maskToInt(instatementAmount),
-      "value_limit": Session.coinFormatter.maskToInt(valueLimit),
-      "value_spent": Session.coinFormatter.maskToInt(valueSpent),
-      "percentage": Session.coinFormatter.maskToInt(percentage),
+      "installment_amount": instatementAmountInCents,
+      "value_limit": valueLimitInCents,
+      "value_spent": valueSpentInCents,
+      "percentage": usedPercentage,
       "closed_date": closedDate,
       "due_date": dueDate,
       "is_active": isActive,
-      "created_at": DateTime.now().toIso8601String(),
+      "created_at": DateTime.now().toUtc().toIso8601String(),
     };
   }
 
   Map<String, dynamic> updateAmountJson() {
-    final limit = Session.coinFormatter.maskToInt(valueLimit);
-    final installment = Session.coinFormatter.maskToInt(instatementAmount);
-    final spent = Session.coinFormatter.maskToInt(valueSpent);
-
     return {
       "id": id,
-      "installment_amount": installment,
-      "value_limit": limit,
-      "value_spent": spent,
-      "percentage": Session.coinFormatter.maskToInt(percentage),
+      "name": name,
+      "account_id": accountId,
+      "coin_acronym": coinAcronym,
+      "coin_symbol": coinSymbol,
+      "thousand_separator": thousandSeparator,
+      "decimal_separator": decimalSeparator,
+      "decimal_places": decimalPlaces,
+      "installment_amount": instatementAmountInCents,
+      "value_limit": valueLimitInCents,
+      "value_spent": valueSpentInCents,
+      "percentage": usedPercentage,
       "closed_date": closedDate,
       "due_date": dueDate,
       "is_active": isActive,
-      "updated_at": DateTime.now().toIso8601String(),
+      "updated_at": DateTime.now().toUtc().toIso8601String(),
     };
   }
 

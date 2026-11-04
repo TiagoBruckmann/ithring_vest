@@ -1,7 +1,7 @@
 import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
 import 'package:ithring_vest/core/data/datasource/user_data_source.dart';
-import 'package:ithring_vest/core/data/exceptions/exception.dart';
+import 'package:ithring_vest/core/data/exceptions/exception_mapper.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
 
 abstract class UserRepo {
@@ -16,14 +16,10 @@ class UserRepoImpl implements UserRepo {
   @override
   Future<Either<Failure, void>> updateUser( Map<String, dynamic> json ) async {
     try {
-      final result = await _dataSource.updateUser(json);
-      return right(result);
-    } on UnauthorizedException catch (e) {
-      return left(UnauthorizedFailure(e.message));
-    } on ServerExceptions catch (e) {
-      return left(ServerFailure(e.message));
+      await _dataSource.updateUser(json);
+      return right(null);
     } catch (e) {
-      return left(GeneralFailure(e.toString()));
+      return left(ExceptionMapper.toFailure(e));
     }
   }
 }

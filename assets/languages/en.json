@@ -1,1 +1,349 @@
-{}
+{
+  "shared": {
+    "btn_continue": "Continue",
+    "btn_confirm": "Confirm",
+    "btn_cancel": "Cancel",
+    "revenues": "Income",
+    "expenses": "Expenses",
+    "investments": "Investments",
+    "bottom_bar": {
+      "home": "Home",
+      "analysis": "Analysis",
+      "release": "Transaction",
+      "wallet": "Wallet",
+      "categories": "Categories"
+    },
+    "coming_soon": "Coming soon."
+  },
+  "pages": {
+    "splash": {
+      "title1": "Track your wealth. ",
+      "title2": "Achieve freedom"
+    },
+    "login": {
+      "presentation": {
+        "title1": "Your financial life in ",
+        "title2": "one place.",
+        "subtitle": "Manage your accounts, cards and investments and reach your goals wisely.",
+        "options": {
+          "patrimony": "Consolidated net worth",
+          "cards": "Cards and limits",
+          "invest": "Investments",
+          "multi_currency": "Multi-currency"
+        },
+        "account": "Accounts",
+        "card": "Cards",
+        "create_account": "Create my account",
+        "have_account": "Sign in to my account"
+      },
+      "login": {
+        "welcome": "Welcome back!",
+        "subtitle": "Sign in to keep\ntaking care of your money.",
+        "remember_me": "Remember me",
+        "forgot_password": "Forgot my password",
+        "enter_button": "Sign in",
+        "continue_with": "or continue with",
+        "google": "Continue with Google",
+        "no_account": "Don't have an account yet? ",
+        "create_account": "Create account",
+        "forgot_password_subtitle": "Enter your e-mail. If it is registered, we will send you a link to create a new password."
+      },
+      "register": {
+        "app_bar": "Create account",
+        "welcome": "Let's get started!",
+        "subtitle": "Create your account to take full control of your financial life.",
+        "primary_currency": "Main currency",
+        "at_least_8_characters": "At least 8 characters",
+        "include_letter_and_number": "Include numbers and letters",
+        "include_special_character": "Include a special character"
+      },
+      "register_categories": {
+        "welcome": "Initial settings",
+        "subtitle": "Select the categories you want to use to better organize your finances.",
+        "revenue_categories": "Income",
+        "essential_categories": "Essentials",
+        "other_categories": "Other categories"
+      },
+      "upd_selected_categories": {
+        "welcome": "Set your monthly limits",
+        "subtitle": "These limits help you keep your spending under control. You can adjust them at any time in the settings.",
+        "monthly_limit": "Monthly limit",
+        "default_coin": "Main currency",
+        "coin": "Currency"
+      },
+      "register_account": {
+        "welcome": "Let's create your first account",
+        "subtitle": "This will be your main account to organize your finances.",
+        "coin": "Account currency",
+        "balance_account": "Account balance",
+        "type_account": "Account type"
+      },
+      "register_card": {
+        "welcome": "Do you have a credit card?",
+        "subtitle": "Add your card to have full control of your spending.",
+        "skip_title": "Skip this step",
+        "skip_subtitle": "I don't want to add one now",
+        "btn": "Save card"
+      }
+    },
+    "categories": {
+      "app_bar": "Categories",
+      "essential_category": "Essential ⧫",
+      "non_essential_category": "Leisure ⧫",
+      "revenue": "Income ⧫",
+      "monthly": "Monthly"
+    },
+    "dashboard": {
+      "greetings": {
+        "morning": "Good morning,\n",
+        "afternoon": "Good afternoon,\n",
+        "evening": "Good evening,\n"
+      },
+      "total_patrimony": "TOTAL NET WORTH",
+      "this_month": " this month",
+      "properties": "Assets and real estate",
+      "main_account": "Main account",
+      "monthly_flow": "Monthly flow",
+      "last_transactions": "Latest transactions",
+      "see_all": "See all",
+      "show_values": "Show values",
+      "hide_values": "Hide values"
+    },
+    "financial_score": {
+      "title": "FINANCIAL HEALTH",
+      "btn_details": "See details",
+      "detailed_message": {
+        "over_essential_expenses": "Your essential expenses went over the recommended limit this month.",
+        "over_non_essential_expenses": "Your non-essential expenses went over the recommended limit this month.",
+        "no_emergency_reserve": "You haven't created an emergency reserve yet. A solid emergency reserve is a great step towards healthy finances.",
+        "emergency_reserve_not_enough": "Your emergency reserve doesn't cover the recommended period yet. Keep adding a little every month to be better protected.",
+        "credit_card_high_expense": "Your credit card usage is high. Be careful not to spend more than you earn.",
+        "expend_more_than_salary": "You are spending more than you earn! Let's help you balance your finances.",
+        "expend_more_than_salary_without_reserve": "You are spending more than you earn without an emergency reserve! We suggest reducing your expenses and building a reserve to balance your finances."
+      },
+      "bad_score": {
+        "title": "Attention ⚠",
+        "subtitle": "Your spending is above the recommended. Let's help you get your financial balance back."
+      },
+      "right_way": {
+        "title": "You're improving! 🚀",
+        "subtitle": "Your financial organization is getting better. Small adjustments can grow your reserve and speed up your goals."
+      },
+      "good": {
+        "title": "Very good! 🎉",
+        "subtitle": "You are on the right track. Keep it up to reach your goals."
+      }
+    },
+    "wallet": {
+      "app_bar": "Wallet",
+      "subtitle": "Overview of your accounts, cards, investments, assets and real estate.",
+      "credit_card": {
+        "title": "Credit cards",
+        "cards": "Cards",
+        "expended": "Used",
+        "available": "Available",
+        "limit": "Limit: {limit}",
+        "closed_date": "Closing",
+        "due_date": "Due",
+        "close_day": "Day {day}",
+        "add_card": "Add card",
+        "register_card": "Add card",
+        "upd_card": "Update card",
+        "status_card": "Card status",
+        "blocked_card_title": "Card blocked",
+        "blocked_card_subtitle": "New purchases with this card will not be accepted.",
+        "unblocked_card_title": "Card unblocked",
+        "unblocked_card_subtitle": "Your card is available for purchases."
+      },
+      "accounts": {
+        "title": "Accounts",
+        "subaccount": "Sub-account(s) ({qtd})",
+        "child_account": "Child account",
+        "financial_assets": "Assets ({qtd})",
+        "quotas": "{qtd} Shares",
+        "exchange_rate": "Current rate: ",
+        "no_quotation": "Rate coming soon",
+        "register_account": "Add account",
+        "upd_account": "Update account"
+      }
+    }
+  },
+  "modal": {
+    "exit_app": {
+      "title": "Leave the app?",
+      "subtitle": "Do you really want to leave the app?"
+    },
+    "delete_account": {
+      "title": "Delete account",
+      "subtitle": "Do you really want to delete this account? This action cannot be undone."
+    },
+    "logout": {
+      "title": "Sign out",
+      "subtitle": "Do you really want to sign out of your account?"
+    }
+  },
+  "routes": {
+    "app_bar": "Page not found",
+    "subtitle": "The page you tried to open does not exist or is not available right now.",
+    "back_home": "Back to Home"
+  },
+  "toast": {
+    "error": {
+      "user_unauthorized": "User not signed in or without an account.",
+      "fail_get_user": "Failed to load the user.",
+      "invalid_fields_red_validations": "Invalid fields. Check the messages in red and try again.",
+      "login_failed": "Failed to sign in, please try again.",
+      "user_register_failed": "Failed to create the user, please try again.",
+      "categories_not_loaded": "Failed to load categories, please try again.",
+      "default_type_accounts_not_loaded": "Failed to load account types, please try again.",
+      "accounts_not_loaded": "Failed to load your accounts, please try again.",
+      "categories": "Select at least one essential category and one income category",
+      "invalid_dates": "The closing day must be before the card's due day.",
+      "general": "Something went wrong. Please try again.",
+      "server": "We couldn't reach the server. Check your connection and try again.",
+      "not_available": "This option is not available yet.",
+      "account_with_balance": "An account with balance cannot be deleted. Bring the balance to zero first.",
+      "account_with_children": "An account with sub-accounts cannot be deleted. Delete or move the sub-accounts first.",
+      "account_with_cards": "An account with linked cards cannot be deleted. Link the cards to another account first.",
+      "account_father_itself": "An account cannot be its own parent account."
+    },
+    "success": {
+      "user_created": "User created successfully! Follow the next steps to use the app.",
+      "categories_created": "Main categories created successfully! Follow the next steps to use the app.",
+      "categories_updated": "Categories updated successfully! Follow the next steps to use the app.",
+      "account_created_register_user": "Main account created successfully! Follow the next steps to use the app.",
+      "account_created": "Account created successfully!",
+      "account_updated": "Account updated successfully!",
+      "card_skipped": "Congratulations, you can now use the app.",
+      "card_created": "Card added successfully! You can now use the app.",
+      "account_deleted": "Account deleted successfully!",
+      "card_updated": "Card updated successfully!",
+      "password_reset_sent": "If the e-mail is registered, you will receive a link to reset your password."
+    }
+  },
+  "fields": {
+    "name": {
+      "label": "Name",
+      "hint": "Murtagh"
+    },
+    "email": {
+      "label": "E-mail",
+      "hint": "murtagh@gmail.com"
+    },
+    "password": {
+      "confirm_password": "Confirm password",
+      "label": "Password",
+      "hint": "Enter your password"
+    },
+    "value_limit_category": {
+      "label": "Category limit"
+    },
+    "account_name": {
+      "label": "Account name",
+      "hint": "Bank name"
+    },
+    "balance_account": {
+      "label": "Account balance"
+    },
+    "qtd_stock": {
+      "label": "Number of shares"
+    },
+    "card_name": {
+      "label": "Card name",
+      "hint": "IthringVest"
+    },
+    "credit_card_limit": {
+      "label": "Card limit"
+    },
+    "closed_date": {
+      "label": "Closing day"
+    },
+    "due_date": {
+      "label": "Due day"
+    },
+    "linked_account": {
+      "label": "Linked account"
+    },
+    "father_account": {
+      "label": "Parent account (optional)",
+      "hint": "None - independent account",
+      "obs": "Select an account to create a sub-account. If you don't select one, this will be an independent account."
+    }
+  },
+  "validations": {
+    "required": {
+      "field": "The {field} field is required.",
+      "type_account": "Select an account type for your account",
+      "linked_account": "Select the account linked to the card."
+    },
+    "invalid": {
+      "user": "Invalid e-mail or password",
+      "min_length": "The {field} field must have at least {min} characters.",
+      "max_length": "The {field} field must have at most {min} characters.",
+      "name": "The name must contain only letters and spaces, and have between 3 and 50 characters.",
+      "email": "The e-mail provided is invalid.",
+      "email_already_in_use": "The e-mail provided is already used by another account.",
+      "password": "The password does not meet the requirements",
+      "confirm_password": "Make sure both passwords are the same",
+      "email_max_500_characters": "The e-mail is longer than expected!",
+      "value_limit_category": "The category limit must be greater than 0.",
+      "account_name": "Enter a valid account name",
+      "card_name": "Enter a valid card name",
+      "credit_card_limit": "The card limit must be greater than 0."
+    }
+  },
+  "coins": {
+    "BRL": "Brazilian Real",
+    "USD": "US Dollar",
+    "EUR": "Euro",
+    "GBP": "British Pound",
+    "JPY": "Japanese Yen",
+    "CNY": "Chinese Yuan",
+    "AUD": "Australian Dollar",
+    "CAD": "Canadian Dollar",
+    "CHF": "Swiss Franc",
+    "INR": "Indian Rupee"
+  },
+  "default_type_account": {
+    "checking_account": "Checking account",
+    "savings": "Savings",
+    "cash": "Cash",
+    "international": "International account",
+    "cdi": "CDI",
+    "lci_lca": "LCI/LCA",
+    "stock": "Stocks",
+    "etf": "ETF",
+    "bdr": "BDR",
+    "fii": "REITs (FIIs)",
+    "treasury_bonds": "Treasury bonds",
+    "crypto": "Crypto",
+    "emergency_reserve": "Emergency reserve",
+    "retirement": "Retirement"
+  },
+  "default_categories": {
+    "house": "Housing",
+    "financing": "Financing",
+    "market_and_food": "Groceries and food",
+    "transport": "Transportation",
+    "health": "Health",
+    "education": "Education",
+    "security": "Security",
+    "miscellaneous": "Leisure",
+    "signatures": "Subscriptions",
+    "travel": "Travel",
+    "pets": "Pets",
+    "gifts": "Gifts",
+    "sports": "Sports",
+    "salary": "Salary",
+    "fees_yield": "Interest and dividends"
+  },
+  "payment_method": {
+    "ted": "Wire transfer",
+    "pix": "Pix",
+    "voucher": "Voucher",
+    "credit": "Credit",
+    "debit": "Debit",
+    "bank_slip": "Bank slip",
+    "money": "Cash"
+  }
+}

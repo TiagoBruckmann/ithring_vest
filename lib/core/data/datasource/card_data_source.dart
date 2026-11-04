@@ -3,12 +3,11 @@ import 'package:injectable/injectable.dart';
 import 'package:ithring_vest/core/data/datasource/utils/firebase_utils.dart';
 import 'package:ithring_vest/core/data/exceptions/exception.dart';
 import 'package:ithring_vest/core/data/model/card_model.dart';
-import 'package:ithring_vest/core/domain/enums/step_missing_enum.dart';
 import 'package:ithring_vest/session.dart';
 
 abstract class CardDataSource {
   Future<List<CardModel>> getCards();
-  Future<void> createCard( CardModel card );
+  Future<void> createCard( CardModel card, { Map<String, dynamic>? userStatus } );
   Future<void> updateCard( Map<String, dynamic> card );
 }
 
@@ -20,12 +19,14 @@ class CardDataSourceImpl extends CardDataSource {
 
   static const moduleName = "Card";
 
+  CollectionReference<Map<String, dynamic>> _cards( String userId ) => db.collection("cards").doc(userId).collection(userId);
+
   @override
   Future<List<CardModel>> getCards() async {
     try {
       final userId = utils.validateUser(moduleName);
 
-      final snapshot = await db.collection("cards").doc(userId).collection(userId).get();
+      final snapshot = await _cards(userId).get();
       return snapshot.docs
         .map((doc) => CardModel.fromJson(doc.data()))
         .toList()
@@ -42,19 +43,20 @@ class CardDataSourceImpl extends CardDataSource {
     }
   }
 
+  /// [userStatus], when informed, updates the register step in the same batch.
   @override
-  Future<void> createCard( CardModel card ) async {
+  Future<void> createCard( CardModel card, { Map<String, dynamic>? userStatus } ) async {
     try {
       final userId = utils.validateUser(moduleName);
 
       final WriteBatch batch = db.batch();
-      final DocumentReference docRef = db.collection("cards").doc(userId).collection(userId).doc(card.id);
-      batch.set(docRef, card.toJson());
-      await batch.commit();
+      batch.set(_cards(userId).doc(card.id), card.toJson());
 
-      if ( Session.user.stepMissing.trim() == StepMissingEnum.creditCard.name ) {
-        await db.collection("users").doc(userId).update(Session.user.updStatusRegisterJson());
+      if ( userStatus != null ) {
+        batch.update(db.collection("users").doc(userId), userStatus);
       }
+
+      await batch.commit();
 
     } on UnauthorizedException {
       rethrow;
@@ -71,11 +73,7 @@ class CardDataSourceImpl extends CardDataSource {
   Future<void> updateCard( Map<String, dynamic> card ) async {
     try {
       final userId = utils.validateUser(moduleName);
-
-      final WriteBatch batch = db.batch();
-      final DocumentReference docRef = db.collection("cards").doc(userId).collection(userId).doc(card["id"] as String);
-      batch.update(docRef, card);
-      await batch.commit();
+      await _cards(userId).doc(card["id"] as String).update(card);
 
     } on UnauthorizedException {
       rethrow;

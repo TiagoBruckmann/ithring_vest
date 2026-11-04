@@ -1,88 +1,77 @@
 import 'package:injectable/injectable.dart';
 import 'package:ithring_vest/core/domain/entities/category_entity.dart';
-import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/store_result.dart';
 import 'package:ithring_vest/core/domain/usecases/category_use_case.dart';
-import 'package:ithring_vest/design_system/widgets/toast_widget.dart';
+import 'package:ithring_vest/core/domain/usecases/financial_health_use_case.dart';
 import 'package:ithring_vest/session.dart';
 import 'package:mobx/mobx.dart';
 
 part 'category_mobx.g.dart';
 
 @lazySingleton
-class CategoryMobx extends _CategoryMobx with _$CategoryMobx {}
+class CategoryMobx extends _CategoryMobx with _$CategoryMobx {
+  CategoryMobx( super.categoryUseCase, super.financialHealthUseCase );
+}
 
 abstract class _CategoryMobx with Store {
 
-  final _categoryUseCase = CategoryUseCase(getIt());
+  final CategoryUseCase _categoryUseCase;
+  final FinancialHealthUseCase _financialHealthUseCase;
+
+  _CategoryMobx( this._categoryUseCase, this._financialHealthUseCase );
 
   ObservableList<CategoryEntity> categoriesList = ObservableList();
 
   @observable
-  double revenueAmount = 0;
+  bool isLoaded = false;
 
   @observable
-  double essentialExpenseAmount = 0;
+  StoreResult? loadResult;
 
-  @observable
-  double expenseAmount = 0;
+  /// Monthly totals in minor units, only in the user's currency (no quotation yet).
+  @computed
+  CategoryTotals get totals => _financialHealthUseCase.categoryTotals(categoriesList, userCoinAcronym: Session.user.coinAcronym);
 
-  @observable
-  double investmentAmount = 0;
+  @computed
+  int get revenueAmount => totals.revenue;
 
-  @observable
-  double essentialLimitExpensePercentage = 0;
-
-  @observable
-  double nonEssentialLimitExpensePercentage = 0;
+  @computed
+  int get expenseAmount => totals.expenses;
 
   @action
-  Future<void> getCategories() async {
+  Future<void> getCategories({ bool forceRefresh = false }) async {
+    if ( isLoaded && !forceRefresh ) {
+      return;
+    }
+
     final response = await _categoryUseCase.getUserCategories();
-
-    response.fold(
-      ( failure ) => showError(failure.message),
-      ( accounts ) {
-        categoriesList.addAll(accounts);
-
-        _treatLimitExpensePercentages();
-
+    _applyCategories(response.fold(
+      ( failure ) {
+        loadResult = StoreFailure(failure.message);
+        return null;
       },
-    );
+      ( categories ) => categories,
+    ));
   }
 
   @action
-  void _treatLimitExpensePercentages() {
-
-    double essentialSpent = 0;
-    double nonEssentialSpent = 0;
-
-    for ( final category in categoriesList ) {
-
-      if ( category.isRevenue ) {
-        revenueAmount += category.valueSpent;
-      } else {
-
-        if ( category.isEssentialExpense ) {
-          essentialSpent += category.valueSpent;
-        }
-
-        if ( !category.isEssentialExpense ) {
-          nonEssentialSpent += category.valueSpent;
-        }
-
-      }
-
+  void _applyCategories( List<CategoryEntity>? categories ) {
+    if ( categories == null ) {
+      return;
     }
 
+    categoriesList
+      ..clear()
+      ..addAll(categories);
+    isLoaded = true;
+  }
 
-    final essentialLimit = revenueAmount * Session.user.financialBalance.essentialExpenses;
-    final nonEssentialLimit = revenueAmount * Session.user.financialBalance.nonEssentialExpenses;
-
-    essentialExpenseAmount = essentialSpent;
-    expenseAmount = essentialSpent + nonEssentialSpent;
-    essentialLimitExpensePercentage = Session.coinFormatter.percentageMathOperation(essentialLimit, essentialSpent);
-    nonEssentialLimitExpensePercentage = Session.coinFormatter.percentageMathOperation(nonEssentialLimit, nonEssentialSpent);
-
+  /// Clears everything kept in memory (used on logout).
+  @action
+  void reset() {
+    categoriesList.clear();
+    isLoaded = false;
+    loadResult = null;
   }
 
 }

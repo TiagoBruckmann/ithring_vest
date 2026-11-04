@@ -1,0 +1,128 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:fpdart/fpdart.dart';
+import 'package:ithring_vest/core/domain/entities/account_entity.dart';
+import 'package:ithring_vest/core/domain/entities/card_entity.dart';
+import 'package:ithring_vest/core/domain/enums/step_missing_enum.dart';
+import 'package:ithring_vest/core/domain/failures/failure.dart';
+import 'package:ithring_vest/core/domain/usecases/account_aggregator.dart';
+import 'package:ithring_vest/core/domain/usecases/account_use_case.dart';
+import 'package:mocktail/mocktail.dart';
+
+import '../../../helpers/fixtures/account_fixtures.dart';
+import '../../../helpers/fixtures/user_fixtures.dart';
+import '../../../helpers/mocks.dart';
+
+void main() {
+  late MockAccountRepo repo;
+  late MockCardRepo cardRepo;
+  late AccountUseCase useCase;
+
+  setUpAll( () {
+    registerFallbackValue(buildAccount());
+  } );
+
+  setUp( () {
+    repo = MockAccountRepo();
+    cardRepo = MockCardRepo();
+    useCase = AccountUseCase(repo, cardRepo, const AccountAggregator());
+  } );
+
+  CardEntity cardLinkedTo( String accountId ) {
+    return CardEntity(
+      id: "card",
+      name: "Card",
+      accountId: accountId,
+      coinAcronym: "BRL",
+      coinSymbol: "R\$",
+      thousandSeparator: ".",
+      decimalSeparator: ",",
+      instatementAmount: "R\$ 0,00",
+      valueLimit: "R\$ 1.000,00",
+      valueSpent: "R\$ 0,00",
+      percentage: "0.00%",
+      closedDate: 3,
+      dueDate: 10,
+      decimalPlaces: 2,
+    );
+  }
+
+  group( 'AccountUseCase.deleteUserAccount', () {
+    test( 'should block the deletion when the account has balance', () async {
+      final result = await useCase.deleteUserAccount(buildAccount(amount: 1));
+
+      expect(result.getLeft().toNullable(), BusinessRuleFailure("toast.error.account_with_balance"));
+      verifyNever(() => repo.deleteUserAccount(any()));
+    } );
+
+    test( 'should block the deletion when the account has children', () async {
+      final father = buildAccount(id: "father").copyWith(accountsChildren: [buildAccount(id: "child", father: "father")]);
+
+      final result = await useCase.deleteUserAccount(father);
+
+      expect(result.getLeft().toNullable(), BusinessRuleFailure("toast.error.account_with_children"));
+    } );
+
+    test( 'should block the deletion when a credit card is linked to the account', () async {
+      when(() => cardRepo.getCards()).thenAnswer((_) async => right([cardLinkedTo("account")]));
+
+      final result = await useCase.deleteUserAccount(buildAccount());
+
+      expect(result.getLeft().toNullable(), BusinessRuleFailure("toast.error.account_with_cards"));
+      verifyNever(() => repo.deleteUserAccount(any()));
+    } );
+
+    test( 'should return the cards failure without deleting', () async {
+      when(() => cardRepo.getCards()).thenAnswer((_) async => left(ServerFailure("toast.error.server")));
+
+      final result = await useCase.deleteUserAccount(buildAccount());
+
+      expect(result.getLeft().toNullable(), isA<ServerFailure>());
+      verifyNever(() => repo.deleteUserAccount(any()));
+    } );
+
+    test( 'should delete an account without balance, children or cards', () async {
+      when(() => cardRepo.getCards()).thenAnswer((_) async => right([cardLinkedTo("other")]));
+      when(() => repo.deleteUserAccount("account")).thenAnswer((_) async => right(null));
+
+      final result = await useCase.deleteUserAccount(buildAccount());
+
+      expect(result.isRight(), isTrue);
+      verify(() => repo.deleteUserAccount("account")).called(1);
+    } );
+  } );
+
+  group( 'AccountUseCase.createUserAccount', () {
+    test( 'should advance the register step in the same write when the user is in the accounts step', () async {
+      final user = buildUser(stepMissing: StepMissingEnum.accounts.name, isRegisterFinished: false);
+      when(() => repo.createUserAccount(any(), userStatus: any(named: "userStatus"))).thenAnswer((invocation) async => right(buildAccount()));
+
+      await useCase.createUserAccount(buildAccount(), user: user);
+
+      final status = verify(() => repo.createUserAccount(any(), userStatus: captureAny(named: "userStatus"))).captured.single as Map<String, dynamic>;
+      expect(status["step_missing"], StepMissingEnum.creditCard.name);
+    } );
+
+    test( 'should not touch the user status outside the register', () async {
+      when(() => repo.createUserAccount(any(), userStatus: any(named: "userStatus"))).thenAnswer((invocation) async => right(buildAccount()));
+
+      await useCase.createUserAccount(buildAccount(), user: buildUser());
+
+      final status = verify(() => repo.createUserAccount(any(), userStatus: captureAny(named: "userStatus"))).captured.single;
+      expect(status, isNull);
+    } );
+  } );
+
+  group( 'AccountUseCase.getUserAccounts', () {
+    test( 'should return the accounts organized as a hierarchy', () async {
+      when(() => repo.getUserAccounts(false)).thenAnswer((_) async => right([
+        buildAccount(id: "father", amount: 100),
+        buildAccount(id: "child", father: "father", amount: 50),
+      ]));
+
+      final result = await useCase.getUserAccounts();
+
+      final accounts = result.getOrElse((_) => <AccountEntity>[]);
+      expect(accounts.single.totalAmount, 150);
+    } );
+  } );
+}

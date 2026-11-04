@@ -1,12 +1,12 @@
 import 'package:equatable/equatable.dart';
-import 'package:flutter/material.dart';
+import 'package:ithring_vest/core/domain/entities/icon_entity.dart';
 
 class TypeAccountEntity extends Equatable {
 
   final String id, name;
   final bool isSelected, isInvestmentAccount;
   final int decimalPlaces;
-  final Icon? icon;
+  final IconEntity? icon;
   final double? rate;
 
   const TypeAccountEntity({
