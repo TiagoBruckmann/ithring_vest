@@ -121,7 +121,7 @@ class _WalletPageState extends State<WalletPage> {
                           ),
 
                           Text(
-                            Session.coinFormatter.intToCoin(account.totalAmount),
+                            Session.coinFormatter.intToCoin(account.totalAmount, leftSymbol: account.coinSymbol, thousandSeparator: account.thousandSeparator, decimalSeparator: account.decimalSeparator, decimalPlaces: account.decimalPlaces),
                             style: theme.textTheme.titleMedium,
                           ),
 

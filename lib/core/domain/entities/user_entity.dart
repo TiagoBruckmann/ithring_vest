@@ -10,6 +10,7 @@ class UserEntity extends Equatable {
   final num oldBalance;
   final bool isRegisterFinished;
   final UserFinancialHealth financialHealth;
+  final int decimalPlaces;
 
   const UserEntity({
     required this.id,
@@ -25,6 +26,7 @@ class UserEntity extends Equatable {
     required this.settings,
     required this.oldBalance,
     required this.isRegisterFinished,
+    required this.decimalPlaces,
     this.financialHealth = const UserFinancialHealth("", 0),
   });
 
@@ -38,6 +40,7 @@ class UserEntity extends Equatable {
       coinSymbol: "",
       thousandSeparator: "",
       decimalSeparator: "",
+      decimalPlaces: 2,
       stepMissing: "",
       financialBalance: UserFinancialBalanceEntity.default503020(),
       settings: UserSettingsEntity.defaultSettings(),
@@ -56,6 +59,7 @@ class UserEntity extends Equatable {
       coinSymbol: coin.symbol,
       thousandSeparator: coin.thousandSeparator,
       decimalSeparator: coin.decimalSeparator,
+      decimalPlaces: coin.decimalPlaces,
       stepMissing: StepMissingEnum.categories.name,
       financialBalance: UserFinancialBalanceEntity.default503020(),
       settings: UserSettingsEntity.defaultSettings(),
@@ -76,6 +80,7 @@ class UserEntity extends Equatable {
       coinSymbol: coinSymbol,
       thousandSeparator: thousandSeparator,
       decimalSeparator: decimalSeparator,
+      decimalPlaces: decimalPlaces,
       stepMissing: stepMissing,
       financialBalance: financialBalance,
       settings: settings,
@@ -95,6 +100,7 @@ class UserEntity extends Equatable {
       "coin_symbol" : coinSymbol,
       "thousand_separator" : thousandSeparator,
       "decimal_separator" : decimalSeparator,
+      "decimal_places" : decimalPlaces,
       "step_missing" : stepMissing,
       "financial_balance": financialBalance.register503020(),
       "settings": settings.registerDefault(),
@@ -117,6 +123,7 @@ class UserEntity extends Equatable {
       "coin_symbol" : coinSymbol,
       "thousand_separator" : thousandSeparator,
       "decimal_separator" : decimalSeparator,
+      "decimal_places" : decimalPlaces,
       "financial_balance": financialBalance.update(),
       "settings": settings.update(),
       "old_balance": oldBalance,
@@ -150,7 +157,7 @@ class UserEntity extends Equatable {
   String toString() => "UserEntity($id, $name, $coinSymbol)";
 
   @override
-  List<Object?> get props => [id, name, photoUrl, email, coinAcronym, coinSymbol, thousandSeparator, decimalSeparator, financialBalance, settings, oldBalance, isRegisterFinished, stepMissing, financialHealth];
+  List<Object?> get props => [id, name, photoUrl, email, coinAcronym, coinSymbol, thousandSeparator, decimalSeparator, financialBalance, settings, oldBalance, isRegisterFinished, stepMissing, financialHealth, decimalPlaces];
 
 }
 

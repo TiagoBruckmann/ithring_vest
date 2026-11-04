@@ -6,7 +6,7 @@ class CardEntity extends Equatable {
 
   final String id, name, accountId, coinAcronym, coinSymbol, thousandSeparator, decimalSeparator;
   final String instatementAmount, valueLimit, valueSpent, percentage;
-  final int closedDate, dueDate;
+  final int closedDate, dueDate, decimalPlaces;
   final bool isActive;
 
   const CardEntity({
@@ -15,9 +15,10 @@ class CardEntity extends Equatable {
     required this.decimalSeparator, required this.instatementAmount,
     required this.valueLimit, required this.valueSpent, required this.percentage,
     required this.closedDate, required this.dueDate, this.id = "", this.isActive = true,
+    required this.decimalPlaces,
   });
 
-  const CardEntity.empty() : id = "", name = "", accountId = "", coinAcronym = "", coinSymbol = "", thousandSeparator = "", decimalSeparator = "", instatementAmount = "", valueLimit = "", valueSpent = "", percentage = "", closedDate = 3, dueDate = 10, isActive = true;
+  const CardEntity.empty() : id = "", name = "", accountId = "", coinAcronym = "", coinSymbol = "", thousandSeparator = "", decimalSeparator = "", instatementAmount = "", valueLimit = "", valueSpent = "", percentage = "", closedDate = 3, dueDate = 10, isActive = true, decimalPlaces = 2;
 
   factory CardEntity.create( String name, String accountId, String valueLimit, int closedDate, int dueDate, CoinEntity coin ) {
     return CardEntity(
@@ -27,12 +28,13 @@ class CardEntity extends Equatable {
       coinSymbol: coin.symbol,
       thousandSeparator: coin.thousandSeparator,
       decimalSeparator: coin.decimalSeparator,
-      instatementAmount: Session.coinFormatter.intToCoin(0, leftSymbol: coin.symbol, thousandSeparator: coin.thousandSeparator, decimalSeparator: coin.decimalSeparator),
+      instatementAmount: Session.coinFormatter.intToCoin(0, leftSymbol: coin.symbol, thousandSeparator: coin.thousandSeparator, decimalSeparator: coin.decimalSeparator, decimalPlaces: coin.decimalPlaces),
       valueLimit: valueLimit,
-      valueSpent: Session.coinFormatter.intToCoin(0, leftSymbol: coin.symbol, thousandSeparator: coin.thousandSeparator, decimalSeparator: coin.decimalSeparator),
+      valueSpent: Session.coinFormatter.intToCoin(0, leftSymbol: coin.symbol, thousandSeparator: coin.thousandSeparator, decimalSeparator: coin.decimalSeparator, decimalPlaces: coin.decimalPlaces),
       percentage: Session.coinFormatter.intToPercentage(0),
       closedDate: closedDate,
       dueDate: dueDate,
+      decimalPlaces: coin.decimalPlaces,
     );
   }
 
@@ -41,7 +43,7 @@ class CardEntity extends Equatable {
     final spent = Session.coinFormatter.maskToInt(valueSpent);
     final available = limit - spent;
 
-    return Session.coinFormatter.intToCoin(available, leftSymbol: coinSymbol, thousandSeparator: thousandSeparator, decimalSeparator: decimalSeparator);
+    return Session.coinFormatter.intToCoin(available, leftSymbol: coinSymbol, thousandSeparator: thousandSeparator, decimalSeparator: decimalSeparator, decimalPlaces: decimalPlaces);
   }
 
   Map<String, dynamic> toJson() {
@@ -54,6 +56,7 @@ class CardEntity extends Equatable {
       "coin_symbol": coinSymbol,
       "thousand_separator": thousandSeparator,
       "decimal_separator": decimalSeparator,
+      "decimal_places": decimalPlaces,
       "installment_amount": Session.coinFormatter.maskToInt(instatementAmount),
       "value_limit": Session.coinFormatter.maskToInt(valueLimit),
       "value_spent": Session.coinFormatter.maskToInt(valueSpent),
@@ -89,7 +92,7 @@ class CardEntity extends Equatable {
   @override
   List<Object?> get props => [
     id, name, accountId, coinAcronym, coinSymbol, thousandSeparator, decimalSeparator,
-    instatementAmount, valueLimit, valueSpent, percentage, closedDate, dueDate, isActive,
+    instatementAmount, valueLimit, valueSpent, percentage, closedDate, dueDate, isActive, decimalPlaces,
   ];
 
 }

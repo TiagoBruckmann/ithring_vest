@@ -2,7 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:ithring_vest/core/domain/entities/user_entity.dart';
 
 class UserModel extends UserEntity with Equatable {
-  UserModel({required super.id, required super.photoUrl, required super.name, required super.email, required super.coinAcronym, required super.coinSymbol, required super.thousandSeparator, required super.decimalSeparator, required super.stepMissing, required super.financialBalance, required super.settings, required super.oldBalance, required super.isRegisterFinished });
+  UserModel({required super.id, required super.photoUrl, required super.name, required super.email, required super.coinAcronym, required super.coinSymbol, required super.thousandSeparator, required super.decimalSeparator, required super.decimalPlaces, required super.stepMissing, required super.financialBalance, required super.settings, required super.oldBalance, required super.isRegisterFinished });
 
   factory UserModel.fromJson( Map<String, dynamic> json ) {
     return UserModel(
@@ -14,6 +14,7 @@ class UserModel extends UserEntity with Equatable {
       coinSymbol: json["coin_symbol"] as String,
       thousandSeparator: json["thousand_separator"] as String,
       decimalSeparator: json["decimal_separator"] as String,
+      decimalPlaces: json["decimal_places"] as int,
       stepMissing: json["step_missing"] as String,
       financialBalance: UserFinancialBalanceModel.fromJson(json["financial_balance"] as Map<String, dynamic>),
       settings: UserSettingsModel.fromJson(json["settings"] as Map<String, dynamic>),
@@ -32,6 +33,7 @@ class UserModel extends UserEntity with Equatable {
       coinSymbol: user.coinSymbol,
       thousandSeparator: user.thousandSeparator,
       decimalSeparator: user.decimalSeparator,
+      decimalPlaces: user.decimalPlaces,
       stepMissing: user.stepMissing,
       financialBalance: UserFinancialBalanceModel.fromEntity(user.financialBalance),
       settings: UserSettingsModel.fromEntity(user.settings),
@@ -50,6 +52,7 @@ class UserModel extends UserEntity with Equatable {
       coinSymbol: coinSymbol,
       thousandSeparator: thousandSeparator,
       decimalSeparator: decimalSeparator,
+      decimalPlaces: decimalPlaces,
       stepMissing: stepMissing,
       financialBalance: financialBalance,
       settings: settings,

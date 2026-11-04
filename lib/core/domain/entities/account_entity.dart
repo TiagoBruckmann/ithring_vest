@@ -53,7 +53,7 @@ class AccountEntity extends Equatable {
       name: name,
       typeAccount: typeAccount.name,
       amount: amount,
-      oldBalance: Session.coinFormatter.intToCoin(0, leftSymbol: coin.symbol, thousandSeparator: coin.thousandSeparator, decimalSeparator: coin.decimalSeparator),
+      oldBalance: Session.coinFormatter.intToCoin(0, leftSymbol: coin.symbol, thousandSeparator: coin.thousandSeparator, decimalSeparator: coin.decimalSeparator, decimalPlaces: coin.decimalPlaces),
       isDefault: isDefaultAccount,
       isInvestmentAccount: typeAccount.isInvestmentAccount,
       isBlocked: false,

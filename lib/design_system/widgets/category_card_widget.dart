@@ -80,7 +80,7 @@ class CategoryCardWidget extends StatelessWidget {
                       ),
 
                       Text(
-                        "${Session.coinFormatter.intToCoin(category.valueLimit)} / ${Session.coinFormatter.intToCoin(category.valueSpent)}",
+                        "${Session.coinFormatter.intToCoin(category.valueLimit, leftSymbol: category.coinSymbol, thousandSeparator: category.thousandSeparator, decimalSeparator: category.decimalSeparator, decimalPlaces: category.decimalPlaces)} / ${Session.coinFormatter.intToCoin(category.valueSpent, leftSymbol: category.coinSymbol, thousandSeparator: category.thousandSeparator, decimalSeparator: category.decimalSeparator, decimalPlaces: category.decimalPlaces)}",
                         style: theme.textTheme.bodyMedium,
                       ),
 

@@ -81,6 +81,7 @@ class CategoryEntity extends Equatable {
       coinSymbol = Session.user.coinSymbol;
       thousandSeparator = Session.user.thousandSeparator;
       decimalSeparator = Session.user.decimalSeparator;
+      decimalPlaces = Session.user.decimalPlaces;
     }
 
     return {

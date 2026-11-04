@@ -169,6 +169,7 @@ abstract class _CardMobx with Store {
       coinSymbol: selectedAccount.coinSymbol ?? Session.user.coinSymbol,
       thousandSeparator: selectedAccount.thousandSeparator ?? Session.user.thousandSeparator,
       decimalSeparator: selectedAccount.decimalSeparator ?? Session.user.decimalSeparator,
+      decimalPlaces: selectedAccount.decimalPlaces,
       closedDate: closedDate,
       dueDate: dueDate,
       isActive: isCardActive,

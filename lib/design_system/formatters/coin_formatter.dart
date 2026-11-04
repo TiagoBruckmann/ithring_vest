@@ -4,12 +4,12 @@ import 'package:ithring_vest/session.dart';
 class CoinFormatter {
   static const int _defaultMinorUnitDivisor = 100;
 
-  String intToCoin( int value, { String? leftSymbol, String? thousandSeparator, String? decimalSeparator }) {
-    return _coinMask(intToDouble(value), leftSymbol: leftSymbol, thousandSeparator: thousandSeparator, decimalSeparator: decimalSeparator);
+  String intToCoin( int value, { String? leftSymbol, String? thousandSeparator, String? decimalSeparator, int? decimalPlaces }) {
+    return _coinMask(intToDouble(value), leftSymbol: leftSymbol, thousandSeparator: thousandSeparator, decimalSeparator: decimalSeparator, decimalPlaces: decimalPlaces);
   }
 
-  String doubleToCoin( double value, { String? leftSymbol, String? thousandSeparator, String? decimalSeparator }) {
-    return _coinMask(value, leftSymbol: leftSymbol, thousandSeparator: thousandSeparator, decimalSeparator: decimalSeparator);
+  String doubleToCoin( double value, { String? leftSymbol, String? thousandSeparator, String? decimalSeparator, int? decimalPlaces }) {
+    return _coinMask(value, leftSymbol: leftSymbol, thousandSeparator: thousandSeparator, decimalSeparator: decimalSeparator, decimalPlaces: decimalPlaces);
   }
 
   String intToPercentage( int value, { int precision = 2 }) {
@@ -62,12 +62,13 @@ class CoinFormatter {
     return percentageEssential;
   }
 
-  String _coinMask( double value, { String? leftSymbol, String? thousandSeparator, String? decimalSeparator }) {
+  String _coinMask( double value, { String? leftSymbol, String? thousandSeparator, String? decimalSeparator, int? decimalPlaces }) {
     return MoneyMaskedTextController(
       leftSymbol: "${leftSymbol ?? Session.user.coinSymbol} ",
       initialValue: value,
       thousandSeparator: thousandSeparator ?? Session.user.thousandSeparator,
       decimalSeparator: decimalSeparator ?? Session.user.decimalSeparator,
+      precision: decimalPlaces ?? 2,
     ).text;
   }
 
