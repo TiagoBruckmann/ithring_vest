@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
+import 'package:ithring_vest/design_system/widgets/dialog_widget.dart';
 import 'package:ithring_vest/design_system/widgets/ithring_vest_widget.dart';
+import 'package:ithring_vest/design_system/widgets/toast_widget.dart';
 import 'package:ithring_vest/design_system/widgets/verify_connection_widget.dart';
 import 'package:ithring_vest/modules/auth/app/login/cubit/login_cubit.dart';
 import 'package:ithring_vest/modules/auth/routes/auth_path.dart';
+import 'package:ithring_vest/modules/dashboard/routes/dash_path.dart';
 import 'package:ithring_vest/session.dart';
 
 class LoginPage extends StatefulWidget {
@@ -25,7 +27,20 @@ class _LoginPageState extends State<LoginPage> {
 
     return BlocProvider(
       create: (create) => getIt<LoginCubit>(),
-      child: BlocBuilder<LoginCubit, LoginState>(
+      child: BlocConsumer<LoginCubit, LoginState>(
+        listener: ( context, state ) {
+          if ( state is LoginSuccessState ) {
+            return Session.navigation.go(
+              ( state.isRegisterFinished )
+                ? DashPath().dashboard
+                : AuthPath.registerPath.register,
+            );
+          }
+
+          if ( state is LoginInitialState && state.info != null ) {
+            showSuccess(state.info ?? "");
+          }
+        },
         builder: ( builder, state ) {
 
           final cubit = BlocProvider.of<LoginCubit>(builder);
@@ -148,7 +163,7 @@ class _LoginPageState extends State<LoginPage> {
                         ),
 
                         GestureDetector(
-                          onTap: () { },
+                          onTap: () => _showForgotPasswordDialog(context, cubit),
                           child: Text(
                             FlutterI18n.translate(context, "pages.login.login.forgot_password"),
                             style: theme.textTheme.bodyMedium?.copyWith(
@@ -175,66 +190,6 @@ class _LoginPageState extends State<LoginPage> {
                           style: theme.textTheme.bodyLarge?.copyWith(
                             color: theme.scaffoldBackgroundColor,
                             fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 24),
-
-                    Row(
-                      children: [
-
-                        Expanded(
-                          child: Divider(
-                            color: theme.colorScheme.tertiary.withValues(alpha: 0.3),
-                          ),
-                        ),
-
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: Text(
-                            FlutterI18n.translate(context, "pages.login.login.continue_with"),
-                            style: theme.textTheme.bodyLarge?.copyWith(
-                              color: theme.colorScheme.tertiary,
-                            ),
-                          ),
-                        ),
-
-                        Expanded(
-                          child: Divider(
-                            color: theme.colorScheme.tertiary.withValues(alpha: 0.3),
-                          ),
-                        ),
-
-                      ],
-                    ),
-
-                    const SizedBox(height: 24),
-
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: () async => cubit.signInWithGoogle(),
-                        icon: FaIcon(
-                          FontAwesomeIcons.google,
-                          color: theme.colorScheme.onPrimary,
-                          size: 20,
-                        ),
-                        label: Text(
-                          FlutterI18n.translate(context, "pages.login.login.google"),
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onPrimary,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          side: BorderSide(
-                            color: theme.colorScheme.tertiary.withValues(alpha: 0.3),
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
                           ),
                         ),
                       ),
@@ -278,5 +233,41 @@ class _LoginPageState extends State<LoginPage> {
         },
       ),
     );
+  }
+
+  Future<void> _showForgotPasswordDialog( BuildContext context, LoginCubit cubit ) async {
+    final emailController = TextEditingController(text: cubit.emailController.text);
+
+    await showCustomDialog(
+      showDefaultDialog(
+        title: "pages.login.login.forgot_password",
+        body: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+
+            Text(
+              FlutterI18n.translate(context, "pages.login.login.forgot_password_subtitle"),
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+
+            const SizedBox(height: 12),
+
+            TextField(
+              controller: emailController,
+              keyboardType: TextInputType.emailAddress,
+              decoration: InputDecoration(
+                labelText: FlutterI18n.translate(context, "fields.email.label"),
+                hintText: FlutterI18n.translate(context, "fields.email.hint"),
+              ),
+            ),
+
+          ],
+        ),
+        confirmFunction: () => cubit.forgotPassword(emailController.text),
+      ),
+    );
+
+    emailController.dispose();
   }
 }

@@ -1,15 +1,18 @@
 import 'package:equatable/equatable.dart';
+import 'package:ithring_vest/core/data/model/icon_model.dart';
 import 'package:ithring_vest/core/domain/entities/category_entity.dart';
 import 'package:ithring_vest/session.dart';
 
 class CategoryModel extends CategoryEntity with Equatable {
   CategoryModel(super.id, super.name, super.icon, super.isRevenue, super.isEssentialExpense, super.valueLimit, super.valueSpent, super.percentage, super.decimalPlaces, { super.coinAcronym = "", super.coinSymbol = "", super.thousandSeparator = "", super.decimalSeparator = "" });
 
+  /// Default categories (liquibase) have empty currency fields; empty values make the UI use the
+  /// user's currency, and [CategoryEntity.toJson] saves the user's currency in the user copy.
   factory CategoryModel.fromJson( Map<String, dynamic> json ) {
     return CategoryModel(
       json["id"] as String,
       json["name"] as String,
-      Session.utils.buildIconFromApi(json["icon"] as int, json["icon_color"] as int, json["icon_font_family"] as String),
+      IconModel.tryFromJson(json),
       json["is_revenue"] as bool,
       json["is_essential_expense"] as bool,
       json["value_limit"] as int,

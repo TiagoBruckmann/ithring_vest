@@ -12,7 +12,8 @@
       "release": "Lançamento",
       "wallet": "Carteira",
       "categories": "Categorias"
-    }
+    },
+    "coming_soon": "Em breve."
   },
   "pages": {
     "splash": {
@@ -44,7 +45,8 @@
         "continue_with": "ou continue com",
         "google": "Continuar com Google",
         "no_account": "Ainda não tem uma conta? ",
-        "create_account": "Criar conta"
+        "create_account": "Criar conta",
+        "forgot_password_subtitle": "Informe seu e-mail. Se ele estiver cadastrado, enviaremos um link para você criar uma nova senha."
       },
       "register": {
         "app_bar": "Criar conta",
@@ -81,14 +83,15 @@
         "subtitle": "Adicione seu cartão para ter controle completo dos seus gastos.",
         "skip_title": "Pular etapa",
         "skip_subtitle": "Agora não quero adicionar",
-        "btn":  "Salvar cartão"
+        "btn": "Salvar cartão"
       }
     },
     "categories": {
       "app_bar": "Categorias",
       "essential_category": "Essencial ⧫",
       "non_essential_category": "Lazer ⧫",
-      "revenue": "Receita ⧫"
+      "revenue": "Receita ⧫",
+      "monthly": "Mensal"
     },
     "dashboard": {
       "greetings": {
@@ -102,7 +105,9 @@
       "main_account": "Conta principal",
       "monthly_flow": "Fluxo Mensal",
       "last_transactions": "Últimas transações",
-      "see_all": "Ver todas"
+      "see_all": "Ver todas",
+      "show_values": "Mostrar valores",
+      "hide_values": "Ocultar valores"
     },
     "financial_score": {
       "title": "SAÚDE FINANCEIRA",
@@ -111,7 +116,7 @@
         "over_essential_expenses": "Seus gastos essenciais ultrapassaram o limite recomendado neste mês.",
         "over_non_essential_expenses": "Seus gastos não essenciais ultrapassaram o limite recomendado neste mês.",
         "no_emergency_reserve": "Você ainda não criou uma reserva de emergência. Uma conta saudavel requer uma reserva de emergência solida.",
-        "emergency_reserve_not_enough": "Sua reserva de emergência suporta você por apenas {times} meses, o mínimo recomendadp é uma reserva para 6 meses.",
+        "emergency_reserve_not_enough": "Sua reserva de emergência ainda não cobre o período recomendado. Continue aportando um pouco por mês para ficar mais protegido.",
         "credit_card_high_expense": "O uso do seu cartão de crédito está elevado, tome cuidado para não gastar mais do que ganha.",
         "expend_more_than_salary": "Você está gastando mais do que ganha! Vamos ajudá-lo a equilibrar suas finanças.",
         "expend_more_than_salary_without_reserve": "Você está gastando mais do que ganha sem ter uma reserva de emergência! Sugerimos diminuir seus gastos e criar uma reserva para ajudá-lo a equilibrar suas finanças."
@@ -121,11 +126,11 @@
         "subtitle": "Seus gastos estão acima do recomendado. Vamos ajudá-lo a recuperar o equilíbrio financeiro."
       },
       "right_way": {
-        "title": "Você está evoluindo! \uD83D\uDE80",
+        "title": "Você está evoluindo! 🚀",
         "subtitle": "Sua organização financeira está melhorando. Pequenos ajustes podem aumentar sua reserva e acelerar seus objetivos."
       },
       "good": {
-        "title": "Muito bom! \uD83C\uDF89",
+        "title": "Muito bom! 🎉",
         "subtitle": "Você está no caminho certo. Continue assim para alcançar seus objetivos."
       }
     },
@@ -157,9 +162,9 @@
         "financial_assets": "Ativos ({qtd})",
         "quotas": "{qtd} Cotas",
         "exchange_rate": "Cotação atual: ",
-        "medium_and_current_amount": "Médio {medium} → Atual {current}",
         "register_account": "Cadastrar conta",
-        "upd_account": "Atualizar conta"
+        "upd_account": "Atualizar conta",
+        "no_quotation": "Cotação em breve"
       }
     }
   },
@@ -167,6 +172,14 @@
     "exit_app": {
       "title": "Deseja sair do app?",
       "subtitle": "Você realmente deseja sair do app?"
+    },
+    "delete_account": {
+      "title": "Excluir conta",
+      "subtitle": "Deseja realmente excluir esta conta? Essa ação não pode ser desfeita."
+    },
+    "logout": {
+      "title": "Sair da conta",
+      "subtitle": "Deseja realmente sair da sua conta?"
     }
   },
   "routes": {
@@ -185,7 +198,14 @@
       "default_type_accounts_not_loaded": "Falha ao carregar os tipos de conta, tente novamente.",
       "accounts_not_loaded": "Falha ao carregar suas contas, tente novamente.",
       "categories": "Selecione pelo menos uma categoria essencial e uma receita",
-      "invalid_dates": "A data de fechamento não pode ser maior que a data de vencimento do cartão."
+      "invalid_dates": "O dia de fechamento precisa ser antes do dia de vencimento do cartão.",
+      "general": "Algo deu errado. Tente novamente.",
+      "server": "Não foi possível falar com o servidor. Verifique sua conexão e tente novamente.",
+      "not_available": "Esta opção ainda não está disponível.",
+      "account_with_balance": "Não é possível excluir uma conta com saldo. Zere o saldo antes de excluir.",
+      "account_with_children": "Não é possível excluir uma conta que possui subcontas. Exclua ou mova as subcontas antes.",
+      "account_with_cards": "Não é possível excluir uma conta com cartões vinculados. Vincule os cartões a outra conta antes.",
+      "account_father_itself": "Uma conta não pode ser conta pai dela mesma."
     },
     "success": {
       "user_created": "usuário criado com sucesso! Siga as próximas etapas para usar o app.",
@@ -196,7 +216,9 @@
       "account_updated": "Conta atualizada com sucesso!",
       "card_skipped": "Parabéns, agora você pode utilizar o app normalmente.",
       "card_created": "Cartão cadastrado com sucesso! Agora você pode utilizar o app normalmente.",
-      "account_deleted": "Conta excluída com sucesso!"
+      "account_deleted": "Conta excluída com sucesso!",
+      "card_updated": "Cartão atualizado com sucesso!",
+      "password_reset_sent": "Se o e-mail estiver cadastrado, você receberá um link para redefinir a senha."
     }
   },
   "fields": {
@@ -251,7 +273,8 @@
   "validations": {
     "required": {
       "field": "O campo {field} é obrigatório.",
-      "type_account": "Selecione um tipo de conta para a sua conta"
+      "type_account": "Selecione um tipo de conta para a sua conta",
+      "linked_account": "Selecione a conta vinculada ao cartão."
     },
     "invalid": {
       "user": "E-mail ou senha inválidos",

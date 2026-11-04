@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
-import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
-import 'package:ithring_vest/core/domain/source/local/mobx/user/user_mobx.dart';
 import 'package:ithring_vest/design_system/style/app_images.dart';
+import 'package:ithring_vest/design_system/widgets/exit_app_dialog.dart';
 import 'package:ithring_vest/design_system/widgets/ithring_vest_widget.dart';
 import 'package:ithring_vest/modules/auth/routes/auth_path.dart';
 import 'package:ithring_vest/session.dart';
@@ -13,7 +12,6 @@ class PresentationPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
 
-    final userMobx = getIt<UserMobx>();
     final theme = Theme.of(context);
 
     Widget buildFeatureCard( IconData icon, String title ) {
@@ -38,7 +36,7 @@ class PresentationPage extends StatelessWidget {
 
     return PopScope(
       canPop: false,
-      onPopInvokedWithResult: ( canPop, objet ) async => userMobx.exitApp(),
+      onPopInvokedWithResult: ( canPop, objet ) async => showExitAppDialog(context),
       child: Scaffold(
         body: Container(
           decoration: BoxDecoration(

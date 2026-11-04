@@ -1,4 +1,3 @@
-// import dos pacotes
 import 'package:equatable/equatable.dart';
 
 abstract class Failure {
@@ -76,6 +75,15 @@ class UnauthorizedFailure extends Failure with Equatable {
 class GeneralFailure extends Failure with Equatable {
   final String errorMessage;
   GeneralFailure( this.errorMessage ) : super(errorMessage);
+
+  @override
+  List<Object?> get props => [errorMessage];
+}
+
+/// A business rule from docs/product-context.md blocked the operation (message is an i18n key).
+class BusinessRuleFailure extends Failure with Equatable {
+  final String errorMessage;
+  BusinessRuleFailure( this.errorMessage ) : super(errorMessage);
 
   @override
   List<Object?> get props => [errorMessage];

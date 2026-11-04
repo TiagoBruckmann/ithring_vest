@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/domain/entities/category_entity.dart';
+import 'package:ithring_vest/design_system/style/theme/app_semantic_colors.dart';
+import 'package:ithring_vest/design_system/widgets/app_icon_widget.dart';
 import 'package:ithring_vest/session.dart';
 
 class CategoryCardWidget extends StatelessWidget {
@@ -12,11 +14,12 @@ class CategoryCardWidget extends StatelessWidget {
 
     final theme = Theme.of(context);
 
-    Color color = Color(0xFF9B4AEA);
+    final semanticColors = AppSemanticColors.of(context);
+    Color color = semanticColors.nonEssentialExpense;
     if ( category.isRevenue ) {
-      color = Color(0xFF06C97C);
+      color = semanticColors.revenue;
     } else if ( category.isEssentialExpense ) {
-      color = Color(0xFF2397F7);
+      color = semanticColors.essentialExpense;
     }
 
     return Padding(
@@ -33,12 +36,12 @@ class CategoryCardWidget extends StatelessWidget {
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(8),
             ),
-            color: category.icon.color!.withValues(alpha: 0.3),
+            color: AppIconWidget.colorOf(category.icon)?.withValues(alpha: 0.3),
             child: Container(
               width: 40,
               height: 40,
               alignment: Alignment.center,
-              child: category.icon,
+              child: AppIconWidget(icon: category.icon, fallback: Icons.category_outlined),
             ),
           ),
           title: Column(
@@ -71,7 +74,7 @@ class CategoryCardWidget extends StatelessWidget {
                           children: [
 
                             TextSpan(
-                              text: " Mensal",
+                              text: " ${FlutterI18n.translate(context, "pages.categories.monthly")}",
                               style: theme.textTheme.bodyMedium,
                             ),
 

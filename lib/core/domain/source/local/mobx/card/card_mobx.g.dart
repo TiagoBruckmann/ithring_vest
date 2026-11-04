@@ -9,6 +9,14 @@ part of 'card_mobx.dart';
 // ignore_for_file: non_constant_identifier_names, unnecessary_brace_in_string_interps, unnecessary_lambdas, prefer_expression_function_bodies, lines_longer_than_80_chars, avoid_as, avoid_annotating_with_dynamic, no_leading_underscores_for_local_identifiers
 
 mixin _$CardMobx on _CardMobx, Store {
+  Computed<List<AccountEntity>>? _$accountListComputed;
+
+  @override
+  List<AccountEntity> get accountList => (_$accountListComputed ??=
+          Computed<List<AccountEntity>>(() => super.accountList,
+              name: '_CardMobx.accountList'))
+      .value;
+
   late final _$isLoadingAtom =
       Atom(name: '_CardMobx.isLoading', context: context);
 
@@ -22,6 +30,53 @@ mixin _$CardMobx on _CardMobx, Store {
   set isLoading(bool value) {
     _$isLoadingAtom.reportWrite(value, super.isLoading, () {
       super.isLoading = value;
+    });
+  }
+
+  late final _$isLoadedAtom =
+      Atom(name: '_CardMobx.isLoaded', context: context);
+
+  @override
+  bool get isLoaded {
+    _$isLoadedAtom.reportRead();
+    return super.isLoaded;
+  }
+
+  @override
+  set isLoaded(bool value) {
+    _$isLoadedAtom.reportWrite(value, super.isLoaded, () {
+      super.isLoaded = value;
+    });
+  }
+
+  late final _$resultAtom = Atom(name: '_CardMobx.result', context: context);
+
+  @override
+  StoreResult? get result {
+    _$resultAtom.reportRead();
+    return super.result;
+  }
+
+  @override
+  set result(StoreResult? value) {
+    _$resultAtom.reportWrite(value, super.result, () {
+      super.result = value;
+    });
+  }
+
+  late final _$loadResultAtom =
+      Atom(name: '_CardMobx.loadResult', context: context);
+
+  @override
+  StoreResult? get loadResult {
+    _$loadResultAtom.reportRead();
+    return super.loadResult;
+  }
+
+  @override
+  set loadResult(StoreResult? value) {
+    _$loadResultAtom.reportWrite(value, super.loadResult, () {
+      super.loadResult = value;
     });
   }
 
@@ -155,8 +210,9 @@ mixin _$CardMobx on _CardMobx, Store {
       AsyncAction('_CardMobx.getCards', context: context);
 
   @override
-  Future<void> getCards() {
-    return _$getCardsAsyncAction.run(() => super.getCards());
+  Future<void> getCards({bool forceRefresh = false}) {
+    return _$getCardsAsyncAction
+        .run(() => super.getCards(forceRefresh: forceRefresh));
   }
 
   late final _$setCardDataAsyncAction =
@@ -165,14 +221,6 @@ mixin _$CardMobx on _CardMobx, Store {
   @override
   Future<void> setCardData({CardEntity? value}) {
     return _$setCardDataAsyncAction.run(() => super.setCardData(value: value));
-  }
-
-  late final _$skipCreditCardAsyncAction =
-      AsyncAction('_CardMobx.skipCreditCard', context: context);
-
-  @override
-  Future<void> skipCreditCard() {
-    return _$skipCreditCardAsyncAction.run(() => super.skipCreditCard());
   }
 
   late final _$validateAndRegisterCardAsyncAction =
@@ -184,16 +232,19 @@ mixin _$CardMobx on _CardMobx, Store {
         .run(() => super.validateAndRegisterCard(isRegister));
   }
 
-  late final _$_updCardAsyncAction =
-      AsyncAction('_CardMobx._updCard', context: context);
-
-  @override
-  Future<void> _updCard(bool isRegister) {
-    return _$_updCardAsyncAction.run(() => super._updCard(isRegister));
-  }
-
   late final _$_CardMobxActionController =
       ActionController(name: '_CardMobx', context: context);
+
+  @override
+  void _applyCards(List<CardEntity>? cards) {
+    final _$actionInfo =
+        _$_CardMobxActionController.startAction(name: '_CardMobx._applyCards');
+    try {
+      return super._applyCards(cards);
+    } finally {
+      _$_CardMobxActionController.endAction(_$actionInfo);
+    }
+  }
 
   @override
   void _setIsLoading(bool value) {
@@ -262,22 +313,22 @@ mixin _$CardMobx on _CardMobx, Store {
   }
 
   @override
-  void clearCreateCardFields() {
-    final _$actionInfo = _$_CardMobxActionController.startAction(
-        name: '_CardMobx.clearCreateCardFields');
+  void clearFields() {
+    final _$actionInfo =
+        _$_CardMobxActionController.startAction(name: '_CardMobx.clearFields');
     try {
-      return super.clearCreateCardFields();
+      return super.clearFields();
     } finally {
       _$_CardMobxActionController.endAction(_$actionInfo);
     }
   }
 
   @override
-  void _goToDashboard() {
-    final _$actionInfo = _$_CardMobxActionController.startAction(
-        name: '_CardMobx._goToDashboard');
+  void reset() {
+    final _$actionInfo =
+        _$_CardMobxActionController.startAction(name: '_CardMobx.reset');
     try {
-      return super._goToDashboard();
+      return super.reset();
     } finally {
       _$_CardMobxActionController.endAction(_$actionInfo);
     }
@@ -287,6 +338,9 @@ mixin _$CardMobx on _CardMobx, Store {
   String toString() {
     return '''
 isLoading: ${isLoading},
+isLoaded: ${isLoaded},
+result: ${result},
+loadResult: ${loadResult},
 nameController: ${nameController},
 limitController: ${limitController},
 card: ${card},
@@ -294,7 +348,8 @@ selectedAccount: ${selectedAccount},
 closedDate: ${closedDate},
 dueDate: ${dueDate},
 isUpdating: ${isUpdating},
-isCardActive: ${isCardActive}
+isCardActive: ${isCardActive},
+accountList: ${accountList}
     ''';
   }
 }

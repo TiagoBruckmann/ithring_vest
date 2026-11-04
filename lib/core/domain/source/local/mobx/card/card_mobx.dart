@@ -1,45 +1,73 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_masked_text2/flutter_masked_text2.dart';
 import 'package:injectable/injectable.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/entities/card_entity.dart';
-import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/store_result.dart';
 import 'package:ithring_vest/core/domain/usecases/card_use_case.dart';
-import 'package:ithring_vest/core/domain/usecases/user_use_case.dart';
-import 'package:ithring_vest/design_system/widgets/toast_widget.dart';
-import 'package:ithring_vest/modules/dashboard/routes/dash_path.dart';
 import 'package:ithring_vest/session.dart';
 import 'package:mobx/mobx.dart';
 
 part 'card_mobx.g.dart';
 
 @lazySingleton
-class CardMobx extends _CardMobx with _$CardMobx {}
+class CardMobx extends _CardMobx with _$CardMobx {
+  CardMobx( super.cardUseCase, super.accountMobx );
+}
 
 abstract class _CardMobx with Store {
 
-  final _userUseCase = UserUseCase(getIt());
-  final _cardUseCase = CardUseCase(getIt());
+  final CardUseCase _cardUseCase;
+  final AccountMobx _accountMobx;
 
-  final _accountMobx = getIt<AccountMobx>();
+  _CardMobx( this._cardUseCase, this._accountMobx );
+
+  static const int defaultClosedDate = 3;
+  static const int defaultDueDate = 10;
 
   @observable
   bool isLoading = false;
 
+  @observable
+  bool isLoaded = false;
+
+  /// Result of the form actions (create, update, delete).
+  @observable
+  StoreResult? result;
+
+  /// Failure while loading the list, shown by the pages that display it.
+  @observable
+  StoreResult? loadResult;
+
   ObservableList<CardEntity> cardsList = ObservableList();
 
   @action
-  Future<void> getCards() async {
-
-    if ( cardsList.isNotEmpty ) return;
+  Future<void> getCards({ bool forceRefresh = false }) async {
+    if ( isLoaded && !forceRefresh ) {
+      return;
+    }
 
     final response = await _cardUseCase.getCards();
+    _applyCards(response.fold(
+      ( failure ) {
+        loadResult = StoreFailure(failure.message);
+        return null;
+      },
+      ( cards ) => cards,
+    ));
+  }
 
-    response.fold(
-      ( failure ) => showError(failure.message),
-      ( cards ) => cardsList.addAll(cards),
-    );
+  @action
+  void _applyCards( List<CardEntity>? cards ) {
+    if ( cards == null ) {
+      return;
+    }
+
+    cardsList
+      ..clear()
+      ..addAll(cards);
+    isLoaded = true;
   }
 
   @action
@@ -56,16 +84,16 @@ abstract class _CardMobx with Store {
   MoneyMaskedTextController limitController = Session.fieldsFormatter.moneyController(0);
 
   @observable
-  CardEntity card = CardEntity.empty();
+  CardEntity card = const CardEntity.empty();
 
   @observable
   AccountEntity selectedAccount = const AccountEntity.empty();
 
   @observable
-  int closedDate = 3;
+  int closedDate = defaultClosedDate;
 
   @observable
-  int dueDate = 10;
+  int dueDate = defaultDueDate;
 
   @observable
   bool isUpdating = false;
@@ -73,50 +101,37 @@ abstract class _CardMobx with Store {
   @observable
   bool isCardActive = true;
 
-  final List<AccountEntity> accountList = [];
-  final defaultClosedDate = 3;
-  final defaultDueDate = 10;
+  /// Any account (father or child) can be linked to a card.
+  @computed
+  List<AccountEntity> get accountList => _accountMobx.allAccounts;
 
   @action
   Future<void> setCardData({ CardEntity? value }) async {
-
     if ( Session.user.id.trim().isNotEmpty ) {
       await _accountMobx.getAccounts();
-
-      if ( _accountMobx.accountList.isNotEmpty ) {
-        accountList.addAll(_accountMobx.accountList);
-        final defaultAccountIndex = _accountMobx.accountList.indexWhere((account) => account.isDefault);
-        selectedAccount = _accountMobx.accountList[defaultAccountIndex];
-      }
-
     }
 
-    if ( value == null ) return;
+    final accounts = accountList;
+    final accountId = value?.accountId ?? _accountMobx.defaultAccount?.id ?? "";
+    final index = accounts.indexWhere((account) => account.id == accountId);
+
+    if ( !index.isNegative ) {
+      selectAccount(accounts[index]);
+    } else if ( accounts.isNotEmpty ) {
+      selectAccount(accounts.first);
+    }
+
+    if ( value == null ) {
+      return;
+    }
 
     card = value;
-    final accountIndex = _accountMobx.accountList.indexWhere((account) => account.id == card.accountId);
-
-    nameController.text = card.name;
-    limitController.updateValue(Session.coinFormatter.maskToDouble(card.valueLimit));
-    selectedAccount = _accountMobx.accountList[accountIndex];
-    closedDate = card.closedDate;
-    dueDate = card.dueDate;
+    nameController.text = value.name;
+    limitController.updateValue(Session.coinFormatter.intToDouble(value.valueLimitInCents));
+    closedDate = value.closedDate;
+    dueDate = value.dueDate;
     setIsActiveCard(value: value.isActive);
     isUpdating = true;
-
-  }
-
-  @action
-  Future<void> skipCreditCard() async {
-    _setIsLoading(true);
-
-    final response = await _userUseCase.updateUser(Session.user);
-    _setIsLoading(false);
-
-    response.fold(
-      (failure) => _goToDashboard(),
-      (success) => _goToDashboard(),
-    );
   }
 
   @action
@@ -133,37 +148,34 @@ abstract class _CardMobx with Store {
   @action
   void selectDueDate( int day ) => dueDate = day;
 
+  /// The limit follows the currency of the linked account.
   @action
-  void selectAccount( AccountEntity value ) => selectedAccount = value;
+  void selectAccount( AccountEntity value ) {
+    selectedAccount = value;
+    limitController = Session.fieldsFormatter.moneyController(
+      limitController.numberValue,
+      leftSymbol: value.coinSymbol,
+      thousandSeparator: value.thousandSeparator,
+      decimalSeparator: value.decimalSeparator,
+      precision: value.decimalPlaces,
+    );
+  }
 
+  /// The form must be validated by the UI before calling this method.
   @action
   Future<void> validateAndRegisterCard( bool isRegister ) async {
-    if ( !Session.formKey.currentState!.validate() ) {
-      return showError("toast.error.invalid_fields_red_validations");
+    if ( selectedAccount.id.trim().isEmpty ) {
+      result = const StoreFailure("validations.required.linked_account");
+      return;
     }
 
-    if ( closedDate > dueDate ) {
-      return showError("toast.error.invalid_dates");
-    }
-
-    _setIsLoading(true);
-
-    String id = "";
-    String instalmentAmount = "0";
-    String valueSpent = "0";
-    if ( isUpdating ) {
-      id = card.id;
-      instalmentAmount = card.instatementAmount;
-      valueSpent = card.valueSpent;
-    }
-
-    card = CardEntity(
-      id: id,
-      name: nameController.text,
+    final newCard = CardEntity(
+      id: isUpdating ? card.id : "",
+      name: nameController.text.trim(),
       accountId: selectedAccount.id,
-      instatementAmount: instalmentAmount,
+      instatementAmount: isUpdating ? card.instatementAmount : "0",
       valueLimit: limitController.text,
-      valueSpent: valueSpent,
+      valueSpent: isUpdating ? card.valueSpent : "0",
       percentage: "0",
       coinAcronym: selectedAccount.coinAcronym ?? Session.user.coinAcronym,
       coinSymbol: selectedAccount.coinSymbol ?? Session.user.coinSymbol,
@@ -175,67 +187,52 @@ abstract class _CardMobx with Store {
       isActive: isCardActive,
     );
 
-    if ( isUpdating ) {
-      return _updCard(isRegister);
+    if ( !_cardUseCase.isValidDates(newCard) ) {
+      result = const StoreFailure("toast.error.invalid_dates");
+      return;
     }
 
-    final response = await _cardUseCase.createCard(card);
-    _setIsLoading(false);
+    _setIsLoading(true);
 
-    response.fold(
-      (failure) {
+    final response = ( isUpdating )
+        ? await _cardUseCase.updateCard(newCard)
+        : ( await _cardUseCase.createCard(newCard, user: Session.user) ).map((_) {});
 
-        showError(failure.message);
-
-        if ( isRegister ) {
-          return _goToDashboard();
-        }
+    await response.fold(
+      ( failure ) async {
+        result = StoreFailure(failure.message);
       },
-      (cardResponse) {
-
-        cardsList.add(cardResponse);
-        clearCreateCardFields();
-
-        if ( isRegister ) {
-          return _goToDashboard();
-        }
-
-        return Session.navigation.pop();
+      ( _ ) async {
+        final message = isUpdating ? "toast.success.card_updated" : "toast.success.card_created";
+        clearFields();
+        await getCards(forceRefresh: true);
+        result = StoreSuccess(message);
       },
     );
-
+    _setIsLoading(false);
   }
 
   @action
-  Future<void> _updCard( bool isRegister ) async {
-    final response = await _cardUseCase.updateCard(card);
-    _setIsLoading(false);
-
-    response.fold(
-      (failure) => showError(failure.message),
-      (success) {
-        final cardIndex = cardsList.indexWhere((item) => item.id == card.id);
-        cardsList[cardIndex] = card;
-        clearCreateCardFields();
-        return Session.navigation.pop();
-      },
-    );
-  }
-
-  @action
-  void clearCreateCardFields() {
+  void clearFields() {
     nameController.clear();
     limitController.updateValue(0);
-    card = CardEntity.empty();
+    card = const CardEntity.empty();
     selectedAccount = const AccountEntity.empty();
     closedDate = defaultClosedDate;
     dueDate = defaultDueDate;
     isUpdating = false;
     setIsActiveCard(value: true);
-
   }
 
+  /// Clears everything kept in memory (used on logout).
   @action
-  void _goToDashboard() => Session.navigation.go(DashPath().dashboard);
+  void reset() {
+    clearFields();
+    cardsList.clear();
+    isLoaded = false;
+    isLoading = false;
+    result = null;
+    loadResult = null;
+  }
 
 }

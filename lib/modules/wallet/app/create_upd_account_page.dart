@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx.dart';
+import 'package:ithring_vest/design_system/widgets/dialog_widget.dart';
 import 'package:ithring_vest/design_system/widgets/pages/register_account_widget.dart';
 import 'package:ithring_vest/design_system/widgets/verify_connection_widget.dart';
+import 'package:ithring_vest/session.dart';
 
 class CreateUpdAccountPage extends StatefulWidget {
   final AccountEntity? account;
@@ -20,8 +23,21 @@ class _CreateUpdAccountPageState extends State<CreateUpdAccountPage> {
 
   @override
   void initState() {
-    _accountMobx.setAccountData(accountToUpd: widget.account);
     super.initState();
+    _accountMobx.setAccountData(accountToUpd: widget.account);
+  }
+
+  Future<void> _confirmDelete( BuildContext context ) async {
+    await showCustomDialog(
+      showDefaultDialog(
+        title: "modal.delete_account.title",
+        body: Text(
+          FlutterI18n.translate(context, "modal.delete_account.subtitle"),
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        confirmFunction: () => _accountMobx.deleteAccount(widget.account),
+      ),
+    );
   }
 
   @override
@@ -30,23 +46,24 @@ class _CreateUpdAccountPageState extends State<CreateUpdAccountPage> {
       builder: (context) {
 
         return VerifyConnectionWidget(
-          popFunction: _accountMobx.clearCreateCardFields,
+          popFunction: _accountMobx.clearFields,
           isLoading: _accountMobx.isLoading,
           keyAppBar: "pages.wallet.accounts.${widget.account != null ? "upd_account" : "register_account"}",
           actionWidgets: [
 
-            Visibility(
-              visible: widget.account != null,
-              child: IconButton(
-                onPressed: () => _accountMobx.deleteAccount(widget.account),
-                icon: Icon(
+            if ( widget.account != null )
+              IconButton(
+                tooltip: FlutterI18n.translate(context, "modal.delete_account.title"),
+                onPressed: () => _confirmDelete(context),
+                icon: const Icon(
                   Icons.delete_outline,
                 ),
               ),
-            ),
 
           ],
-          child: RegisterAccountWidget(),
+          child: RegisterAccountWidget(
+            onSaved: Session.navigation.pop,
+          ),
         );
 
       }

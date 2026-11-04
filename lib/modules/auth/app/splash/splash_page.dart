@@ -5,6 +5,9 @@ import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
 import 'package:ithring_vest/design_system/widgets/ithring_vest_widget.dart';
 import 'package:ithring_vest/modules/auth/app/splash/cubit/splash_cubit.dart';
+import 'package:ithring_vest/modules/auth/routes/auth_path.dart';
+import 'package:ithring_vest/modules/dashboard/routes/dash_path.dart';
+import 'package:ithring_vest/session.dart';
 
 class SplashPage extends StatelessWidget {
   const SplashPage({super.key});
@@ -21,7 +24,20 @@ class SplashPage extends StatelessWidget {
     return Scaffold(
       body: BlocProvider(
         create: (create) => getIt<SplashCubit>(),
-        child: BlocBuilder<SplashCubit, SplashCubitState>(
+        child: BlocConsumer<SplashCubit, SplashCubitState>(
+          listener: ( context, state ) {
+            if ( state is SplashUnauthenticatedState ) {
+              return Session.navigation.go(AuthPath.loginPath.presentation);
+            }
+
+            if ( state is SplashAuthenticatedState ) {
+              return Session.navigation.go(
+                ( state.isRegisterFinished )
+                  ? DashPath().dashboard
+                  : AuthPath.registerPath.register,
+              );
+            }
+          },
           builder: ( builder, state ) {
 
             return Column(

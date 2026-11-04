@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/domain/entities/category_entity.dart';
+import 'package:ithring_vest/design_system/widgets/app_icon_widget.dart';
 import 'package:ithring_vest/design_system/widgets/default_button.dart';
+import 'package:ithring_vest/design_system/widgets/register_header_widget.dart';
 import 'package:ithring_vest/modules/auth/app/register/cubit/register_cubit.dart';
-import 'package:ithring_vest/modules/auth/app/register/widgets/register_header_widget.dart';
 
 class RegisterUserCategoryWidget extends StatelessWidget {
   final RegisterCubit cubit;
@@ -81,7 +82,7 @@ class RegisterUserCategoryWidget extends StatelessWidget {
                                   : theme.colorScheme.secondary,
                                 size: 28,
                               ),
-                              child: category.icon,
+                              child: AppIconWidget(icon: category.icon, fallback: Icons.category_outlined),
                             ),
                           ),
                         ),

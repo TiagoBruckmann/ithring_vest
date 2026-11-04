@@ -1,5 +1,5 @@
 import 'package:equatable/equatable.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_masked_text2/flutter_masked_text2.dart';
 import 'package:injectable/injectable.dart';
@@ -7,13 +7,11 @@ import 'package:ithring_vest/core/domain/entities/category_entity.dart';
 import 'package:ithring_vest/core/domain/entities/coin_entity.dart';
 import 'package:ithring_vest/core/domain/entities/user_entity.dart';
 import 'package:ithring_vest/core/domain/enums/step_missing_enum.dart';
-import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
-import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx.dart';
-import 'package:ithring_vest/core/domain/usecases/account_use_case.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/user/user_mobx.dart';
 import 'package:ithring_vest/core/domain/usecases/auth_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/category_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/coin_use_case.dart';
-import 'package:ithring_vest/design_system/widgets/toast_widget.dart';
+import 'package:ithring_vest/core/domain/usecases/user_use_case.dart';
 import 'package:ithring_vest/session.dart';
 
 part 'register_state.dart';
@@ -21,142 +19,124 @@ part 'register_state.dart';
 @injectable
 class RegisterCubit extends Cubit<RegisterState> {
   final CategoryUseCase _categoryUseCase;
-  final AccountUseCase _accountUseCase;
   final AuthUseCase _authUseCase;
   final CoinUseCase _coinUseCase;
+  final UserUseCase _userUseCase;
+  final UserMobx _userMobx;
   RegisterCubit(
     this._categoryUseCase,
-    this._accountUseCase,
     this._authUseCase,
     this._coinUseCase,
+    this._userUseCase,
+    this._userMobx,
   ) : super(RegisterCredentialState()) {
     _getInitialData();
   }
 
   final List<CoinEntity> coins = [];
+  int _messageId = 0;
 
-  Future<void> _getInitialData() async {
-    emit(RegisterLoadingState());
+  UserEntity get _user => _userMobx.user;
 
-    if ( Session.user.stepMissing == StepMissingEnum.categories.name ) {
-      return _getDefaultCategories();
-    }
-
-    if ( Session.user.stepMissing == StepMissingEnum.categoriesSelected.name ) {
-      await Future.wait([
-        _getCoins(isCredentialState: false),
-        _getUserCategories(),
-      ]);
-
+  @override
+  void emit( RegisterState state ) {
+    if ( isClosed ) {
       return;
     }
 
-    if ( Session.user.stepMissing == StepMissingEnum.accounts.name ) {
+    super.emit(state);
+  }
+
+  /// Shows a one-shot message (see [RegisterMessageState]) and goes to [next].
+  void _notify( String message, RegisterState next, { bool isError = true }) {
+    emit(RegisterMessageState(message: message, id: _messageId++, isError: isError));
+    emit(next);
+  }
+
+  Future<void> _getInitialData() async {
+    final step = _user.stepMissing.trim();
+    if ( _user.id.trim().isEmpty || step.isEmpty ) {
+      emit(RegisterLoadingState());
+      await _getCoins();
+      return emit(RegisterCredentialState(coins: List.of(coins), defaultCoin: _defaultCoin()));
+    }
+
+    emit(RegisterLoadingState());
+
+    if ( step == StepMissingEnum.categories.name ) {
+      return _getDefaultCategories();
+    }
+
+    if ( step == StepMissingEnum.categoriesSelected.name ) {
+      await _getCoins();
+      return _getUserCategories();
+    }
+
+    if ( step == StepMissingEnum.accounts.name ) {
       return emit(RegisterAccountsState());
     }
 
-    if ( Session.user.stepMissing == StepMissingEnum.creditCard.name ) {
-      return _getAccount();
+    if ( step == StepMissingEnum.creditCard.name ) {
+      return emit(RegisterCardState());
     }
-
-    await _getCoins();
   }
 
-  Future<void> _getCoins({ bool isCredentialState = true }) async {
+  Future<void> _getCoins() async {
+    if ( coins.isNotEmpty ) {
+      return;
+    }
+
     final result = await _coinUseCase.getCoins();
     result.fold(
-      (failure) {
-        coins.add(CoinEntity.defaultBrl());
+      ( failure ) => coins.add(const CoinEntity.defaultBrl()),
+      coins.addAll,
+    );
+  }
 
-        if ( !isCredentialState ) return;
-
-        return emit(
-          RegisterCredentialState(
-            coins: coins,
-            defaultCoin: coins.first,
-          ),
-        );
-      },
-      (coins) {
-        this.coins.addAll(coins);
-
-        if ( !isCredentialState ) return;
-
-        return emit(
-          RegisterCredentialState(
-            coins: coins,
-            defaultCoin: CoinEntity.defaultBrl(),
-          ),
-        );
-
-      },
+  CoinEntity _defaultCoin() {
+    return coins.firstWhere(
+      (coin) => coin.acronym == const CoinEntity.defaultBrl().acronym,
+      orElse: () => coins.isNotEmpty ? coins.first : const CoinEntity.defaultBrl(),
     );
   }
 
   Future<void> _getDefaultCategories() async {
     final result = await _categoryUseCase.getDefaultCategories();
     result.fold(
-      (failure) {
-        showError("toast.error.categories_not_loaded");
-        return emit(RegisterCredentialState());
-      },
-      (categories) => emit(RegisterCategoriesState(categories: categories)),
+      ( failure ) => _notify("toast.error.categories_not_loaded", const RegisterCategoriesState(categories: [])),
+      ( categories ) => emit(RegisterCategoriesState(categories: categories)),
     );
   }
 
   Future<void> _getUserCategories() async {
     final result = await _categoryUseCase.getUserCategories();
     result.fold(
-      (failure) {
-        showError("toast.error.categories_not_loaded");
-        return emit(RegisterCategoriesState(categories: []));
-      },
-      (categories) {
-        return emit(
+      ( failure ) => _notify("toast.error.categories_not_loaded", RegisterCategoriesSelectedState(coins: List.of(coins))),
+      ( categories ) {
+        emit(
           RegisterCategoriesSelectedState(
             controllers: _manageCategoriesController(categories),
             categories: categories,
-            coins: coins,
+            coins: List.of(coins),
           ),
         );
-      }
-    );
-  }
-
-  Future<void> _getAccount() async {
-    final result = await _accountUseCase.getUserAccounts();
-    result.fold(
-      ( failure ) {
-        showError("toast.error.accounts_not_loaded");
-        return emit(
-          RegisterCredentialState(),
-        );
       },
-      ( accounts ) {
-        getIt<AccountMobx>().accountList.addAll(accounts);
-        return emit(RegisterCardState());
-      }
     );
   }
 
   void selectCoin( CoinEntity coin, { CategoryEntity? category }) {
     final currentState = state;
     if ( currentState is RegisterCredentialState ) {
-      return emit(
-        currentState.copyWith(
-          defaultCoin: coin,
-        ),
-      );
+      return emit(currentState.copyWith(defaultCoin: coin));
     }
 
     if ( currentState is RegisterCategoriesSelectedState && category != null ) {
-
-      category = category.copyWith(coin: coin);
+      final updatedCategory = category.copyWith(coin: coin);
       final categories = List<CategoryEntity>.from(currentState.categories);
 
-      final index = categories.indexWhere((item) => item.id == category!.id);
+      final index = categories.indexWhere((item) => item.id == updatedCategory.id);
       if ( !index.isNegative ) {
-        categories[index] = category;
+        categories[index] = updatedCategory;
       }
 
       return emit(
@@ -166,7 +146,6 @@ class RegisterCubit extends Cubit<RegisterState> {
         ),
       );
     }
-
   }
 
   /// ***********************
@@ -176,29 +155,25 @@ class RegisterCubit extends Cubit<RegisterState> {
   void togglePwdVisibility() {
     final currentState = state;
     if ( currentState is RegisterCredentialState ) {
-      return emit(
-        currentState.copyWith(
-          obscurePassword: !currentState.obscurePassword,
-        ),
-      );
+      emit(currentState.copyWith(obscurePassword: !currentState.obscurePassword));
     }
   }
 
   void toggleConfirmPwdVisibility() {
     final currentState = state;
     if ( currentState is RegisterCredentialState ) {
-      return emit(
-        currentState.copyWith(
-          obscureConfirmPassword: !currentState.obscureConfirmPassword,
-        ),
-      );
+      emit(currentState.copyWith(obscureConfirmPassword: !currentState.obscureConfirmPassword));
     }
   }
 
   Future<void> validateCredentialsFields() async {
-    final currentState = state as RegisterCredentialState;
-    if ( !currentState.formKey.currentState!.validate() ) {
-      return showError("toast.error.invalid_fields_red_validations");
+    final currentState = state;
+    if ( currentState is! RegisterCredentialState ) {
+      return;
+    }
+
+    if ( !( currentState.formKey.currentState?.validate() ?? false ) ) {
+      return _notify("toast.error.invalid_fields_red_validations", currentState);
     }
 
     emit(RegisterLoadingState());
@@ -209,17 +184,15 @@ class RegisterCubit extends Cubit<RegisterState> {
       currentState.defaultCoin,
     );
 
-    final response = await _authUseCase.registerUserWithEmail(user, currentState.passwordController.text.trim());
+    final response = await _authUseCase.registerUserWithEmail(user, currentState.passwordController.text);
     await response.fold(
-      (failure) {
-        showError(failure.message);
-        emit(RegisterCredentialState());
-      },
-      (user) async {
-        Session.user = user;
+      // Keeps the typed data and the coins list so the user can fix and retry.
+      ( failure ) async => _notify(failure.message, currentState),
+      ( user ) async {
+        _userMobx.setUser(user);
         currentState.dispose();
-        showSuccess("toast.success.user_created");
-        return _getDefaultCategories();
+        emit(RegisterMessageState(message: "toast.success.user_created", id: _messageId++, isError: false));
+        await _getDefaultCategories();
       },
     );
   }
@@ -231,58 +204,49 @@ class RegisterCubit extends Cubit<RegisterState> {
   void toggleCategorySelection( CategoryEntity category ) {
     final currentState = state;
     if ( currentState is RegisterCategoriesState ) {
-
-      category = category.copyWith(isSelected: !category.isSelected);
+      final updatedCategory = category.copyWith(isSelected: !category.isSelected);
 
       final categories = List<CategoryEntity>.from(currentState.categories);
-      final selectedCategoryIndex = categories.indexWhere((element) => element.id == category.id);
+      final selectedCategoryIndex = categories.indexWhere((element) => element.id == updatedCategory.id);
       if ( !selectedCategoryIndex.isNegative ) {
-        categories[selectedCategoryIndex] = category;
+        categories[selectedCategoryIndex] = updatedCategory;
       }
 
-      return emit(
-        currentState.copyWith(
-          categories: categories,
-        ),
-      );
-
+      emit(currentState.copyWith(categories: categories));
     }
   }
 
   Future<void> validateCategoriesSelection() async {
-    final currentState = state as RegisterCategoriesState;
-
-    final categories = List<CategoryEntity>.from(currentState.categories);
-
-    final revenueCategory = categories.firstWhere((category) => category.isRevenue && category.isSelected, orElse: CategoryEntity.empty);
-    final essentialCategory = categories.firstWhere((category) => category.isEssentialExpense && category.isSelected, orElse: CategoryEntity.empty);
-
-    if ( revenueCategory.id.trim().isEmpty || essentialCategory.id.trim().isEmpty ) {
-      return showError("toast.error.categories");
+    final currentState = state;
+    if ( currentState is! RegisterCategoriesState ) {
+      return;
     }
 
-    final registerCategoriesState = state as RegisterCategoriesState;
+    final hasRevenue = currentState.categories.any((category) => category.isRevenue && category.isSelected);
+    final hasEssential = currentState.categories.any((category) => category.isEssentialExpense && category.isSelected);
+    if ( !hasRevenue || !hasEssential ) {
+      return _notify("toast.error.categories", currentState);
+    }
+
     emit(RegisterLoadingState());
 
-    final selectedCategories = List<CategoryEntity>.from(registerCategoriesState.categories);
-    selectedCategories.retainWhere((category) => category.isSelected);
+    final selectedCategories = currentState.categories.where((category) => category.isSelected).toList();
 
-    final response = await _categoryUseCase.createUserCategories(selectedCategories);
+    final response = await _categoryUseCase.createUserCategories(selectedCategories, user: _user);
     await response.fold(
-      (failure) {
-        showError(failure.message);
-        emit(RegisterCategoriesState(categories: registerCategoriesState.categories));
-      },
-      (categories) async {
-        showSuccess("toast.success.categories_created");
-        emit(
+      ( failure ) async => _notify(failure.message, currentState),
+      ( categories ) async {
+        _userMobx.advanceRegisterStep();
+        await _getCoins();
+        _notify(
+          "toast.success.categories_created",
           RegisterCategoriesSelectedState(
+            controllers: _manageCategoriesController(categories),
             categories: categories,
-            coins: coins,
+            coins: List.of(coins),
           ),
+          isError: false,
         );
-
-        return registerCategoriesState.dispose();
       },
     );
   }
@@ -294,22 +258,20 @@ class RegisterCubit extends Cubit<RegisterState> {
   void toggleDefaultCoinUpdSelectedCategory( CategoryEntity category ) {
     final currentState = state;
     if ( currentState is RegisterCategoriesSelectedState ) {
-
-      category = category.copyWith(isDefaultCoin: !category.isDefaultCoin, coin: currentState.getDefaultCoin());
+      final updatedCategory = category.copyWith(isDefaultCoin: !category.isDefaultCoin, coin: currentState.getDefaultCoin());
 
       final categories = List<CategoryEntity>.from(currentState.categories);
-      final selectedCategoryIndex = categories.indexWhere((element) => element.id == category.id);
+      final selectedCategoryIndex = categories.indexWhere((element) => element.id == updatedCategory.id);
       if ( !selectedCategoryIndex.isNegative ) {
-        categories[selectedCategoryIndex] = category;
+        categories[selectedCategoryIndex] = updatedCategory;
       }
 
-      return emit(
+      emit(
         currentState.copyWith(
           controllers: _manageCategoriesController(categories),
           categories: categories,
         ),
       );
-
     }
   }
 
@@ -318,19 +280,23 @@ class RegisterCubit extends Cubit<RegisterState> {
     if ( currentState is RegisterCategoriesSelectedState ) {
 
       final updatedCategories = currentState.categories.map((category) {
-        if ( category.id == categoryId ) {
-          category = category.copyWith(valueLimit: Session.coinFormatter.maskToInt(newValueLimit));
+        if ( category.id != categoryId ) {
+          return category;
         }
-        return category;
+
+        // Parsed with the category currency separators (falls back to the user's currency).
+        final hasOwnCoin = category.thousandSeparator.trim().isNotEmpty || category.decimalSeparator.trim().isNotEmpty;
+        return category.copyWith(
+          valueLimit: Session.coinFormatter.maskToInt(
+            newValueLimit,
+            thousandSeparator: hasOwnCoin ? category.thousandSeparator : Session.user.thousandSeparator,
+            decimalSeparator: hasOwnCoin ? category.decimalSeparator : Session.user.decimalSeparator,
+          ),
+        );
       }).toList();
 
-      emit(
-        currentState.copyWith(
-          categories: updatedCategories,
-          controllers: _manageCategoriesController(updatedCategories),
-        ),
-      );
-
+      // Controllers are kept: recreating them while the user types would reset the cursor.
+      emit(currentState.copyWith(categories: updatedCategories));
     }
   }
 
@@ -340,9 +306,10 @@ class RegisterCubit extends Cubit<RegisterState> {
     for ( final category in categories ) {
       controllers[category.id] = Session.fieldsFormatter.moneyController(
         Session.coinFormatter.intToDouble(category.valueLimit),
-        leftSymbol: category.coinSymbol.trim().isEmpty ? null : "${category.coinSymbol} ",
+        leftSymbol: category.coinSymbol.trim().isEmpty ? null : category.coinSymbol,
         thousandSeparator: category.thousandSeparator.trim().isEmpty ? null : category.thousandSeparator,
         decimalSeparator: category.decimalSeparator.trim().isEmpty ? null : category.decimalSeparator,
+        precision: category.decimalPlaces,
       );
     }
 
@@ -353,30 +320,52 @@ class RegisterCubit extends Cubit<RegisterState> {
   /// ATUALIZACAO DAS CATEGORIAS
   /// ***********************
 
+  /// The form must be validated by the UI before calling this method.
   Future<void> validateUpdSelectedCategories() async {
-    if ( !Session.formKey.currentState!.validate() ) {
-      return showError("toast.error.invalid_fields_red_validations");
+    final currentState = state;
+    if ( currentState is! RegisterCategoriesSelectedState ) {
+      return;
     }
 
-    final currentState = state as RegisterCategoriesSelectedState;
     emit(RegisterLoadingState());
 
-    final response = await _categoryUseCase.updateUserCategories(currentState.categories);
+    final response = await _categoryUseCase.updateUserCategories(currentState.categories, user: _user);
     response.fold(
-      (failure) {
-        showError(failure.message);
-        emit(
-          RegisterCategoriesSelectedState(
-            controllers: currentState.controllers,
-            categories: currentState.categories,
-            coins: currentState.coins,
-          ),
-        );
-      },
-      (success) {
+      ( failure ) => _notify(failure.message, currentState),
+      ( _ ) {
+        _userMobx.advanceRegisterStep();
         currentState.dispose();
-        showSuccess("toast.success.categories_updated");
-        return emit(RegisterAccountsState());
+        _notify("toast.success.categories_updated", RegisterAccountsState(), isError: false);
+      },
+    );
+  }
+
+  /// ***********************
+  /// CONTA E CARTÃO (salvos pelas stores)
+  /// ***********************
+
+  /// Called by the page after the account store saved the account (and the register step).
+  void onAccountCreated() {
+    _userMobx.advanceRegisterStep();
+    emit(RegisterCardState());
+  }
+
+  /// Called by the page after the card store saved the card (and finished the register).
+  void onCardCreated() {
+    _userMobx.advanceRegisterStep();
+    emit(RegisterFinishedState());
+  }
+
+  Future<void> skipCreditCard() async {
+    final currentState = state;
+    emit(RegisterLoadingState());
+
+    final response = await _userUseCase.finishRegister(_user);
+    response.fold(
+      ( failure ) => _notify(failure.message, currentState),
+      ( user ) {
+        _userMobx.setUser(user);
+        _notify("toast.success.card_skipped", RegisterFinishedState(), isError: false);
       },
     );
   }

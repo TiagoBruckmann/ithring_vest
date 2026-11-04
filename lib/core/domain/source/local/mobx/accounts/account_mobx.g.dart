@@ -9,54 +9,56 @@ part of 'account_mobx.dart';
 // ignore_for_file: non_constant_identifier_names, unnecessary_brace_in_string_interps, unnecessary_lambdas, prefer_expression_function_bodies, lines_longer_than_80_chars, avoid_as, avoid_annotating_with_dynamic, no_leading_underscores_for_local_identifiers
 
 mixin _$AccountMobx on _AccountMobx, Store {
-  late final _$totalPatrimonyAmountAtom =
-      Atom(name: '_AccountMobx.totalPatrimonyAmount', context: context);
+  Computed<List<AccountEntity>>? _$allAccountsComputed;
 
   @override
-  double get totalPatrimonyAmount {
-    _$totalPatrimonyAmountAtom.reportRead();
-    return super.totalPatrimonyAmount;
+  List<AccountEntity> get allAccounts => (_$allAccountsComputed ??=
+          Computed<List<AccountEntity>>(() => super.allAccounts,
+              name: '_AccountMobx.allAccounts'))
+      .value;
+  Computed<List<CoinAmountEntity>>? _$patrimonyComputed;
+
+  @override
+  List<CoinAmountEntity> get patrimony => (_$patrimonyComputed ??=
+          Computed<List<CoinAmountEntity>>(() => super.patrimony,
+              name: '_AccountMobx.patrimony'))
+      .value;
+  Computed<AccountEntity?>? _$emergencyReserveAccountComputed;
+
+  @override
+  AccountEntity? get emergencyReserveAccount =>
+      (_$emergencyReserveAccountComputed ??= Computed<AccountEntity?>(
+              () => super.emergencyReserveAccount,
+              name: '_AccountMobx.emergencyReserveAccount'))
+          .value;
+  Computed<AccountEntity?>? _$defaultAccountComputed;
+
+  @override
+  AccountEntity? get defaultAccount => (_$defaultAccountComputed ??=
+          Computed<AccountEntity?>(() => super.defaultAccount,
+              name: '_AccountMobx.defaultAccount'))
+      .value;
+  Computed<List<AccountEntity>>? _$fatherOptionsComputed;
+
+  @override
+  List<AccountEntity> get fatherOptions => (_$fatherOptionsComputed ??=
+          Computed<List<AccountEntity>>(() => super.fatherOptions,
+              name: '_AccountMobx.fatherOptions'))
+      .value;
+
+  late final _$isLoadedAtom =
+      Atom(name: '_AccountMobx.isLoaded', context: context);
+
+  @override
+  bool get isLoaded {
+    _$isLoadedAtom.reportRead();
+    return super.isLoaded;
   }
 
   @override
-  set totalPatrimonyAmount(double value) {
-    _$totalPatrimonyAmountAtom.reportWrite(value, super.totalPatrimonyAmount,
-        () {
-      super.totalPatrimonyAmount = value;
-    });
-  }
-
-  late final _$defaultAccountAmountAtom =
-      Atom(name: '_AccountMobx.defaultAccountAmount', context: context);
-
-  @override
-  String get defaultAccountAmount {
-    _$defaultAccountAmountAtom.reportRead();
-    return super.defaultAccountAmount;
-  }
-
-  @override
-  set defaultAccountAmount(String value) {
-    _$defaultAccountAmountAtom.reportWrite(value, super.defaultAccountAmount,
-        () {
-      super.defaultAccountAmount = value;
-    });
-  }
-
-  late final _$emergencyReserveAccountAtom =
-      Atom(name: '_AccountMobx.emergencyReserveAccount', context: context);
-
-  @override
-  AccountEntity? get emergencyReserveAccount {
-    _$emergencyReserveAccountAtom.reportRead();
-    return super.emergencyReserveAccount;
-  }
-
-  @override
-  set emergencyReserveAccount(AccountEntity? value) {
-    _$emergencyReserveAccountAtom
-        .reportWrite(value, super.emergencyReserveAccount, () {
-      super.emergencyReserveAccount = value;
+  set isLoaded(bool value) {
+    _$isLoadedAtom.reportWrite(value, super.isLoaded, () {
+      super.isLoaded = value;
     });
   }
 
@@ -73,6 +75,37 @@ mixin _$AccountMobx on _AccountMobx, Store {
   set isLoading(bool value) {
     _$isLoadingAtom.reportWrite(value, super.isLoading, () {
       super.isLoading = value;
+    });
+  }
+
+  late final _$resultAtom = Atom(name: '_AccountMobx.result', context: context);
+
+  @override
+  StoreResult? get result {
+    _$resultAtom.reportRead();
+    return super.result;
+  }
+
+  @override
+  set result(StoreResult? value) {
+    _$resultAtom.reportWrite(value, super.result, () {
+      super.result = value;
+    });
+  }
+
+  late final _$loadResultAtom =
+      Atom(name: '_AccountMobx.loadResult', context: context);
+
+  @override
+  StoreResult? get loadResult {
+    _$loadResultAtom.reportRead();
+    return super.loadResult;
+  }
+
+  @override
+  set loadResult(StoreResult? value) {
+    _$loadResultAtom.reportWrite(value, super.loadResult, () {
+      super.loadResult = value;
     });
   }
 
@@ -208,8 +241,9 @@ mixin _$AccountMobx on _AccountMobx, Store {
       AsyncAction('_AccountMobx.getAccounts', context: context);
 
   @override
-  Future<void> getAccounts() {
-    return _$getAccountsAsyncAction.run(() => super.getAccounts());
+  Future<void> getAccounts({bool forceRefresh = false}) {
+    return _$getAccountsAsyncAction
+        .run(() => super.getAccounts(forceRefresh: forceRefresh));
   }
 
   late final _$deleteAccountAsyncAction =
@@ -256,16 +290,6 @@ mixin _$AccountMobx on _AccountMobx, Store {
         .run(() => super._getAllTypeAccounts(isRegisterUser));
   }
 
-  late final _$_getUserRegisterTypeAccountsAsyncAction = AsyncAction(
-      '_AccountMobx._getUserRegisterTypeAccounts',
-      context: context);
-
-  @override
-  Future<void> _getUserRegisterTypeAccounts() {
-    return _$_getUserRegisterTypeAccountsAsyncAction
-        .run(() => super._getUserRegisterTypeAccounts());
-  }
-
   late final _$_createAccountAsyncAction =
       AsyncAction('_AccountMobx._createAccount', context: context);
 
@@ -293,6 +317,17 @@ mixin _$AccountMobx on _AccountMobx, Store {
         name: '_AccountMobx._setIsLoading');
     try {
       return super._setIsLoading(value);
+    } finally {
+      _$_AccountMobxActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
+  void _applyAccounts(List<AccountEntity>? accounts) {
+    final _$actionInfo = _$_AccountMobxActionController.startAction(
+        name: '_AccountMobx._applyAccounts');
+    try {
+      return super._applyAccounts(accounts);
     } finally {
       _$_AccountMobxActionController.endAction(_$actionInfo);
     }
@@ -332,11 +367,44 @@ mixin _$AccountMobx on _AccountMobx, Store {
   }
 
   @override
-  void clearCreateCardFields() {
+  void clearFields() {
     final _$actionInfo = _$_AccountMobxActionController.startAction(
-        name: '_AccountMobx.clearCreateCardFields');
+        name: '_AccountMobx.clearFields');
     try {
-      return super.clearCreateCardFields();
+      return super.clearFields();
+    } finally {
+      _$_AccountMobxActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
+  void reset() {
+    final _$actionInfo =
+        _$_AccountMobxActionController.startAction(name: '_AccountMobx.reset');
+    try {
+      return super.reset();
+    } finally {
+      _$_AccountMobxActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
+  void _setCoins(List<CoinEntity> list) {
+    final _$actionInfo = _$_AccountMobxActionController.startAction(
+        name: '_AccountMobx._setCoins');
+    try {
+      return super._setCoins(list);
+    } finally {
+      _$_AccountMobxActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
+  void _setTypeAccounts(List<TypeAccountEntity> list) {
+    final _$actionInfo = _$_AccountMobxActionController.startAction(
+        name: '_AccountMobx._setTypeAccounts');
+    try {
+      return super._setTypeAccounts(list);
     } finally {
       _$_AccountMobxActionController.endAction(_$actionInfo);
     }
@@ -345,10 +413,10 @@ mixin _$AccountMobx on _AccountMobx, Store {
   @override
   String toString() {
     return '''
-totalPatrimonyAmount: ${totalPatrimonyAmount},
-defaultAccountAmount: ${defaultAccountAmount},
-emergencyReserveAccount: ${emergencyReserveAccount},
+isLoaded: ${isLoaded},
 isLoading: ${isLoading},
+result: ${result},
+loadResult: ${loadResult},
 nameController: ${nameController},
 amountController: ${amountController},
 qtdStockController: ${qtdStockController},
@@ -356,7 +424,12 @@ defaultCoin: ${defaultCoin},
 account: ${account},
 fatherAccount: ${fatherAccount},
 isBlocked: ${isBlocked},
-isUpdating: ${isUpdating}
+isUpdating: ${isUpdating},
+allAccounts: ${allAccounts},
+patrimony: ${patrimony},
+emergencyReserveAccount: ${emergencyReserveAccount},
+defaultAccount: ${defaultAccount},
+fatherOptions: ${fatherOptions}
     ''';
   }
 }

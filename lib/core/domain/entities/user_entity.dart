@@ -70,6 +70,8 @@ class UserEntity extends Equatable {
 
   UserEntity copyWith({
     UserFinancialHealth? financialHealth,
+    String? stepMissing,
+    bool? isRegisterFinished,
   }) {
     return UserEntity(
       id: id,
@@ -81,11 +83,11 @@ class UserEntity extends Equatable {
       thousandSeparator: thousandSeparator,
       decimalSeparator: decimalSeparator,
       decimalPlaces: decimalPlaces,
-      stepMissing: stepMissing,
+      stepMissing: stepMissing ?? this.stepMissing,
       financialBalance: financialBalance,
       settings: settings,
       oldBalance: oldBalance,
-      isRegisterFinished: isRegisterFinished,
+      isRegisterFinished: isRegisterFinished ?? this.isRegisterFinished,
       financialHealth: financialHealth ?? this.financialHealth,
     );
   }
@@ -106,7 +108,7 @@ class UserEntity extends Equatable {
       "settings": settings.registerDefault(),
       "old_balance": oldBalance,
       "is_register_finished": isRegisterFinished,
-      "created_at": DateTime.now().toIso8601String(),
+      "created_at": DateTime.now().toUtc().toIso8601String(),
       "updated_at": "",
     };
 
@@ -127,34 +129,56 @@ class UserEntity extends Equatable {
       "financial_balance": financialBalance.update(),
       "settings": settings.update(),
       "old_balance": oldBalance,
-      "updated_at": DateTime.now().toIso8601String(),
+      "updated_at": DateTime.now().toUtc().toIso8601String(),
     };
 
     return map;
+  }
+
+  /// Register step that comes after [stepMissing]. Empty means the register is finished.
+  String get nextStepMissing {
+    final current = stepMissing.trim();
+    if ( current == StepMissingEnum.categories.name ) {
+      return StepMissingEnum.categoriesSelected.name;
+    }
+
+    if ( current == StepMissingEnum.categoriesSelected.name ) {
+      return StepMissingEnum.accounts.name;
+    }
+
+    if ( current == StepMissingEnum.accounts.name ) {
+      return StepMissingEnum.creditCard.name;
+    }
+
+    return "";
+  }
+
+  /// Local copy of the user after the current register step is concluded.
+  UserEntity advanceRegisterStep() {
+    final nextStep = nextStepMissing;
+    return copyWith(stepMissing: nextStep, isRegisterFinished: nextStep.isEmpty);
   }
 
   Map<String, dynamic> updStatusRegisterJson() {
-
-    String nextStep = "";
-    if ( stepMissing.trim() == StepMissingEnum.categories.name ) {
-      nextStep = StepMissingEnum.categoriesSelected.name;
-    } else if ( stepMissing.trim() == StepMissingEnum.categoriesSelected.name ) {
-      nextStep = StepMissingEnum.accounts.name;
-    } else if ( stepMissing.trim() == StepMissingEnum.accounts.name ) {
-      nextStep = StepMissingEnum.creditCard.name;
-    }
-
-    final Map<String, dynamic> map = {
+    final nextStep = nextStepMissing;
+    return {
       "step_missing": nextStep,
-      "is_register_finished": nextStep.trim().isEmpty,
-      "updated_at": DateTime.now().toIso8601String(),
+      "is_register_finished": nextStep.isEmpty,
+      "updated_at": DateTime.now().toUtc().toIso8601String(),
     };
+  }
 
-    return map;
+  /// Finishes the register regardless of the current step (e.g. skipping the credit card).
+  Map<String, dynamic> finishRegisterJson() {
+    return {
+      "step_missing": "",
+      "is_register_finished": true,
+      "updated_at": DateTime.now().toUtc().toIso8601String(),
+    };
   }
 
   @override
-  String toString() => "UserEntity($id, $name, $coinSymbol)";
+  String toString() => "UserEntity($id, $coinAcronym)";
 
   @override
   List<Object?> get props => [id, name, photoUrl, email, coinAcronym, coinSymbol, thousandSeparator, decimalSeparator, financialBalance, settings, oldBalance, isRegisterFinished, stepMissing, financialHealth, decimalPlaces];

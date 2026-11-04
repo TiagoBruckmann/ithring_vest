@@ -2,18 +2,21 @@
 
 ## 1. Sobre o projeto
 
-**IthringVest** é um aplicativo financeiro (Android / iOS) de **controle de patrimônio**.
+**IthringVest** é um aplicativo financeiro (Android / iOS) de **saúde financeira e controle de patrimônio**.
 
-Funcionalidades principais:
+Funcionalidades principais (detalhes e regras de negócio em `docs/product-context.md`, que **prevalece** em caso de conflito):
 
-- **Carteira**: ativos, passivos, bens móveis, bens imóveis, carteira nacional e internacional, cotação de moedas internacionais.
-- **Lançamentos**: receita, despesa, transferência e investimento.
-- **Categorias de gasto**: essenciais e não essenciais.
-- Outras funcionalidades de gestão patrimonial.
+- **Contas**: hierarquia 1 pai → N filhas (sem neta), saldo próprio + agregador calculado em tempo de execução.
+- **Carteira**: ativos (ações, FIIs, ETFs, renda fixa, cripto, internacionais), carteira nacional e internacional, multi-moeda com cotação via **Brapi**.
+- **Lançamentos**: despesa, receita, transferência (inclusive entre moedas) e investimento.
+- **Cartões de crédito** e **categorias de gasto** (essenciais e não essenciais, com limite mensal).
+- **Saúde financeira**: pontuação 0–100 em 3 níveis, calculada no app.
+- Passivos e bens móveis/imóveis ficam para a **V2** — não implemente sem pedido explícito.
 
 Por ser um app **financeiro**, segurança, precisão numérica e privacidade têm prioridade sobre conveniência.
 
-**Stack:** Flutter 3.47.5 / Dart 3.13.4 · MobX + Cubit · Firebase (Firestore, Authentication, Performance, Crashlytics, Analytics, App Check) · OneSignal · GitHub Actions.
+**Stack:** Flutter 3.47.5 / Dart 3.13.4 (DevTools 2.60.0) · MobX + Cubit · Firebase (Firestore, Authentication, Performance, Crashlytics, Analytics, App Check, Storage) · OneSignal · `fpdart` · GitHub Actions.
+**Não há back-end próprio nem Cloud Functions.** Dados padrão e migrations vêm do repositório `ithring_vest_liquibase`.
 
 ---
 
@@ -24,7 +27,8 @@ Por ser um app **financeiro**, segurança, precisão numérica e privacidade tê
 - **Avise explicitamente** quando uma solicitação do usuário violar alguma regra deste arquivo, e proponha a alternativa correta.
 - **Siga estritamente os padrões já existentes** no projeto; consulte arquivos vizinhos antes de criar algo novo.
 - **Nunca adicione dependências** ao `pubspec.yaml` sem perguntar antes.
-- Ao criar uma feature, gere a **estrutura completa**: `data` + `domain` + `presentation` + testes.
+- Ao criar uma feature, gere a **estrutura completa**: DataSource + Model + Repo + UseCase (em `core/`) + Cubit/MobX + UI (em `modules/<feature>/app`) + testes.
+- Consulte `docs/product-context.md` antes de implementar regra de negócio; itens _(em aberto)_ lá **não têm regra** — pergunte.
 - **Sugira testes** sempre que criar ou alterar lógica.
 - Quando gerar código anotado (MobX, injectable), **lembre o usuário de rodar**:
   `dart run build_runner build --delete-conflicting-outputs`
@@ -80,16 +84,15 @@ Future<void> loadAssets(String userId) async { ... }
 - **Early return** em vez de `if/else` aninhado.
 - **Named parameters** em construtores/métodos com **3 ou mais** parâmetros.
 - **Extension methods** são bem-vindos para utilitários (ex.: `int.toCurrency()`, `DateTime.toDisplayDate()`).
-- **Extension methods** são bem-vindos para utilitários (ex.: `int.toCurrency()`, `DateTime.toDisplayDate()`).
 - Use `const` sempre que possível.
-- Uma classe pública por arquivo.
+- Uma classe pública por arquivo (exceção: contrato + `Impl` de repo e datasource ficam no mesmo arquivo, como no código atual).
 - Incentive recursos do **Dart 3**: `sealed class`, `records`, pattern matching, `switch` expressions.
 - Comentários e docs: apenas `///` em APIs públicas e em lógica complexa. Código deve ser autoexplicativo; não comente o óbvio.
 
 ### 3.3 Imports e lint
 
-- **Sempre** `import 'package:ithiringvest/...';` — nunca imports relativos.
-- Lint: `flutter_lints` + regras extras definidas em `analysis_options.yaml`. Não gere código que introduza warnings.
+- **Sempre** `import 'package:ithring_vest/...';` — nunca imports relativos (o nome do package é `ithring_vest`).
+- Lint: `flutter_lints` + regras extras definidas em `analysis_options.yaml` (inclui `strict-casts`, `strict-inference`, `strict-raw-types`, `directives_ordering`, `unawaited_futures`, `use_build_context_synchronously`). Não gere código que introduza warnings.
 
 ### 3.4 Idioma e nomenclatura
 
@@ -97,147 +100,154 @@ Future<void> loadAssets(String userId) async { ... }
 - **Comentários** em **inglês**.
 - **Textos de UI** em português via **`flutter_i18n`** — nunca hardcoded em widgets.
 - **Commits** em inglês seguindo **Conventional Commits** (`FEAT:`, `FIX:`, `REFACTOR:`, `TEST:`, `CHORE:`, `DOCS:`).
-- Arquivos em `snake_case` com sufixo do tipo: `asset_repository.dart`, `register_cubit.dart`, `session_store.dart`.
-- Implementações usam sufixo `Impl` / `_impl`: `asset_repository_impl.dart`.
+- Arquivos em `snake_case` com sufixo do tipo, seguindo o código atual:
+  `account_data_source.dart`, `account_model.dart`, `account_repo.dart`, `account_use_case.dart`,
+  `account_entity.dart`, `register_cubit.dart`, `register_state.dart`, `account_mobx.dart`.
+- Implementações usam sufixo `Impl` na **classe**, no mesmo arquivo do contrato: `AccountRepo` / `AccountRepoImpl`, `AccountDataSource` / `AccountDataSourceImpl`.
 
 ---
 
 ## 4. Arquitetura
 
-### 4.1 Padrão: Clean Architecture (com UseCases), organização feature-first
+### 4.1 Padrão: Clean Architecture (com UseCases), camadas compartilhadas em `core/`
+
+Esta é a estrutura **real** do projeto. Siga-a; não crie a estrutura "ideal" de outro projeto.
 
 ```
-├── assets/languages/   # arquivos do flutter_i18n
-├── assets/img/      # imagens e ícones
+assets/
+├── languages/              # pt.json e en.json (flutter_i18n)
+└── img/                    # imagens e ícones
 lib/
 ├── core/
 │   ├── data/
-│   │    ├─ datasources/    # *_remote_datasource.dart (único lugar com Firebase)
-│   │    ├── model/        # *_model.dart (DTOs)
-│   │    ├── repositories/  # *_repository_impl.dart
-│   │    ├── exceptions/    # exceptions
+│   │   ├── datasource/     # <entity>_data_source.dart — contrato + Impl (único lugar com Firebase de dados)
+│   │   │   └── utils/      # firebase_utils.dart (validação de usuário etc.)
+│   │   ├── model/          # <entity>_model.dart — estende a Entity; fromJson / toJson
+│   │   ├── repositories/   # <entity>_repo.dart — contrato XRepo + XRepoImpl
+│   │   └── exceptions/     # exception.dart
 │   ├── domain/
-│   │   ├── entities/       # *_entity.dart
-│   │   ├── enums/          # enums
-│   │   ├── failures/       # Falhas
-│   │   ├── source/
-│   │   │   ├── local/      # logs em realtime + flutter_secure_storage + env_settings
-|   │   │   │  └── injection/  # get_it + injectable
-|   │   │   │  └── mobx/    # Mobx global 
-│   │   │   └── remote/     # App_events, crash, performance, etc.
-│   │   └── usecases/       # um UseCase por ação
-│   ├── routes/             # go_router + guards
-│   ├── services/           # AnalyticsService, PushNotificationService, etc.
-│   ├── utils/              # extensions e helpers
+│   │   ├── entities/       # <entity>_entity.dart
+│   │   ├── enums/
+│   │   ├── failures/       # failure.dart
+│   │   ├── usecases/       # <entity>_use_case.dart — uma classe por entidade, um método por ação
+│   │   └── source/         # infraestrutura (exceção à regra "domain não importa Firebase")
+│   │       ├── local/      # app_logs, local_storage (flutter_secure_storage), env_settings
+│   │       │   ├── injection/   # get_it + injectable (+ module/external_module.dart)
+│   │       │   └── mobx/        # stores MobX globais: <entity>/<entity>_mobx.dart
+│   │       └── remote/     # app_events, crash, performance
+│   ├── routes/             # go_router + navigation
+│   ├── services/           # firebase_options, language_service, notification_service
+│   └── utils/              # validações e helpers
 ├── design_system/
-|   ├── style/              # AppColors, AppSpacing, AppTextStyles, AppRadius
-|   ├── formatters/         # Formatador para outras moedas 
-│   └── widgets/            # widgets compartilhados
+│   ├── style/              # app_images.dart; theme/ (AppColorsLight, AppColorsDark, themes.dart)
+│   ├── formatters/         # CoinFormatter, FieldsFormatter
+│   └── widgets/            # widgets compartilhados; widgets/pages/ = formulários reutilizáveis (conta, cartão)
 ├── modules/
-│   └── <feature>/
-│       ├── routes/             # rotas da feature
-│       ├── data/
-│       │   ├── datasources/    # *_remote_datasource.dart (único lugar com Firebase)
-│       │   ├── models/         # *_model.dart (DTOs)
-│       │   └── repositories/   # *_repository_impl.dart
-│       ├── domain/
-│       │   ├── entities/       # *_entity.dart
-│       │   ├── repositories/   # contratos abstratos
-│       │   └── usecases/       # um UseCase por ação
-│       └── app/
-│           ├── cubit/          # Cubits e States (estado local)
-│           ├── pages/
-│           └── widgets/
-├── session.dart      # Configurações e uso por sessão do usuário
+│   └── <feature>/          # hoje: auth, dashboard, wallet
+│       ├── routes/         # <feature>_path.dart, <feature>_route.dart
+│       └── app/            # pages; cubit/ (cubit + state); widgets/
+├── session.dart            # singletons de sessão (usuário atual, formatters, serviços)
 └── main.dart
 ```
 
 - **Single package**: todo o código em `lib/`. Não crie packages separados.
-- Dependências fluem **sempre para dentro**: `presentation → domain ← data`.
+- Hoje **toda** a camada de dados e domínio vive em `core/` e é compartilhada pelos módulos. Se uma feature nova tiver dados usados **só** por ela, **pergunte** antes de criar `data/`/`domain/` dentro do módulo.
+- Fluxo: `app (Cubit/MobX) → UseCase → Repo → DataSource`.
+- `modules/*` importa `core/` e `design_system/`. `core/` e `design_system/` **nunca** importam `modules/`. **Um módulo não importa outro.**
+- Formulários usados em mais de um fluxo (ex.: criar/editar conta e cartão, no register **e** na carteira) ficam em `design_system/widgets/pages/`.
 
 ### 4.2 Regras por camada
 
-**domain**
-- Não depende de `data` nem de `presentation`.
-- **Pode** importar o SDK do Flutter quando necessário; **não** importa Firebase (`cloud_firestore`, `firebase_auth`, etc.).
-- Contém `Entity`, contratos de `UseCase`.
-- Retorna `Either<Failure, T>` (use o pacote `fpdart`).
+**domain** (`core/domain`)
+- Não depende de `data` nem de `app`.
+- **Pode** importar o SDK do Flutter quando necessário; **não** importa Firebase (`cloud_firestore`, `firebase_auth` etc.), exceto em `core/domain/source/`.
+- Contém Entities, enums, Failures e UseCases. UseCases retornam `Either<Failure, T>` (`fpdart`).
+- Regras de negócio puras (agregador de conta pai, pontuação de saúde financeira, conversão de moeda, casas decimais, preço médio) ficam em UseCase ou classe de domínio **testável**, não em widget nem espalhadas pela UI.
 
-**data**
-- **Único** lugar onde Firebase e HTTP são acessados, via `RemoteDataSource`.
-- `Model` estende/mapeia para `Entity`, com `fromMap` / `toMap` (ou o padrão já existente) e conversão para a entity.
-- `RepoImpl` captura exceptions e converte em `Failure`.
+**data** (`core/data`)
+- **Único** lugar onde Firestore e HTTP de dados são acessados, via DataSource.
+- Dependências externas (`FirebaseFirestore`, `FirebaseAuth`, `http.Client`) chegam **por construtor**, registradas no `ExternalModule`. Nunca `FirebaseFirestore.instance` ou `http.Client()` dentro do DataSource.
+- `Model` estende a `Entity`, com `fromJson` / `toJson` (ou `fromEntity`). Campos obrigatórios com cast obrigatório (`as String`, `as int`); só campos realmente opcionais têm valor padrão. Números que podem vir como `int` ou `double` do Firestore são lidos como `num`.
+- `RepoImpl` captura exceptions e converte em `Failure` com `ExceptionMapper.toFailure` (`core/data/exceptions/exception_mapper.dart`), que garante mensagens sempre como chave i18n.
 
-**presentation**
-- Widgets, Cubits e Mobx. Nunca acessam DataSource ou Firebase diretamente.
-- Cubits/Mobx chamam **UseCases**, nunca Repositories diretamente.
+**app** (`modules/<feature>/app`)
+- Widgets, Cubits e uso das stores MobX. Nunca acessam DataSource, Repo ou Firebase diretamente.
+- Cubits/MobX chamam **UseCases**.
 
 ### 4.3 Modelagem
 
-- **Entity** (domain) e **Model** (data) são classes distintas, com mapeamento explícito entre elas.
+- **Entity** (domain) e **Model** (data) são classes distintas; o Model estende a Entity e faz o mapeamento JSON.
 - Imutabilidade e igualdade com **`equatable`**.
 - Não use `freezed` nem `json_serializable` (não fazem parte da stack).
+- Entities **não** carregam tipos de UI (`Icon`, `Color`, `Widget`). Ícones vindos do Firestore são `IconEntity` (código, fonte e cor como `int`), lidos por `IconModel.tryFromJson` e desenhados na UI pelo `AppIconWidget` (`design_system/widgets`).
+- Regras puras de domínio já existentes: `AccountAggregator` (hierarquia, agregador, patrimônio por moeda, reserva de emergência) e `FinancialHealthUseCase` (pontuação). Reutilize-as.
 
 ```dart
 class AssetEntity extends Equatable {
   const AssetEntity( {
     required this.id,
-    required this.name,
-    required this.valueInMinorUnits,
-    required this.currencyCode,
-    required this.acquiredAt,
+    required this.ticker,
+    required this.quantity,
+    required this.averagePriceInCents,
+    required this.coinAcronym,
+    required this.createdAt,
   } );
 
   final String id;
-  final String name;
-  final int valueInMinorUnits;
-  final String currencyCode;
-  final DateTime acquiredAt;
+  final String ticker;
+  final double quantity;            // quantity of shares/units, NOT money (fractional for crypto)
+  final int averagePriceInCents;    // money: always int
+  final String coinAcronym;         // ISO code, e.g. "BRL" — used to fetch quotes
+  final DateTime createdAt;
 
   @override
-  List<Object?> get props => [id, name, valueInMinorUnits, currencyCode, acquiredAt];
+  List<Object?> get props => [id, ticker, quantity, averagePriceInCents, coinAcronym, createdAt];
 }
 ```
 
+> A forma de armazenar **quantidade** de ativos fracionários (cripto) não está formalizada; o padrão atual (`qtdStock`) usa `double`. Não altere sem perguntar.
+
 ### 4.4 Tratamento de erros
 
-- `Either<Failure, T>` em UseCases e Repositories.
-- `Failure` tipadas (ex.: `NetworkFailure`, `AuthFailure`, `ServerFailure`, `ValidationFailure`, `PermissionFailure`).
-- DataSources lançam exceptions; `RepoImpl` converte em `Failure`.
-- Nunca engula exceptions silenciosamente. Falhas inesperadas vão para o Crashlytics.
+- `Either<Failure, T>` em UseCases e Repos.
+- Use as `Failure` existentes em `core/domain/failures/failure.dart` (`ServerFailure`, `UnauthorizedFailure`, `InvalidResponseFailure`, `GeneralFailure`, `BusinessRuleFailure` para regras do produto e as de autenticação). Crie uma nova apenas se nenhuma servir, e avise.
+- DataSources lançam as exceptions de `core/data/exceptions/exception.dart`; `RepoImpl` converte em `Failure`.
+- Nunca engula exceptions silenciosamente. Falhas inesperadas vão para o Crashlytics via wrapper `Crash`.
 
 ```dart
-class GetAssetsUseCase {
-  const GetAssetsUseCase( this._repository );
+@injectable
+class AccountUseCase {
+  final AccountRepo _repo;
+  AccountUseCase( this._repo );
 
-  final AssetRepository _repository;
-
-  Future<Either<Failure, List<AssetEntity>>> call( GetAssetsParams params ) {
-    return _repository.getAssets( params );
+  Future<Either<Failure, List<AccountEntity>>> getUserAccounts( { bool isBlockedFilter = false } ) async {
+    return _repo.getUserAccounts( isBlockedFilter );
   }
 }
 ```
 
 ---
-
 ## 5. Gerenciamento de estado
 
 ### 5.1 Divisão MobX × Cubit
 
 | Escopo | Ferramenta | Exemplos |
 |---|---|---|
-| **Estado global** (compartilhado entre features/app inteiro) | **MobX** | sessão/usuário autenticado, preferências, moeda base, cotações em cache, estado de bloqueio do app |
-| **Estado local** (tela/feature) | **Cubit** | formulário de cadastro, listagem de lançamentos, detalhe de ativo |
+| **Estado global** (compartilhado entre features/app inteiro) | **MobX** | usuário autenticado (`UserMobx`), contas (`AccountMobx`), cartões, categorias, conexão, moeda padrão, cotações em cache |
+| **Estado local** (tela/feature) | **Cubit** | formulário de login/cadastro, formulário de lançamento, detalhe de ativo |
 
 - Não crie um Cubit para algo que é realmente global, nem uma Store MobX para estado de uma única tela.
 - Em caso de dúvida, **pergunte** ao usuário.
 
 ### 5.2 Cubit
 
-- Estados seguem o padrão do projeto: **`abstract class` base estendendo `Equatable`**, com subclasses para cada estado.
-- Nomenclatura: `<Feature>State`, `<Feature>Initial`, `<Feature>Loading`, `<Feature>Success`, `<Feature>Error`.
+- Estados seguem o padrão do projeto: **`abstract class` base estendendo `Equatable`**, com subclasses para cada estado, no arquivo `<feature>_state.dart` (`part of '<feature>_cubit.dart'`).
+- Nomenclatura (padrão de `login_state.dart`): `<Feature>State`, `<Feature>InitialState`, `<Feature>LoadingState`, `<Feature>SuccessState`, `<Feature>ErrorState`.
+- `props` **completos** em todo estado com campos.
 
 ```dart
+part of 'register_cubit.dart';
+
 abstract class RegisterState extends Equatable {
   const RegisterState();
 
@@ -245,20 +255,20 @@ abstract class RegisterState extends Equatable {
   List<Object?> get props => [];
 }
 
-class RegisterInitial extends RegisterState {
-  const RegisterInitial();
+class RegisterInitialState extends RegisterState {
+  const RegisterInitialState();
 }
 
-class RegisterLoading extends RegisterState {
-  const RegisterLoading();
+class RegisterLoadingState extends RegisterState {
+  const RegisterLoadingState();
 }
 
-class RegisterSuccess extends RegisterState {
-  const RegisterSuccess();
+class RegisterSuccessState extends RegisterState {
+  const RegisterSuccessState();
 }
 
-class RegisterError extends RegisterState {
-  const RegisterError( this.message );
+class RegisterErrorState extends RegisterState {
+  const RegisterErrorState( this.message );
 
   final String message;
 
@@ -268,31 +278,40 @@ class RegisterError extends RegisterState {
 ```
 
 - Emita estados somente se o Cubit não estiver fechado (`if ( isClosed ) { return; }`).
-- **Em código novo, Cubits/Stores não devem receber `BuildContext`.** Navegação, SnackBars e diálogos são disparados na UI via `BlocListener` / `reaction`.
-- Existem Cubits legados que importam `material.dart`. **Não refatore por conta própria**; em código novo, evite o import de `material.dart` no Cubit (use tipos de domínio e converta para cores/ícones na UI) e sinalize ao usuário quando encontrar o padrão legado.
+- **Cubits/Stores não recebem `BuildContext`, não usam `Session.globalContext`, não navegam e não mostram toasts.** Navegação, toasts e diálogos são disparados na UI via `BlocListener` / `BlocConsumer` / `reaction`.
+  - Mensagem pontual de Cubit: emita um estado de mensagem (ex.: `RegisterMessageState`) seguido do estado da tela, e trate no `listener` (com `buildWhen` ignorando o estado de mensagem).
+  - Navegação: emita um estado de destino (ex.: `LoginSuccessState`, `RegisterFinishedState`) e navegue no `listener`.
+- Formulários criam a própria `GlobalKey<FormState>` (não existe `formKey` global) e validam na UI antes de chamar o Cubit/Store.
 
 ### 5.3 MobX
 
-- Use `mobx` + `mobx_codegen` com `build_runner` (`@observable`, `@action`, `@computed`).
+- Stores globais em `core/domain/source/local/mobx/<entity>/<entity>_mobx.dart`, com `mobx` + `mobx_codegen` + `build_runner` (`@observable`, `@action`, `@computed`).
+- Padrão de declaração do projeto (veja `AccountMobx`):
 
 ```dart
-part 'session_store.g.dart';
+part 'quote_mobx.g.dart';
 
-class SessionStore = _SessionStoreBase with _$SessionStore;
+@lazySingleton
+class QuoteMobx extends _QuoteMobx with _$QuoteMobx {}
 
-abstract class _SessionStoreBase with Store {
+abstract class _QuoteMobx with Store {
   @observable
-  UserEntity? user;
+  DateTime? lastUpdatedAt;
 
   @computed
-  bool get isAuthenticated => user != null;
+  bool get hasQuotes => lastUpdatedAt != null;
 
   @action
-  void setUser( UserEntity? value ) {
-    user = value;
+  void setLastUpdatedAt( DateTime value ) {
+    lastUpdatedAt = value;
   }
 }
 ```
+
+- Stores **não** acessam DataSource/Repo diretamente: chamam UseCases, recebidos **por construtor** (`AccountMobx( super.accountUseCase, ... )`), nunca com `UseCase(getIt())`.
+- O resultado de uma ação é exposto num `@observable StoreResult? result` (`StoreSuccess` / `StoreFailure`, em `mobx/store_result.dart`); falhas de carga de listas em `loadResult`. A UI usa o `StoreResultListener` (`design_system/widgets`) para mostrar o toast e navegar.
+- Listas carregadas uma vez por sessão (`getAccounts({ forceRefresh })`); toda store global tem `reset()`, chamado no logout pelo `UserMobx.logout`.
+- Valores **derivados** (agregador pai + filhas, total do patrimônio convertido, pontuação) devem ser `@computed` ou calculados em UseCase, **nunca persistidos**.
 
 ### 5.4 Consumo na UI
 
@@ -304,11 +323,15 @@ abstract class _SessionStoreBase with Store {
 
 ## 6. Injeção de dependência, navegação e rede
 
-- **DI:** `get_it` + `injectable` (`@injectable`, `@lazySingleton`, `@singleton`, `@module`). Registre contratos (`AssetRepository`), não implementações, via `@LazySingleton( as: AssetRepository )`.
-- **Navegação:** `go_router`. Rotas centralizadas em `core/routes`. Use constantes para nomes/paths de rota.
-- **Guarda de rotas:** `redirect` **centralizado** no `go_router`, baseado no estado de autenticação/bloqueio do `SessionStore`. Não verifique autenticação em cada tela.
-- **HTTP externo** (cotações etc.): pacote `http`, encapsulado em um client em `core/network` consumido pelos DataSources. Defina timeout, trate status codes e converta erros em exceptions tipadas.
-- **Cloud Functions:** operações críticas (cálculos, validações sensíveis) ficam no **backend**. Não duplique no client regras que precisam ser invioláveis.
+- **DI:** `get_it` + `injectable` (`@injectable`, `@lazySingleton`, `@singleton`, `@module`). Registre contratos, não implementações: `@Injectable( as: AccountRepo )`, `@Injectable( as: AccountDataSource )`.
+- Dependências externas (`FirebaseFirestore`, `FirebaseAuth`, `http.Client`) ficam no `ExternalModule` (`core/domain/source/local/injection/module/external_module.dart`).
+- **Navegação:** `go_router`. Rotas em `core/routes` e em `modules/<feature>/routes` (`<feature>_path.dart` + `<feature>_route.dart`). Use constantes para nomes/paths.
+- **Guarda de rotas:** `redirect` centralizado em `RouterRegister` (sem usuário → apresentação; cadastro incompleto → cadastro). Não espalhe verificação de autenticação por tela.
+- **HTTP externo (cotação Brapi):** pacote `http`, com o `http.Client` injetado no DataSource de cotação (não existe `core/network`; se uma camada de client compartilhado for necessária, **proponha antes**). Defina timeout, trate status codes e converta erros em exceptions tipadas.
+  - A cotação é buscada pelo **código ISO** da moeda (`acronym`, ex.: `BRL`), nunca pelo símbolo de exibição.
+  - Chave/URL da Brapi via `--dart-define` em `EnvSettings`; nunca hardcoded. As variáveis `AWESOME_API_*` são da versão antiga.
+  - Estratégia de atualização/cache é _(em aberto)_ no `product-context.md`: **não** busque cotação a cada abertura de tela (comportamento da versão antiga) e **pergunte** antes de definir TTL ou gatilho.
+- **Sem back-end e sem Cloud Functions:** toda regra roda no app. Por isso regras críticas (saldo, transferência, exclusão de conta com saldo) precisam de validação no app **e** de regra correspondente no Firestore Security Rules sempre que possível.
 
 ---
 
@@ -316,49 +339,71 @@ abstract class _SessionStoreBase with Store {
 
 ### 7.1 Firestore
 
-- Estrutura por **subcoleções do usuário**: `users/{uid}/assets/{id}`, `users/{uid}/entries/{id}`, etc.
-- Acesso ao Firebase **somente** na camada `data` via `RemoteDataSource`.
-- **Online-only**: não dependa de cache offline. Mantenha `persistenceEnabled: false` e trate indisponibilidade de rede com `Failure` e UI adequada (retry, mensagem clara).
+- Siga a estrutura **existente** de coleções (veja os DataSources antes de criar uma nova):
+  - dados do usuário: `<coleção>/{uid}/{uid}/{docId}` (ex.: `accounts`, `cards`);
+  - categorias por período: `categories/{date}/{uid}/{docId}`;
+  - perfil: `users/{uid}`;
+  - coleções padrão (somente leitura no app, mantidas pelo `ithring_vest_liquibase`): `coins`, `default_type_accounts`, `default_categories`, `payment_methods` (ainda não usada pelo app).
+- Nova coleção, campo ou mudança de forma de documento = **mudança de esquema**: pergunte antes e diga se exige migration no liquibase. O app **ainda não foi lançado** (não há dados reais), então hoje não é preciso compatibilidade retroativa; depois do lançamento, passa a ser obrigatória.
+- **Security Rules não estão no repositório.** Quando uma mudança precisar de regra nova, escreva a regra sugerida na resposta para o usuário aplicar no console.
+- Acesso ao Firestore **somente** em `core/data/datasource`.
+- **Online-only**: não dependa de cache offline; trate indisponibilidade de rede com `Failure` e UI adequada (retry, mensagem clara; veja `ConnectionMobx` e `verify_connection_widget`).
 - Use **`Future`** (`get()`) sempre. **Não** use `snapshots()` / `Stream` de Firestore.
 - **Paginação** obrigatória em listas potencialmente grandes (lançamentos, histórico): `limit` + `startAfter`.
-- Evite queries sem índice e leituras desnecessárias (custo e performance).
+- Operações compostas (criar conta + atualizar status do usuário, transferência, lançamento + saldo) com `WriteBatch` ou `Transaction`, como em `account_data_source.dart` (parâmetro `userStatus` gravado no mesmo batch).
 
 ### 7.2 Valores monetários
 
-- **Nunca use `double` para dinheiro.**
-- Armazene valores como **`int` em unidades menores (centavos)** junto do **código da moeda** (ISO 4217): `valueInMinorUnits` + `currencyCode`.
-- O app é **multi-moeda**: respeite o número de casas decimais de cada moeda (ex.: BRL/USD = 2, JPY = 0) ao converter e formatar.
-- Cotações vindas de API podem ser decimais; faça a conversão para `int` com **arredondamento explícito e documentado**, em um único ponto (UseCase/util), nunca espalhado pela UI.
-- Formatação centralizada via extension/formatter em `core/utils` — não formate dinheiro manualmente em widgets.
+- **Nunca use `double` para dinheiro em código novo.**
+- Toda conversão entre valor exibido e `int` persistido passa pelo **`CoinFormatter`** (`Session.coinFormatter`). Não crie conversões paralelas.
+- Campos de moeda no Firestore (copiados da `CoinEntity` selecionada no momento da criação):
+
+| Coleção | Código ISO | Símbolo | Separadores | Casas decimais |
+|---|---|---|---|---|
+| `coins` (padrão, liquibase) | `acronym` | `symbol` | `thousand_separator`, `decimal_separator` | `decimal_places` (ex.: BRL/USD = 2, JPY = 0) |
+| `users`, `accounts`, `categories`, `cards` | `coin_acronym` | `coin_symbol` | idem | `decimal_places` |
+
+- **Código ISO** (`acronym` / `coin_acronym`) é o que se usa para cotação e conversão; **símbolo** é só exibição e é ambíguo (`$` vale para USD, CAD, AUD…). Nunca deduza o código a partir do símbolo.
+- Ao criar documento com valor, copie **código, símbolo, separadores e `decimal_places`** da moeda (padrão de `AccountEntity.createAccount`, `CardEntity.create`, `UserEntity` no register).
+- Ao formatar um valor, passe **todos** os dados da moeda do próprio documento para `intToCoin` (`leftSymbol`, `thousandSeparator`, `decimalSeparator`, `decimalPlaces`), como em `wallet_page.dart` e `category_card_widget.dart`. Chamada sem esses parâmetros cai na moeda do usuário e exibe errado contas em outra moeda.
+- **Comportamento do `CoinFormatter` (respeite; mudar é regra financeira — pergunte antes):**
+  - O `int` persistido é sempre o valor × 100 (`_defaultMinorUnitDivisor`), para qualquer moeda. `decimal_places` controla **só a precisão de exibição** (com 0 casas, como JPY, não há separador decimal).
+  - `maskToInt` / `maskToDouble` recebem os separadores da moeda do documento: **sempre** passe `thousandSeparator` e `decimalSeparator`. Sem eles, o parse assume BRL (`,` decimal). Entities já expõem getters prontos (`AccountEntity.amountInCents`, `CardEntity.valueLimitInCents` etc.).
+  - A conversão texto/`double` → `int` usa aritmética inteira (`R$ 19,99` → `1999`, sem erro de ponto flutuante) e **trunca** o que passar da 2ª casa.
+- **`decimal_places` em `default_type_accounts`** é a **precisão da quantidade** do ativo (BTC = 8, ETH = 18, USDC = 6), não da moeda. Não use para formatar dinheiro. Quantidades com 18 casas **não cabem em `int` de 64 bits** como unidades mínimas (máx. ≈ 9,2 ETH): não modele quantidade de cripto como `int` sem decisão explícita.
+- Sem cotação, **não some moedas diferentes** (agregador, patrimônio, saúde financeira): veja `docs/product-context.md`. Com cotação, o patrimônio passa a ser exibido na **moeda padrão do usuário** (`users.coin_acronym`), convertido pela cotação do momento.
+- Cotações da Brapi são decimais: converta com **arredondamento explícito e documentado**, em **um único ponto**, nunca espalhado pela UI.
+- **Legado:** `AccountEntity.amount` e os valores de `CardEntity` ainda são `String` mascarada; use os getters em centavos e não propague o padrão. Os percentuais de cartão e categoria ainda são gravados no banco.
 
 ### 7.3 Datas e horas
 
 - Persista datas como **string ISO 8601** (`toIso8601String()`).
 - Em código novo, **sempre converta para UTC antes de persistir**: `DateTime.now().toUtc().toIso8601String()`.
 - Ao ler, use `DateTime.parse( value )` e converta para local (`.toLocal()`) **somente na UI**.
-- Ao tocar em código existente que use `DateTime.now().toIso8601String()` sem `toUtc()`, **sinalize** a inconsistência ao usuário.
+- A chave mensal das categorias (`categories/{yyyy-MM}`) usa o mês **local** do usuário (mês de orçamento), não UTC.
 
 ### 7.4 Localização / i18n
 
-- Textos de UI via **`flutter_i18n`** (chaves em arquivos de tradução; idioma padrão pt-BR). Nenhuma string de UI hardcoded.
-- Adicione novas chaves nos arquivos de tradução sempre que criar texto visível.
+- Textos de UI via **`flutter_i18n`**, com chaves em `assets/languages/pt.json` **e** `assets/languages/en.json` (idioma padrão pt-BR). Nenhuma string de UI hardcoded.
+- Toda chave nova entra nos **dois** arquivos.
 
 ---
 
 ## 8. UI e estilização
 
-- **Material 3** (`useMaterial3: true`) com tema customizado.
-- Temas **Light + Dark**. Toda tela deve funcionar nos dois.
-- **Tokens centralizados** em `design_system/style`: `AppColors`, `AppSpacing`, `AppTextStyles`, `AppRadius`. Use-os em vez de valores soltos (`Color(0xFF...)`, `EdgeInsets.all(13)`).
-- Cores semânticas (ganho/perda, essencial/não essencial) devem sair do tema, nunca ser definidas inline.
-- **Fontes:** `google_fonts`. Configure as fontes no tema (`TextTheme`), não widget a widget.
-- **Responsividade:** `LayoutBuilder` / `MediaQuery` com breakpoints próprios (definidos em um único lugar).
-- **Assets:** caminhos de string manuais (`assets/...`); SVG com **`flutter_svg`** (`SvgPicture.asset`). Não é necessario declarar novos assets no `pubspec.yaml`.
+- **Material 3** com tema customizado em `design_system/style/theme/themes.dart`.
+- Temas **Light + Dark**. Toda tela deve funcionar nos dois (os mockups em `docs/mockups/` mostram só o dark).
+- **Cores:** `AppColorsLight` / `AppColorsDark`, consumidas via `Theme.of( context )` / `ColorScheme`. Nada de `Color(0xFF...)` inline.
+- **Espaçamento, raio e tipografia:** ainda **não há** tokens (`AppSpacing`, `AppRadius`, `AppTextStyles` não existem). Siga os valores já usados nos widgets vizinhos e, se um valor se repetir, **proponha** criar o token em `design_system/style/theme` antes de espalhar números mágicos.
+- Cores semânticas (ganho/perda, essencial/não essencial, níveis Bom / No caminho / Ruim da saúde financeira) saem do tema, nunca inline. Cores sem lugar no `ColorScheme` ficam no `ThemeExtension` `AppSemanticColors` (`AppSemanticColors.of( context )`).
+- **Fontes:** `google_fonts`, configuradas no tema (`TextTheme`), não widget a widget.
+- **Imagens:** caminhos em `AppImages` (`design_system/style/app_images.dart`); SVG com **`flutter_svg`**. Não é necessário declarar novos assets no `pubspec.yaml` (as pastas já estão declaradas).
 - **Composição de widgets:**
   - Prefira classes `StatelessWidget` a métodos `_buildXxx()`.
   - Use `const` sempre que possível.
-  - Widgets reutilizáveis ficam em `design_system/widgets` (globais) ou `features/<feature>/app/widgets` (da feature).
+  - Widgets reutilizáveis ficam em `design_system/widgets` (globais), formulários compartilhados em `design_system/widgets/pages`, e widgets de uma feature em `modules/<feature>/app/widgets`.
   - Gráficos (evolução patrimonial, distribuição de carteira) com **`fl_chart`**.
+- **Mensagens de saúde financeira:** linguagem motivacional e construtiva, nunca julgadora ou constrangedora.
 - **Acessibilidade (obrigatório):**
   - Use `Semantics` em elementos interativos e informativos (valores monetários, gráficos, ícones sem texto).
   - Respeite a escala de fonte do sistema (não fixe tamanhos que quebrem com `textScaler`).
@@ -369,29 +414,28 @@ abstract class _SessionStoreBase with Store {
 
 ## 9. Segurança (obrigatório — app financeiro)
 
-1. **Nunca logue dados sensíveis** (valores, CPF, e-mail, tokens), nem com `debugPrint`/`print`. **PII é proibido** em eventos do Analytics e no Crashlytics.
-2. Tokens e segredos **somente** em `flutter_secure_storage`. Nunca em `SharedPreferences`.
-3. **App Check** ativo (Play Integrity / App Attest). **Firestore Security Rules** validam `request.auth.uid` e os dados recebidos — o client nunca é confiável.
-4. **Sem chaves/segredos hardcoded.** Use `--dart-define-from-file` (ou equivalente) e mantenha arquivos de segredos fora do repositório (`.gitignore`).
+1. **Nunca logue dados sensíveis** (valores, CPF, e-mail, tokens), nem com `debugPrint`/`print`. Use `AppLogs` (`Session.logs`) sem PII. **PII é proibido** em eventos do Analytics e no Crashlytics.
+2. Tokens e segredos **somente** em `flutter_secure_storage` (`LocalStorage`). Nunca em `SharedPreferences`.
+3. **App Check** ativo (Play Integrity / App Attest). **Firestore Security Rules** (no console) validam `request.auth.uid` e os dados recebidos — o client nunca é confiável.
+4. **Sem chaves/segredos hardcoded.** Use `--dart-define-from-file` (`EnvSettings`) e mantenha arquivos de segredos fora do repositório (`.gitignore`).
 5. **Ofuscação em release:** `--obfuscate --split-debug-info=<dir>`, com upload dos símbolos ao Crashlytics.
 6. **Toda entrada do usuário é validada** na UI **e** nas Security Rules.
+7. **Bloquear/desbloquear cartão** é controle interno do app: não existe integração bancária. Nunca sugira integração, armazenamento de número completo do cartão, CVV ou credenciais bancárias.
 
 ### Autenticação e proteção do app
 
-- Métodos: **e-mail/senha**, **Google Sign-In**, **Apple Sign-In** (exigido pela App Store por oferecer login social) e **biometria local** (`local_auth`).
-- **Bloqueio do app** por biometria/PIN após tempo em background.
-- **Ocultar o conteúdo no app switcher** (proteção contra captura/preview de tela) quando o app vai para background.
-- **Detecção de root/jailbreak:** avisar ou bloquear conforme a política definida; não ignore o resultado da verificação.
+- **Implementado hoje:** e-mail/senha via `firebase_auth`, "esqueci minha senha" (`sendPasswordResetEmail`), logout (limpa todas as stores) e "lembrar de mim" — que guarda **só o e-mail**; a senha nunca é armazenada.
+- **Planejado** (pacotes ainda **não** estão no `pubspec.yaml`; pergunte antes de adicionar): Google Sign-In, Apple Sign-In (exigido pela App Store se houver login social), biometria local (`local_auth`), bloqueio do app após tempo em background, ocultação de conteúdo no app switcher e detecção de root/jailbreak.
 
 ---
 
 ## 10. Observabilidade e notificações
 
-- **Analytics:** use o wrapper próprio `AppEvents` (em `core/domain/source/remote/`). **Não** chame `FirebaseAnalytics` diretamente fora dele. Nunca envie PII ou valores financeiros em parâmetros de evento.
-- **Crashlytics:** use o wrapper próprio `Crash` (em `core/domain/source/remote/`). . **Não** chame `FirebaseCrashlytics` diretamente fora dele..
-- **Performance:** crie **traces customizados** nos fluxos críticos (login, carga da carteira, sincronização de cotações).
+- **Analytics:** use o wrapper `AppEvents` (`core/domain/source/remote/`, `Session.appEvents`). **Não** chame `FirebaseAnalytics` diretamente fora dele. Nunca envie PII ou valores financeiros em parâmetros de evento — o usuário é identificado só pelo uid; erros vão ao Analytics só como chave (`error_<chave>`), nunca com a mensagem bruta.
+- **Crashlytics:** use o wrapper `Crash` (`core/domain/source/remote/`). **Não** chame `FirebaseCrashlytics` diretamente fora dele.
+- **Performance:** use o wrapper `Performance` e crie **traces customizados** nos fluxos críticos (login, carga da carteira, busca de cotações).
 - **OneSignal:**
-  - Use o wrapper próprio `NotificationServices`; não chame o SDK diretamente nas features.
+  - Use o wrapper `NotificationServices`; não chame o SDK diretamente nas features.
   - Vincule o usuário via `external_id` = **hash do uid**. **Nunca** e-mail/CPF.
   - Peça permissão de notificação em **momento contextual**, não no primeiro launch.
   - Trate **deep links** vindos de push via `go_router`.
@@ -401,23 +445,24 @@ abstract class _SessionStoreBase with Store {
 
 ## 11. Testes
 
-- Tipos: **unitários** (UseCases, Repositories, Cubits, Stores), **widget tests**, **golden tests** e **integration tests** (`integration_test`).
+Regras completas em `.github/instructions/testing.instructions.md`. Resumo:
+
+- **Estado atual:** `mocktail` e `bloc_test` estão nas `dev_dependencies`; `test/` já existe e espelha `lib/`, com helpers em `test/helpers/` (mocks, fixtures e mock do `flutter_secure_storage`).
+- Tipos: **unitários** (UseCases, Repos, Cubits, Stores, formatters, cálculos), **widget tests**, **golden tests** e **integration tests**.
 - **Mocks:** `mocktail`. **Cubits:** `bloc_test`.
-- **Cobertura mínima: >= 80% em `domain` e `data`.**
-- A estrutura de `test/` **espelha** `lib/`.
-- Padrão **Arrange / Act / Assert** (ou Given / When / Then), com nomes de teste descritivos.
-- Sempre sugira/crie testes ao gerar código novo, incluindo casos de falha (`Left( Failure )`).
-- Goldens devem cobrir tema light e dark nas telas-chave.
+- **Prioridade de cobertura:** regras financeiras do `product-context.md` (conversão de moeda, arredondamento, agregador de conta pai, exclusão bloqueada com saldo, preço médio, pontuação de saúde financeira, `CoinFormatter`).
+- **Meta:** ≥ 80% em `core/domain` e `core/data`.
+- `test/` **espelha** `lib/`; padrão **Arrange / Act / Assert**, nomes descritivos; sempre incluir casos de falha (`Left( Failure )`).
 
 ```dart
 blocTest<RegisterCubit, RegisterState>(
   'emits [Loading, Success] when register succeeds',
   build: () {
-    when( () => registerUseCase( any() ) ).thenAnswer( ( _ ) async => const Right( null ) );
-    return RegisterCubit( registerUseCase );
+    when( () => authUseCase.register( any() ) ).thenAnswer( ( _ ) async => const Right( null ) );
+    return RegisterCubit( authUseCase );
   },
   act: ( cubit ) => cubit.register( params ),
-  expect: () => [const RegisterLoading(), const RegisterSuccess()],
+  expect: () => [const RegisterLoadingState(), const RegisterSuccessState()],
 );
 ```
 
@@ -425,9 +470,9 @@ blocTest<RegisterCubit, RegisterState>(
 
 ## 12. Ambiente, CI/CD e dependências
 
-- **Sem flavors**: um único ambiente / projeto Firebase. Nunca use dados reais de usuários para testes manuais ou automatizados sem cuidado; prefira o Firebase Emulator Suite em testes quando possível.
-- **CI/CD:** GitHub Actions. Pipeline deve rodar: `flutter pub get`, `build_runner`, `flutter analyze`, `flutter test --coverage`.
-- **Dependências:** versões com caret (`^`), revisão periódica. Pergunte antes de adicionar ou atualizar major versions.
+- **Sem flavors**: um único ambiente / projeto Firebase. Nunca use dados reais de usuários em testes; prefira o Firebase Emulator Suite quando possível.
+- **CI/CD:** GitHub Actions. Pipeline deve rodar: `flutter pub get`, `build_runner`, `flutter analyze`, `flutter test --coverage` (este último quando `test/` existir).
+- **Dependências:** versões com caret (`^`), revisão periódica. Pergunte antes de adicionar ou atualizar major versions. `flutter_masked_text2` e os pacotes atuais continuam na stack.
 - **Flutter:** instalação global (sem FVM). Respeite Flutter 3.47.5 / Dart 3.13.4; não use APIs deprecated.
 - **Single package**; não crie estrutura multi-package.
 
@@ -435,13 +480,15 @@ blocTest<RegisterCubit, RegisterState>(
 
 ## 13. Checklist antes de entregar código
 
-- [ ] Camadas respeitadas (domain sem Firebase; Firebase só em DataSource).
-- [ ] Estado global em MobX, local em Cubit; sem `BuildContext` em código novo de Cubit/Store.
-- [ ] Dinheiro em `int` (unidade menor) + `currencyCode`; sem `double`.
+- [ ] Camadas respeitadas (`app → usecase → repo → data_source`; Firebase só em DataSource; módulos não se importam).
+- [ ] Regras do `docs/product-context.md` respeitadas (hierarquia 1 pai → N filhas, exclusão bloqueada com saldo, agregador e pontuação não persistidos, cotação por código ISO).
+- [ ] Estado global em MobX, local em Cubit; sem `BuildContext`/`Session.globalContext` em código novo de Cubit/Store.
+- [ ] Dinheiro em `int` (menor unidade, conforme `decimal_places`) + `coin_acronym`; sem `double` em código novo.
 - [ ] Datas em ISO 8601 UTC; conversão para local só na UI.
 - [ ] Nenhum dado sensível em logs, Analytics, Crashlytics ou push.
-- [ ] Textos via `flutter_i18n`; tokens do tema; `Semantics` aplicado.
+- [ ] Textos via `flutter_i18n` em `pt.json` e `en.json`; cores do tema; `Semantics` aplicado.
 - [ ] Estilo do time: `if ( cond ) {` com espaços e chaves sempre.
-- [ ] Imports `package:`; sem editar arquivos gerados.
+- [ ] Imports `package:ithring_vest/`; sem editar arquivos gerados.
 - [ ] Testes criados/atualizados e lembrete do `build_runner` quando aplicável.
+- [ ] Regras de Firestore ou migrations do liquibase necessárias descritas ao usuário.
 - [ ] Nenhuma dependência nova sem confirmação.

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 
 class DefaultIconButton extends StatelessWidget {
-  final Function function;
+  final VoidCallback function;
   final String text;
   const DefaultIconButton({ super.key, required this.function, required this.text });
 
@@ -15,7 +15,7 @@ class DefaultIconButton extends StatelessWidget {
       padding: EdgeInsets.symmetric( vertical: 10 ),
       width: double.infinity,
       child: ElevatedButton.icon(
-        onPressed: () => function.call(),
+        onPressed: function,
         style: ElevatedButton.styleFrom(
           backgroundColor: theme.primaryColor.withValues( alpha: 0.1 ),
           padding: const EdgeInsets.symmetric(vertical: 14),

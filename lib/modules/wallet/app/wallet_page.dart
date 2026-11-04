@@ -4,8 +4,10 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/card/card_mobx.dart';
+import 'package:ithring_vest/design_system/widgets/app_icon_widget.dart';
 import 'package:ithring_vest/design_system/widgets/bottom_navigation_bar_widget.dart';
 import 'package:ithring_vest/design_system/widgets/default_icon_button.dart';
+import 'package:ithring_vest/design_system/widgets/store_result_listener.dart';
 import 'package:ithring_vest/design_system/widgets/verify_connection_widget.dart';
 import 'package:ithring_vest/modules/wallet/app/widgets/credit_card_widget.dart';
 import 'package:ithring_vest/modules/wallet/app/widgets/wallet_section_title_widget.dart';
@@ -27,6 +29,7 @@ class _WalletPageState extends State<WalletPage> {
   @override
   void initState() {
     super.initState();
+    _accountMobx.getAccounts();
     _cardMobx.getCards();
   }
   
@@ -35,7 +38,11 @@ class _WalletPageState extends State<WalletPage> {
 
     final theme = Theme.of(context);
 
-    return Observer(
+    return StoreResultListener(
+      select: () => _accountMobx.loadResult,
+      child: StoreResultListener(
+      select: () => _cardMobx.loadResult,
+      child: Observer(
       builder: (context) {
 
         return VerifyConnectionWidget(
@@ -99,16 +106,31 @@ class _WalletPageState extends State<WalletPage> {
                   Card(
                     margin: EdgeInsets.only( bottom: 5 ),
                     child: ExpansionTile(
-                      enabled: account.accountsChildren.isNotEmpty || account.investmentChildren.isNotEmpty,
+                      enabled: account.hasChildren,
                       visualDensity: VisualDensity.compact,
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+
+                          IconButton(
+                            tooltip: FlutterI18n.translate(context, "pages.wallet.accounts.upd_account"),
+                            onPressed: () => Session.navigation.push(WalletPath().addAccount, object: account),
+                            icon: const Icon(Icons.edit_outlined),
+                          ),
+
+                          if ( account.hasChildren )
+                            const Icon(Icons.expand_more),
+
+                        ],
+                      ),
                       leading: Card(
-                        color: account.icon.color?.withValues(alpha: 0.3),
+                        color: AppIconWidget.colorOf(account.icon)?.withValues(alpha: 0.3),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Padding(
                           padding: EdgeInsets.symmetric( vertical: 5, horizontal: 8 ),
-                          child: account.icon,
+                          child: AppIconWidget(icon: account.icon),
                         ),
                       ),
                       title: Row(
@@ -121,7 +143,7 @@ class _WalletPageState extends State<WalletPage> {
                           ),
 
                           Text(
-                            Session.coinFormatter.intToCoin(account.totalAmount, leftSymbol: account.coinSymbol, thousandSeparator: account.thousandSeparator, decimalSeparator: account.decimalSeparator, decimalPlaces: account.decimalPlaces),
+                            account.formatAmount(account.totalAmount),
                             style: theme.textTheme.titleMedium,
                           ),
 
@@ -172,13 +194,13 @@ class _WalletPageState extends State<WalletPage> {
                           ListTile(
                             onTap: () => Session.navigation.push(WalletPath().addAccount, object: child),
                             leading: Card(
-                              color: child.icon.color!.withValues(alpha: 0.3),
+                              color: AppIconWidget.colorOf(child.icon)?.withValues(alpha: 0.3),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Padding(
                                 padding: EdgeInsets.symmetric( vertical: 5, horizontal: 8 ),
-                                child: child.icon,
+                                child: AppIconWidget(icon: child.icon),
                               ),
                             ),
                             title: Row(
@@ -251,13 +273,13 @@ class _WalletPageState extends State<WalletPage> {
                                     ),
                                     visualDensity: VisualDensity.compact,
                                     leading: Card(
-                                      color: child.icon.color!.withValues(alpha: 0.3),
+                                      color: AppIconWidget.colorOf(child.icon)?.withValues(alpha: 0.3),
                                       shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(8),
                                       ),
                                       child: Padding(
                                         padding: EdgeInsets.symmetric( vertical: 12, horizontal: 10 ),
-                                        child: child.icon,
+                                        child: AppIconWidget(icon: child.icon),
                                       ),
                                     ),
                                     title: Column(
@@ -269,15 +291,11 @@ class _WalletPageState extends State<WalletPage> {
                                           spacing: 5,
                                           children: [
 
-                                            Text(
-                                              child.name,
-                                              style: theme.textTheme.titleMedium,
-                                            ),
-
-                                            Text(
-                                              "+3.5%",
-                                              style: theme.textTheme.titleMedium,
-                                              textAlign: TextAlign.start,
+                                            Flexible(
+                                              child: Text(
+                                                child.name,
+                                                style: theme.textTheme.titleMedium,
+                                              ),
                                             ),
 
                                           ],
@@ -319,20 +337,12 @@ class _WalletPageState extends State<WalletPage> {
                                                 ),
                                               ),
 
-                                              Flexible(
-                                                flex: 2,
-                                                child: Text(
-                                                  FlutterI18n.translate(context, "pages.wallet.accounts.medium_and_current_amount", translationParams: {"medium": "R\$ 10,00", "current": "R\$ 15,00"}),
-                                                  style: theme.textTheme.bodyMedium,
-                                                ),
-                                              ),
-
                                             ],
                                           ),
                                         ),
 
                                         Visibility(
-                                          visible: child.coinSymbol != Session.user.coinSymbol,
+                                          visible: child.coinAcronym != Session.user.coinAcronym,
                                           child: Row(
                                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                             spacing: 5,
@@ -349,7 +359,7 @@ class _WalletPageState extends State<WalletPage> {
                                               Flexible(
                                                 flex: 2,
                                                 child: Text(
-                                                  "R\$ 10,00",
+                                                  FlutterI18n.translate(context, "pages.wallet.accounts.no_quotation"),
                                                   style: theme.textTheme.bodyMedium,
                                                 ),
                                               ),
@@ -377,6 +387,8 @@ class _WalletPageState extends State<WalletPage> {
         );
 
       },
+      ),
+      ),
     );
   }
 }

@@ -9,8 +9,10 @@ class UserUseCase {
   final UserRepo _repo;
   UserUseCase( this._repo );
 
-  Future<Either<Failure, void>> updateUser( UserEntity user ) async {
-    return _repo.updateUser(user.updStatusRegisterJson());
+  /// Concludes the register without creating a credit card.
+  Future<Either<Failure, UserEntity>> finishRegister( UserEntity user ) async {
+    final response = await _repo.updateUser(user.finishRegisterJson());
+    return response.map((_) => user.copyWith(stepMissing: "", isRegisterFinished: true));
   }
 
 }

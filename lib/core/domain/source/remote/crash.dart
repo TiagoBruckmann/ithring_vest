@@ -16,11 +16,18 @@ class Crash {
     Session.logs.errorLog("onError_crashlytics => $customKey - error => $error - stackTrace => $stackTrace");
 
     if ( _crashlytics.isCrashlyticsCollectionEnabled ) {
-      Session.appEvents.sharedErrorEvent(customKey, error.toString());
+      // The raw error may contain user data; Analytics only receives the error key.
+      Session.appEvents.sharedEvent(_eventName(customKey));
 
       _crashlytics.recordError(error, stackTrace);
       _crashlytics.setCustomKey("error_message", customKey);
     }
+  }
+
+  /// Analytics event names accept only letters, numbers and "_" (max. 40 characters).
+  String _eventName( String key ) {
+    final name = "error_${key.replaceAll(RegExp(r'[^A-Za-z0-9_]'), "_")}";
+    return ( name.length > 40 ) ? name.substring(0, 40) : name;
   }
 
   void log( PlatformException exception ) {
@@ -32,7 +39,7 @@ class Crash {
         "stacktrace": exception.stacktrace,
       };
       Session.logs.errorLog("log_crashlytics => $map");
-      Session.appEvents.sharedErrorEvent(exception.message ?? exception.code, map.toString());
+      Session.appEvents.sharedEvent(_eventName(exception.code));
 
       _crashlytics.log("${exception.code} - ${exception.details}");
       _crashlytics.setCustomKey("error_message", map.toString());

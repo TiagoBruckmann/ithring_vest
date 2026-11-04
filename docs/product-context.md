@@ -7,10 +7,12 @@
 
 ## 1. Identidade e direção
 
+- Nome correto: **IthringVest**; nome do package Dart: `ithring_vest`. A grafia "IthiringVest" é um erro de digitação antigo.
 - Projeto pessoal que será publicado nas lojas (Android/iOS). Futuramente, se houver mercado, terá níveis de usuário e monetização — **não** implemente isso agora.
+- **O app ainda não foi lançado:** não existem usuários nem dados reais. Não é preciso manter compatibilidade com documentos ou versões antigas — os Models leem os campos obrigatórios com cast obrigatório. Essa regra muda quando o app for publicado (a partir daí, mudança de esquema exige migration no liquibase).
 - Repositórios:
-    - `ithring_vest` — o app.
-    - `ithring_vest_liquibase` — popula configurações/tabelas padrão e executa migrations (atualização de valores, novas tabelas etc.). Rodado **manualmente** pelo dono do projeto.
+  - `ithring_vest` — o app.
+  - `ithring_vest_liquibase` — popula configurações/tabelas padrão e executa migrations (atualização de valores, novas tabelas etc.). Rodado **manualmente** pelo dono do projeto.
 
 ## 2. Dois eixos do produto
 
@@ -21,28 +23,51 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 
 ## 3. Moedas e cotação
 
-- As moedas aparecem em várias tabelas com os campos:
-    - `coin_symbol` — símbolo de exibição (ex.: `R$`)
-    - `symbol` — código da moeda (ex.: `BRL`)
-    - `thousand_separator` e `decimal_separator`
-- A cotação é buscada pelo **`symbol`**, nunca pelo `coin_symbol`.
-- Fonte da cotação: **API Brapi**, chamada inicialmente direto do app.
-- Valores monetários em **`int` (centavos)**. Não existe campo de casas decimais por moeda.
-- Patrimônio é sempre exibido na **moeda padrão do usuário**, convertido pela cotação do momento.
-- Estratégia de atualização da cotação: _(em aberto)_. A versão antiga atualiza a cada abertura da tela "Contas", gerando chamadas desnecessárias — **não replique esse comportamento**.
+- Moedas cadastradas na coleção `coins` (mantida pelo `ithring_vest_liquibase`) com os campos:
+  - `acronym` — código ISO (ex.: `BRL`)
+  - `symbol` — símbolo de exibição (ex.: `R$`)
+  - `name`, `thousand_separator`, `decimal_separator` e `decimal_places` (BRL/USD = 2, JPY = 0)
+- Nos documentos do usuário (`users`, `accounts`, `categories`, `cards`), a moeda é copiada da `coins` no momento da criação: `coin_acronym`, `coin_symbol`, `thousand_separator`, `decimal_separator` e `decimal_places`.
+  - Cartão usa a moeda da **conta vinculada**.
+  - Categorias padrão (`default_categories`) vêm com moeda vazia; a cópia do usuário é gravada com a moeda principal dele.
+- A moeda de uma conta **não pode ser trocada** depois de criada (exigiria conversão do saldo).
+- `default_type_accounts.decimal_places` é a **precisão da quantidade** do ativo (BTC = 8, ETH = 18, USDC = 6), não da moeda.
+- A moeda é sempre identificada pelo **código ISO** (`coin_acronym`), nunca pelo símbolo (o símbolo é ambíguo: `$` vale para USD, CAD, AUD…).
+- Fonte da cotação: **API Brapi**, chamada inicialmente direto do app. As variáveis `AWESOME_API_*` do `.env` são da versão antiga.
+- Valores monetários persistidos em **`int`**, convertidos pelo `CoinFormatter`:
+  - o `int` é sempre valor × 100, para qualquer moeda; `decimal_places` controla só a **precisão de exibição** (JPY é exibido sem casas e sem separador decimal);
+  - o parse de valores mascarados usa os **separadores da moeda do documento** (`maskToInt(value, thousandSeparator:, decimalSeparator:)`);
+  - a conversão texto → `int` é feita com aritmética inteira (sem erro de `double`: `R$ 19,99` → `1999`) e **trunca** o que passar da 2ª casa decimal;
+  - armazenar na menor unidade real de cada moeda (JPY sem centavos) _(em aberto)_.
+- **Enquanto não houver cotação**, valores em moedas diferentes **não são somados**:
+  - o agregador da conta pai soma só as filhas na mesma moeda do pai;
+  - o patrimônio total soma só as contas na moeda principal do usuário; as demais moedas aparecem separadas, cada uma na sua moeda;
+  - a saúde financeira considera só categorias e reserva na moeda do usuário.
+- Com cotação, o patrimônio passa a ser exibido na **moeda padrão do usuário**, convertido pela cotação do momento.
+- Estratégia de atualização da cotação: _(em aberto)_. A versão antiga atualizava a cada abertura da tela "Contas", gerando chamadas desnecessárias — **não replique esse comportamento**.
+- Arredondamento na conversão de cotação: _(em aberto)_.
 
 ## 4. Contas
 
 - Hierarquia **1 pai → N filhas**. Uma conta só pode ter um pai e **não existe filha de filha**.
+  - Só contas independentes podem ser escolhidas como pai; uma conta nunca é pai dela mesma.
+  - Se a conta pai não estiver visível (ex.: bloqueada), a filha aparece como conta independente.
 - Conta pai mostra:
-    - o próprio saldo;
-    - um **agregador** (pai + filhas), **calculado em tempo de execução**, não armazenado no banco.
-- Tipos de conta são **fixos** e definidos no `ithring_vest_liquibase`.
-- **Não é permitido excluir** conta (independente, pai ou filha) que tenha saldo.
+  - o próprio saldo;
+  - um **agregador** (pai + filhas na mesma moeda), **calculado em tempo de execução** (`AccountAggregator`), não armazenado no banco.
+- Ordem na carteira: conta principal primeiro; depois por total, do maior para o menor.
+- Tipos de conta são **fixos** e definidos no `ithring_vest_liquibase` (inclui contas de cripto: bitcoin, ethereum, usdc).
+- A **reserva de emergência** é a conta do tipo `default_type_account.emergency_reserve` (tipo padrão do liquibase), inclusive quando é subconta. Nunca identifique pelo nome digitado.
+- **Não é permitido excluir** uma conta (independente, pai ou filha) que tenha:
+  - saldo diferente de zero;
+  - subcontas;
+  - cartões vinculados.
+
+  O usuário vê uma mensagem com o motivo.
 - Textos de interface definidos para o cadastro (via `flutter_i18n`):
-    - campo: "Conta pai (opcional)"
-    - placeholder: "Nenhuma — conta independente"
-    - texto auxiliar: "Selecione uma conta para criar uma subconta"
+  - campo: "Conta pai (opcional)"
+  - placeholder / opção: "Nenhuma — conta independente"
+  - texto auxiliar: "Selecione uma conta para criar uma subconta"
 - Sem conta pai selecionada → conta independente. Com conta pai → subconta.
 - A hierarquia deve continuar compreensível depois do cadastro (identificar a conta superior e o relacionamento).
 
@@ -60,30 +85,68 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 ## 6. Cartões e categorias
 
 - Cartão de crédito com fatura, fechamento/vencimento e limite **já existe** neste repositório — reutilize.
+- O **dia de fechamento precisa ser sempre antes do dia de vencimento** (fechamento < vencimento; dias de 1 a 28).
+- O cartão pode ser vinculado a qualquer conta (pai ou filha) e usa a moeda dela.
+- Percentual usado do cartão = gasto ÷ limite, recalculado a cada gravação.
 - Bloquear/desbloquear cartão é **controle interno** do app. **Não há integração com bancos.**
 - Limite de categoria é **mensal**; **não gera alertas**, mas altera as mensagens da saúde financeira.
-- Categorias de gasto: essenciais e não essenciais.
+- Categorias de gasto: essenciais e não essenciais. Os documentos ficam por mês (`categories/{yyyy-MM}`), usando o mês **local** do usuário.
 
 ## 7. Saúde financeira
 
-- Indicadores: reserva de emergência, proporção de gastos essenciais/não essenciais, endividamento e taxa de investimento.
+- Indicadores previstos: reserva de emergência, proporção de gastos essenciais/não essenciais, endividamento e taxa de investimento. **Implementados hoje:** reserva e gastos essenciais/não essenciais.
 - Escala **0–100** com **3 níveis**: Bom, No caminho e Ruim.
-- Pontuação calculada **no app**, sempre que os dados do usuário são buscados (não no banco nem em back-end).
-- Fórmula, pesos e faixas de cada nível: _(em aberto)_.
+- Pontuação calculada **no app** (`FinancialHealthUseCase`, exposta como `@computed` no `UserMobx`), sempre que os dados do usuário mudam — nunca no banco nem em back-end.
+- Fórmula, pesos e faixas definitivos: _(em aberto)_. **Regra provisória em uso:**
+  - cada indicador é uma "pressão" de 0 a 100 (quanto maior, pior):
+    - gasto essencial ÷ limite essencial;
+    - gasto não essencial ÷ limite não essencial;
+    - falta de reserva = máx(0, 100 − cobertura%), onde a reserva sugerida = gasto essencial do mês × meses configurados (padrão 6);
+  - limite de cada grupo = receita × percentual do `financial_balance` do usuário (padrão 50/30/20, em %);
+  - gasto sem receita conta como 100% do limite;
+  - a pontuação é a média dos indicadores: > 80 = Ruim, > 50 = No caminho, senão Bom.
+- Mensagem detalhada (a primeira que se aplicar):
+  1. gasto essencial ≥ 100% do limite;
+  2. gasto não essencial ≥ 100% do limite;
+  3. gasta mais do que ganha **e** não tem reserva;
+  4. não tem reserva;
+  5. reserva abaixo da sugerida;
+  6. gasta mais do que ganha.
+
+  Com a divisão padrão 50/30, os itens 3 e 6 só aparecem se o usuário configurar limites que somem mais de 100% da receita.
 - Comunicação: motivacional, construtiva e acessível; nunca julgadora ou constrangedora; foco em oportunidades de melhoria.
 
-## 8. Infraestrutura
+## 8. Autenticação e sessão
 
-- **Não há Cloud Functions.** Ignore referências a Cloud Functions nas instruções genéricas.
-- Firestore Rules existem para controle de acesso, mas ficam **só no console do Firebase** (não há arquivo no repositório).
+- Login por e-mail/senha (`firebase_auth`). Login com Google ainda **não existe** (botão oculto; exige o pacote `google_sign_in`).
+- "Esqueci minha senha" envia o e-mail de redefinição do Firebase, sem revelar se o e-mail está cadastrado.
+- "Lembrar de mim":
+  - guarda **só o e-mail** no `flutter_secure_storage` — a senha **nunca** é armazenada;
+  - a sessão é a do Firebase Auth; com "lembrar de mim" desmarcado, o app faz logout ao abrir de novo.
+- Logout limpa todos os dados do usuário em memória (stores MobX e `Session.user`).
+- Cadastro em etapas (`step_missing`): `categories` → `categoriesSelected` → `accounts` → `creditCard` → concluído. Cada etapa grava o dado e o avanço da etapa no mesmo `WriteBatch`. Pular o cartão conclui o cadastro.
+- Rotas protegidas por `redirect` central no `go_router`: sem usuário → apresentação; cadastro incompleto → cadastro.
+- Nenhum dado pessoal sai para serviços de terceiros (ex.: avatar é gerado localmente com as iniciais).
+
+## 9. Infraestrutura
+
+- **Não há back-end próprio nem Cloud Functions.** Toda regra de negócio roda no app.
+- Firestore Rules existem para controle de acesso, mas ficam **só no console do Firebase** (não há arquivo no repositório). Regra sugerida para a exclusão de conta: permitir `delete` em `accounts/{uid}/{uid}/{id}` só quando `resource.data.amount == 0` (subcontas e cartões são validados só no app).
+- Ícones de contas e categorias vêm do Firestore (código do ícone): o build de release precisa de `--no-tree-shake-icons`.
 - `flutter_masked_text2` e todos os pacotes atuais do `pubspec.yaml` continuam na stack.
 
-## 9. Estado atual
+## 10. Estado atual
 
-- Nenhum módulo está pronto de fato.
-- Trabalho em andamento: alterar o módulo `auth` para usar **widgets compartilhados** de criação/atualização de **conta** e **cartão de crédito**, que também serão usados fora do fluxo de register.
+- Coleção padrão `payment_methods` já existe no liquibase, mas ainda não é usada pelo app. _(em aberto: regra de uso)_
+- Nenhum módulo está pronto de fato. Módulos existentes: `auth`, `dashboard`, `wallet`.
+- Ainda não implementados: Lançamentos, cotação Brapi, login com Google, OneSignal, tela de detalhes da saúde financeira e últimas transações (exibidas como "em breve").
+- Há testes automatizados em `test/` (`mocktail` + `bloc_test`), cobrindo formatter, models, repos, use cases, stores e cubits. DataSources não têm testes (exigiriam `fake_cloud_firestore`, ainda não aprovado).
+- Pontos que ainda violam as regras (não propagar):
+  - percentuais de cartão e categoria (`percentage`) ainda são gravados no banco;
+  - `BottomNavigationBarWidget` (`design_system`) importa caminhos de rota de `modules`;
+  - `FieldsValidationUtils` traduz mensagens usando `Session.globalContext`.
 
-## 10. Referências visuais
+## 11. Referências visuais
 
 Mockups (tema escuro) em `docs/mockups/`:
 `login_dark.png`, `dashboard_dark.png`, `carteira_dark.png`, `lançamentos_dark.png`.

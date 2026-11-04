@@ -5,12 +5,38 @@ import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/card/card_mobx.dart';
 import 'package:ithring_vest/design_system/widgets/default_button.dart';
-import 'package:ithring_vest/modules/auth/app/register/widgets/register_header_widget.dart';
+import 'package:ithring_vest/design_system/widgets/register_header_widget.dart';
+import 'package:ithring_vest/design_system/widgets/store_result_listener.dart';
+import 'package:ithring_vest/design_system/widgets/toast_widget.dart';
 import 'package:ithring_vest/session.dart';
 
-class RegisterCreditCardWidget extends StatelessWidget {
+class RegisterCreditCardWidget extends StatefulWidget {
   final bool isRegister;
-  const RegisterCreditCardWidget({ super.key, this.isRegister = false });
+
+  /// Called after the card was saved (finish register, or closing the page).
+  final VoidCallback? onSaved;
+
+  /// Register only: skips the credit card step.
+  final VoidCallback? onSkip;
+  const RegisterCreditCardWidget({ super.key, this.isRegister = false, this.onSaved, this.onSkip });
+
+  @override
+  State<RegisterCreditCardWidget> createState() => _RegisterCreditCardWidgetState();
+}
+
+class _RegisterCreditCardWidgetState extends State<RegisterCreditCardWidget> {
+
+  final _formKey = GlobalKey<FormState>();
+
+  bool get isRegister => widget.isRegister;
+
+  void _submit( CardMobx cardMobx ) {
+    if ( !( _formKey.currentState?.validate() ?? false ) ) {
+      return showError("toast.error.invalid_fields_red_validations");
+    }
+
+    cardMobx.validateAndRegisterCard(isRegister);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -18,12 +44,15 @@ class RegisterCreditCardWidget extends StatelessWidget {
     final cardMobx = getIt<CardMobx>();
     final theme = Theme.of(context);
 
-    return Observer(
+    return StoreResultListener(
+      select: () => cardMobx.result,
+      onSuccess: ( _ ) => widget.onSaved?.call(),
+      child: Observer(
       builder: (builder) {
 
         return SingleChildScrollView(
           child: Form(
-            key: Session.formKey,
+            key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -40,7 +69,7 @@ class RegisterCreditCardWidget extends StatelessWidget {
                 Visibility(
                   visible: isRegister,
                   child: ListTile(
-                    onTap: cardMobx.skipCreditCard,
+                    onTap: widget.onSkip,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                       side: BorderSide(
@@ -181,8 +210,9 @@ class RegisterCreditCardWidget extends StatelessWidget {
                   controller: cardMobx.limitController,
                   keyboardType: TextInputType.number,
                   textInputAction: TextInputAction.done,
+                  validator: (value) => Session.fieldsValidation.validateValueCreditCardLimit(value ?? ""),
                   decoration: InputDecoration(
-                    hintText: Session.coinFormatter.intToCoin(1050),
+                    hintText: cardMobx.limitController.text,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
                     ),
@@ -222,7 +252,7 @@ class RegisterCreditCardWidget extends StatelessWidget {
                           ),
 
                           PopupMenuButton<int>(
-                            initialValue: cardMobx.defaultClosedDate,
+                            initialValue: cardMobx.closedDate,
                             onSelected: cardMobx.selectClosedDate,
                             child: Card(
                               elevation: 0,
@@ -286,7 +316,7 @@ class RegisterCreditCardWidget extends StatelessWidget {
                           ),
 
                           PopupMenuButton<int>(
-                            initialValue: cardMobx.defaultDueDate,
+                            initialValue: cardMobx.dueDate,
                             onSelected: cardMobx.selectDueDate,
                             child: Card(
                               elevation: 0,
@@ -365,7 +395,7 @@ class RegisterCreditCardWidget extends StatelessWidget {
                         children: [
 
                           Text(
-                            cardMobx.selectedAccount.name,
+                            FlutterI18n.translate(context, cardMobx.selectedAccount.name),
                             style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
 
@@ -385,7 +415,7 @@ class RegisterCreditCardWidget extends StatelessWidget {
                       return PopupMenuItem<AccountEntity>(
                         value: account,
                         child: Text(
-                          account.name,
+                          "${account.name} (${account.coinAcronym ?? ""})",
                         ),
                       );
                     }).toList();
@@ -394,7 +424,7 @@ class RegisterCreditCardWidget extends StatelessWidget {
                 ),
 
                 DefaultButton(
-                  function: () => cardMobx.validateAndRegisterCard(isRegister),
+                  function: () => _submit(cardMobx),
                   text: "pages.login.register_card.btn",
                 ),
 
@@ -404,6 +434,7 @@ class RegisterCreditCardWidget extends StatelessWidget {
         );
 
       },
+      ),
     );
   }
 }

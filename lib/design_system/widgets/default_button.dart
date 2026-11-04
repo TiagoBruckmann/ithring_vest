@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 
 class DefaultButton extends StatelessWidget {
-  final Function function;
+  final VoidCallback function;
   final String text;
   const DefaultButton({ super.key, required this.function, required this.text });
 
@@ -21,7 +21,7 @@ class DefaultButton extends StatelessWidget {
           child: SizedBox(
             width: double.infinity,
             child: ElevatedButton(
-              onPressed: () => function.call(),
+              onPressed: function,
               style: ElevatedButton.styleFrom(
                 backgroundColor: theme.primaryColor,
                 padding: const EdgeInsets.symmetric(vertical: 14),

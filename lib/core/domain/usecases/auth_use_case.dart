@@ -10,7 +10,14 @@ class AuthUseCase {
   final AuthRepo _repo;
   AuthUseCase( this._repo );
 
+  /// Restores the Firebase Auth session only when the user asked to be remembered.
   Future<Either<Failure, UserEntity>> verifyConnection() async {
+    final isRememberMe = await Session.localStorage.getRememberLogin();
+    if ( !isRememberMe ) {
+      await _repo.logout();
+      return left(UnauthorizedFailure("toast.error.user_unauthorized"));
+    }
+
     return _repo.verifyConnection();
   }
 
@@ -18,13 +25,13 @@ class AuthUseCase {
     return _repo.registerUserWithEmail(user, password);
   }
 
+  /// Only the e-mail is remembered; the session itself is kept by Firebase Auth.
   Future<Either<Failure, UserEntity>> loginWithEmail( String email, String password, bool isRememberMe ) async {
     await Session.localStorage.saveRememberLogin(isRememberMe);
     if ( isRememberMe ) {
-      await Future.wait([
-        Session.localStorage.saveLoginEmail(email),
-        Session.localStorage.saveLoginPassword(password),
-      ]);
+      await Session.localStorage.saveLoginEmail(email);
+    } else {
+      await Session.localStorage.deleteLoginEmail();
     }
 
     return _repo.loginWithEmail(email, password);
@@ -36,6 +43,15 @@ class AuthUseCase {
 
   Future<Either<Failure, void>> forgotPassword( String email ) async {
     return _repo.forgotPassword(email);
+  }
+
+  Future<Either<Failure, void>> logout() async {
+    final isRememberMe = await Session.localStorage.getRememberLogin();
+    if ( !isRememberMe ) {
+      await Session.localStorage.deleteLoginEmail();
+    }
+
+    return _repo.logout();
   }
 
 }

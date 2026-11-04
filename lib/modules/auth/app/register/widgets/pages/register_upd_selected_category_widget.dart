@@ -1,15 +1,37 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/domain/entities/coin_entity.dart';
+import 'package:ithring_vest/design_system/widgets/app_icon_widget.dart';
 import 'package:ithring_vest/design_system/widgets/default_button.dart';
+import 'package:ithring_vest/design_system/widgets/register_header_widget.dart';
+import 'package:ithring_vest/design_system/widgets/toast_widget.dart';
 import 'package:ithring_vest/modules/auth/app/register/cubit/register_cubit.dart';
-import 'package:ithring_vest/modules/auth/app/register/widgets/register_header_widget.dart';
 import 'package:ithring_vest/session.dart';
 
-class RegisterUpdSelectedCategoryWidget extends StatelessWidget {
+class RegisterUpdSelectedCategoryWidget extends StatefulWidget {
   final RegisterCubit cubit;
   final RegisterCategoriesSelectedState state;
   const RegisterUpdSelectedCategoryWidget({ super.key, required this.cubit, required this.state });
+
+  @override
+  State<RegisterUpdSelectedCategoryWidget> createState() => _RegisterUpdSelectedCategoryWidgetState();
+}
+
+class _RegisterUpdSelectedCategoryWidgetState extends State<RegisterUpdSelectedCategoryWidget> {
+
+  final _formKey = GlobalKey<FormState>();
+
+  RegisterCubit get cubit => widget.cubit;
+
+  RegisterCategoriesSelectedState get state => widget.state;
+
+  void _submit() {
+    if ( !( _formKey.currentState?.validate() ?? false ) ) {
+      return showError("toast.error.invalid_fields_red_validations");
+    }
+
+    cubit.validateUpdSelectedCategories();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -19,7 +41,7 @@ class RegisterUpdSelectedCategoryWidget extends StatelessWidget {
 
     return SingleChildScrollView(
       child: Form(
-        key: Session.formKey,
+        key: _formKey,
         child: Column(
           children: [
 
@@ -40,7 +62,7 @@ class RegisterUpdSelectedCategoryWidget extends StatelessWidget {
                     children: [
 
                       ListTile(
-                        leading: category.icon,
+                        leading: AppIconWidget(icon: category.icon, fallback: Icons.category_outlined),
                         title: Text(
                           FlutterI18n.translate(context, category.name),
                         ),
@@ -194,7 +216,7 @@ class RegisterUpdSelectedCategoryWidget extends StatelessWidget {
               ),
 
             DefaultButton(
-              function: cubit.validateUpdSelectedCategories,
+              function: _submit,
               text: "shared.btn_continue",
             ),
 

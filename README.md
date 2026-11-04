@@ -58,13 +58,13 @@ AWESOME_API_KEY=TODO
 ### :star: Compilação Bundle release da loja android
 
 ```sh
-    flutter build appbundle --release --dart-define-from-file=.env
+    flutter build appbundle --release --obfuscate --split-debug-info=build/symbols --no-tree-shake-icons --dart-define-from-file=.env
 ```
 
 ### :star2: Compilação APK release com ofuscação de codigo
 
 ```sh
-    flutter build apk --split-per-abi --release --dart-define-from-file=.env
+    flutter build apk --split-per-abi --release --obfuscate --split-debug-info=build/symbols --no-tree-shake-icons --dart-define-from-file=.env
 ```
 
 ## :gear: Flutter Setup

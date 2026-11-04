@@ -3,12 +3,11 @@ import 'package:injectable/injectable.dart';
 import 'package:ithring_vest/core/data/datasource/utils/firebase_utils.dart';
 import 'package:ithring_vest/core/data/exceptions/exception.dart';
 import 'package:ithring_vest/core/data/model/account_model.dart';
-import 'package:ithring_vest/core/domain/enums/step_missing_enum.dart';
 import 'package:ithring_vest/session.dart';
 
 abstract class AccountDataSource {
   Future<List<AccountModel>> getUserAccounts( bool isBlockedFilter );
-  Future<void> createUserAccount( AccountModel model );
+  Future<void> createUserAccount( AccountModel model, { Map<String, dynamic>? userStatus } );
   Future<void> updateUserAccount( AccountModel model );
   Future<void> deleteUserAccount( String accountId );
 }
@@ -20,86 +19,22 @@ class AccountDataSourceImpl implements AccountDataSource {
   AccountDataSourceImpl( this.db, this.utils );
 
   static const moduleName = "Accounts";
-  
+
+  CollectionReference<Map<String, dynamic>> _accounts( String userId ) => db.collection("accounts").doc(userId).collection(userId);
+
+  /// Returns the flat list; the hierarchy and aggregators are built in the domain.
   @override
   Future<List<AccountModel>> getUserAccounts( bool isBlockedFilter ) async {
     try {
       final userId = utils.validateUser(moduleName);
 
-      final snapshot = await db.collection("accounts")
-        .doc(userId)
-        .collection(userId)
+      final snapshot = await _accounts(userId)
         .where("is_blocked", isEqualTo: isBlockedFilter)
         .get();
 
-      final list = snapshot.docs
+      return snapshot.docs
           .map((doc) => AccountModel.fromJson(doc.data()))
           .toList();
-
-      final List<AccountModel> fatherList = List.from(list);
-      fatherList.retainWhere((account) => account.father.trim().isNotEmpty);
-
-      list.removeWhere((account) => account.father.trim().isNotEmpty);
-
-      for ( final account in fatherList ) {
-        final fatherAccountIdIndex = list.indexWhere((element) => element.id.trim() == account.father.trim());
-
-        if ( !fatherAccountIdIndex.isNegative ) {
-          final fatherAccount = list[fatherAccountIdIndex];
-          list.removeAt(fatherAccountIdIndex);
-
-          AccountModel fatherModel;
-
-          if ( account.isInvestmentAccount ) {
-            final newInvestmentChildren = List<AccountModel>.from(fatherAccount.investmentChildren)..add(account);
-            fatherModel = fatherAccount.copyModelWith(
-              investmentChildren: newInvestmentChildren,
-            );
-          } else {
-            final newAccountsChildren = List<AccountModel>.from(fatherAccount.accountsChildren)..add(account);
-            fatherModel = fatherAccount.copyModelWith(
-              accountsChildren: newAccountsChildren,
-            );
-          }
-
-          list.insert(fatherAccountIdIndex, fatherModel);
-          list.removeWhere((element) => element.id.trim() == account.id.trim());
-        }
-
-      }
-
-      fatherList.clear();
-
-      final List<AccountModel> tempList = List.from(list);
-
-      for ( final account in tempList ) {
-
-        int investmentAmount = 0;
-        int childrenAmount = 0;
-
-        for ( final item in account.investmentChildren ) {
-          investmentAmount += Session.coinFormatter.maskToInt(item.amount);
-        }
-
-        for ( final item in account.accountsChildren ) {
-          childrenAmount += Session.coinFormatter.maskToInt(item.amount);
-        }
-
-        final int totalAmount = Session.coinFormatter.maskToInt(account.amount) + investmentAmount + childrenAmount;
-
-        final accountIndex = list.indexWhere((element) => element.id.trim() == account.id);
-        final fatherAccount = list[accountIndex];
-        list.removeAt(accountIndex);
-
-        list.insert(accountIndex, fatherAccount.copyModelWith(
-          investmentAmount: investmentAmount,
-          childrenAmount: childrenAmount,
-          totalAmount: totalAmount,
-        ));
-
-      }
-
-      return list..sort((a, b) => a.amount.compareTo(b.amount));
 
     } on UnauthorizedException {
       rethrow;
@@ -112,19 +47,20 @@ class AccountDataSourceImpl implements AccountDataSource {
     }
   }
 
+  /// [userStatus], when informed, updates the register step in the same batch.
   @override
-  Future<void> createUserAccount( AccountModel model ) async {
+  Future<void> createUserAccount( AccountModel model, { Map<String, dynamic>? userStatus } ) async {
     try {
       final userId = utils.validateUser(moduleName);
 
       final WriteBatch batch = db.batch();
-      final DocumentReference docRef = db.collection("accounts").doc(userId).collection(userId).doc(model.id);
-      batch.set(docRef, model.toJson());
-      await batch.commit();
+      batch.set(_accounts(userId).doc(model.id), model.toJson());
 
-      if ( Session.user.stepMissing.trim() == StepMissingEnum.accounts.name ) {
-        await db.collection("users").doc(userId).update(Session.user.updStatusRegisterJson());
+      if ( userStatus != null ) {
+        batch.update(db.collection("users").doc(userId), userStatus);
       }
+
+      await batch.commit();
 
     } on UnauthorizedException {
       rethrow;
@@ -141,14 +77,7 @@ class AccountDataSourceImpl implements AccountDataSource {
   Future<void> updateUserAccount( AccountModel model ) async {
     try {
       final userId = utils.validateUser(moduleName);
-
-      final WriteBatch batch = db.batch();
-      final DocumentReference docRef = db.collection("accounts")
-          .doc(userId)
-          .collection(userId)
-          .doc(model.id);
-      batch.update(docRef, model.updateJson());
-      await batch.commit();
+      await _accounts(userId).doc(model.id).update(model.updateJson());
 
     } on UnauthorizedException {
       rethrow;
@@ -165,10 +94,7 @@ class AccountDataSourceImpl implements AccountDataSource {
   Future<void> deleteUserAccount( String accountId ) async {
     try {
       final userId = utils.validateUser(moduleName);
-      final WriteBatch batch = db.batch();
-      final DocumentReference docRef = db.collection("accounts").doc(userId).collection(userId).doc(accountId);
-      batch.delete(docRef);
-      await batch.commit();
+      await _accounts(userId).doc(accountId).delete();
 
     } on UnauthorizedException {
       rethrow;

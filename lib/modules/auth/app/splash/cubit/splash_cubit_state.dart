@@ -10,3 +10,15 @@ abstract class SplashCubitState extends Equatable {
 class SplashInitialState extends SplashCubitState {
   const SplashInitialState();
 }
+
+class SplashUnauthenticatedState extends SplashCubitState {
+  const SplashUnauthenticatedState();
+}
+
+class SplashAuthenticatedState extends SplashCubitState {
+  final bool isRegisterFinished;
+  const SplashAuthenticatedState({ required this.isRegisterFinished });
+
+  @override
+  List<Object?> get props => [isRegisterFinished];
+}

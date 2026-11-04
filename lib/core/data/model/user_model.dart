@@ -42,10 +42,11 @@ class UserModel extends UserEntity with Equatable {
     );
   }
 
+  /// No third-party avatar service: the UI shows the user's initials.
   UserModel setRegisterData( String id ) {
     return UserModel(
       id: id,
-      photoUrl: "https://ui-avatars.com/api/?name=$name",
+      photoUrl: "",
       name: name,
       email: email,
       coinAcronym: coinAcronym,

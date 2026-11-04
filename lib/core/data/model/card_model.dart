@@ -5,20 +5,24 @@ import 'package:ithring_vest/session.dart';
 class CardModel extends CardEntity with Equatable {
   CardModel({ required super.name, required super.accountId, required super.coinAcronym, required super.coinSymbol, required super.thousandSeparator, required super.decimalSeparator, required super.instatementAmount, required super.valueLimit, required super.valueSpent, required super.percentage, required super.closedDate, required super.dueDate, required super.decimalPlaces, super.id, super.isActive });
 
+  /// Currency fields are required: a card without them is a corrupted document.
   factory CardModel.fromJson( Map<String, dynamic> json ) {
-
     final decimalPlaces = json["decimal_places"] as int;
     final coinSymbol = json["coin_symbol"] as String;
     final thousandSeparator = json["thousand_separator"] as String;
     final decimalSeparator = json["decimal_separator"] as String;
 
+    String format( Object? value ) {
+      return Session.coinFormatter.intToCoin(value as int, leftSymbol: coinSymbol, thousandSeparator: thousandSeparator, decimalSeparator: decimalSeparator, decimalPlaces: decimalPlaces);
+    }
+
     return CardModel(
       id: json["id"] as String,
       accountId: json["account_id"] as String,
       name: json["name"] as String,
-      valueLimit: Session.coinFormatter.intToCoin(json["value_limit"] as int, thousandSeparator: thousandSeparator, decimalSeparator: decimalSeparator, decimalPlaces: decimalPlaces),
-      valueSpent: Session.coinFormatter.intToCoin(json["value_spent"] as int, thousandSeparator: thousandSeparator, decimalSeparator: decimalSeparator, decimalPlaces: decimalPlaces),
-      instatementAmount: Session.coinFormatter.intToCoin(json["installment_amount"] as int, thousandSeparator: thousandSeparator, decimalSeparator: decimalSeparator, decimalPlaces: decimalPlaces),
+      valueLimit: format(json["value_limit"]),
+      valueSpent: format(json["value_spent"]),
+      instatementAmount: format(json["installment_amount"]),
       percentage: Session.coinFormatter.intToPercentage(json["percentage"] as int),
       isActive: json["is_active"] as bool,
       coinAcronym: json["coin_acronym"] as String,
@@ -55,5 +59,5 @@ class CardModel extends CardEntity with Equatable {
       decimalPlaces: entity.decimalPlaces,
     );
   }
-  
+
 }
