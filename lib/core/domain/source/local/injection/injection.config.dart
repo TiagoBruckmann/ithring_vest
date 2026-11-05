@@ -40,6 +40,7 @@ import 'package:ithring_vest/core/data/repositories/coin_repo.dart' as _i812;
 import 'package:ithring_vest/core/data/repositories/type_account_repo.dart'
     as _i902;
 import 'package:ithring_vest/core/data/repositories/user_repo.dart' as _i788;
+import 'package:ithring_vest/core/domain/source/local/app_clock.dart' as _i729;
 import 'package:ithring_vest/core/domain/source/local/injection/module/external_module.dart'
     as _i399;
 import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx.dart'
@@ -89,6 +90,7 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i726.FinancialHealthUseCase>(
         () => const _i726.FinancialHealthUseCase());
     gh.singleton<_i311.ConnectionMobx>(() => _i311.ConnectionMobx());
+    gh.lazySingleton<_i729.AppClock>(() => const _i729.AppClock());
     gh.lazySingleton<_i974.FirebaseFirestore>(() => externalModule.firestore);
     gh.lazySingleton<_i59.FirebaseAuth>(() => externalModule.firebaseAuth);
     gh.lazySingleton<_i519.Client>(() => externalModule.httpClient);
@@ -100,6 +102,11 @@ extension GetItInjectableX on _i174.GetIt {
         () => _i372.FirebaseUtilsImpl(gh<_i59.FirebaseAuth>()));
     gh.factory<_i53.TypeAccountDataSource>(
         () => _i53.TypeAccountDataSourceImpl(gh<_i974.FirebaseFirestore>()));
+    gh.factory<_i830.CategoryDataSource>(() => _i830.CategoryDataSourceImpl(
+          gh<_i974.FirebaseFirestore>(),
+          gh<_i372.FirebaseUtils>(),
+          gh<_i729.AppClock>(),
+        ));
     gh.factory<_i471.AuthRepo>(
         () => _i471.AuthRepoImpl(gh<_i975.AuthDataSource>()));
     gh.factory<_i363.CoinDataSource>(
@@ -118,10 +125,6 @@ extension GetItInjectableX on _i174.GetIt {
         ));
     gh.factory<_i527.TypeAccountUseCase>(
         () => _i527.TypeAccountUseCase(gh<_i902.TypeAccountRepo>()));
-    gh.factory<_i830.CategoryDataSource>(() => _i830.CategoryDataSourceImpl(
-          gh<_i974.FirebaseFirestore>(),
-          gh<_i372.FirebaseUtils>(),
-        ));
     gh.factory<_i390.CardDataSource>(() => _i390.CardDataSourceImpl(
           gh<_i974.FirebaseFirestore>(),
           gh<_i372.FirebaseUtils>(),
