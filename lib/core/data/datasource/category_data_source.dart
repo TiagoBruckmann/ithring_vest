@@ -3,6 +3,7 @@ import 'package:injectable/injectable.dart';
 import 'package:ithring_vest/core/data/datasource/utils/firebase_utils.dart';
 import 'package:ithring_vest/core/data/exceptions/exception.dart';
 import 'package:ithring_vest/core/data/model/category_model.dart';
+import 'package:ithring_vest/core/domain/source/local/app_clock.dart';
 import 'package:ithring_vest/session.dart';
 
 abstract class CategoryDataSource {
@@ -18,7 +19,8 @@ abstract class CategoryDataSource {
 class CategoryDataSourceImpl implements CategoryDataSource {
   final FirebaseFirestore db;
   final FirebaseUtils utils;
-  CategoryDataSourceImpl( this.db, this.utils );
+  final AppClock _clock;
+  CategoryDataSourceImpl( this.db, this.utils, this._clock );
 
   static const moduleName = "Categories";
   static const int _batchLimit = 500;
@@ -176,7 +178,7 @@ class CategoryDataSourceImpl implements CategoryDataSource {
 
   /// Budget month of the user (local time), used as the categories document key.
   String _currentMonthKey() {
-    final dateNow = DateTime.now();
+    final dateNow = _clock.now();
     return "${dateNow.year}-${Session.utils.parseNumberLessThan10(dateNow.month)}";
   }
 

@@ -4,6 +4,12 @@ import 'package:ithring_vest/session.dart';
 class CoinFormatter {
   static const int _defaultMinorUnitDivisor = 100;
 
+  /// Largest amount accepted in any currency: 999.999.999.999,99 (product rule), stored as value x 100.
+  static const int maxAmountInCents = 99999999999999;
+
+  /// Integer digits of [maxAmountInCents] (999.999.999.999): more than this is above the ceiling.
+  static const int _maxIntegerDigits = 12;
+
   String intToCoin( int value, { String? leftSymbol, String? thousandSeparator, String? decimalSeparator, int? decimalPlaces }) {
     return _coinMask(intToDouble(value), leftSymbol: leftSymbol, thousandSeparator: thousandSeparator, decimalSeparator: decimalSeparator, decimalPlaces: decimalPlaces);
   }
@@ -23,8 +29,16 @@ class CoinFormatter {
     return double.tryParse(parsedValue) ?? 0.0;
   }
 
+  /// Throws a [FormatException] when the value is above [maxAmountInCents]: the forms validate it
+  /// first ([exceedsMaxAmount]), so a value that big here is never silently turned into 0.
   int maskToInt( String value, { String? thousandSeparator, String? decimalSeparator }) {
     return _decimalStringToInt(_removeMask(value, thousandSeparator: thousandSeparator, decimalSeparator: decimalSeparator));
+  }
+
+  /// Whether a masked value is above the ceiling ([maxAmountInCents]). Use the separators of the
+  /// currency of the field, as in [maskToInt].
+  bool exceedsMaxAmount( String value, { String? thousandSeparator, String? decimalSeparator }) {
+    return _exceedsMaxAmount(_removeMask(value, thousandSeparator: thousandSeparator, decimalSeparator: decimalSeparator));
   }
 
   /// Truncates (does not round) — current product rule.
@@ -35,7 +49,20 @@ class CoinFormatter {
       return 0;
     }
 
+    // toStringAsFixed switches to exponent notation from 1e21 on; anything that big is above the ceiling anyway.
+    if ( value.abs() >= 1e21 ) {
+      throw const FormatException(_aboveMaxMessage);
+    }
+
     return _decimalStringToInt(value.toStringAsFixed(6));
+  }
+
+  static const String _aboveMaxMessage = "amount_above_max";
+
+  bool _exceedsMaxAmount( String decimal ) {
+    final unsigned = decimal.startsWith("-") ? decimal.substring(1) : decimal;
+    final integerDigits = unsigned.split(".").first.replaceFirst(RegExp(r'^0+'), "");
+    return integerDigits.length > _maxIntegerDigits;
   }
 
   /// Converts a decimal text ("1234.5") to minor units (123450) using only integer math.
@@ -45,6 +72,11 @@ class CoinFormatter {
     final parts = ( isNegative ? value.substring(1) : value ).split(".");
     if ( parts.isEmpty || parts.length > 2 ) {
       return 0;
+    }
+
+    // Never wraps around or returns 0 for a huge value (the amount itself is not in the message: no financial data in logs).
+    if ( _exceedsMaxAmount(value) ) {
+      throw const FormatException(_aboveMaxMessage);
     }
 
     final integerPart = int.tryParse(parts.first.isEmpty ? "0" : parts.first);
@@ -112,14 +144,32 @@ class CoinFormatter {
     ).text;
   }
 
+  bool _hasLeadingDecimalSeparator( String value, int firstDigit, String? decimalSeparator ) {
+    if ( firstDigit == 0 ) {
+      return false;
+    }
+
+    final previous = value[firstDigit - 1];
+    final isDecimalSeparator = ( decimalSeparator != null && decimalSeparator.isNotEmpty )
+        ? previous == decimalSeparator
+        : previous == "," || previous == ".";
+    if ( !isDecimalSeparator ) {
+      return false;
+    }
+
+    return firstDigit == 1 || value[firstDigit - 2].trim().isEmpty;
+  }
+
   String _removeMask( String value, { String? thousandSeparator, String? decimalSeparator }) {
     final firstDigit = value.indexOf(RegExp(r'\d'));
     if ( firstDigit.isNegative ) {
       return "";
     }
 
-    // Ignores the currency symbol, which may contain separator characters (e.g. "S/.").
-    String number = value.substring(firstDigit);
+    // Ignores the currency symbol, which may contain separator characters (e.g. "S/."), but keeps a
+    // leading decimal separator (".5" is 0.50, not 5.00) when it starts the text or follows a space.
+    final start = _hasLeadingDecimalSeparator(value, firstDigit, decimalSeparator) ? firstDigit - 1 : firstDigit;
+    String number = value.substring(start);
 
     if ( decimalSeparator != null && decimalSeparator.isNotEmpty ) {
       if ( thousandSeparator != null && thousandSeparator.isNotEmpty ) {

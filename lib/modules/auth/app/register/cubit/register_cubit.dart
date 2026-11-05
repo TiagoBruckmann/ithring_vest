@@ -286,11 +286,19 @@ class RegisterCubit extends Cubit<RegisterState> {
 
         // Parsed with the category currency separators (falls back to the user's currency).
         final hasOwnCoin = category.thousandSeparator.trim().isNotEmpty || category.decimalSeparator.trim().isNotEmpty;
+        final thousandSeparator = hasOwnCoin ? category.thousandSeparator : Session.user.thousandSeparator;
+        final decimalSeparator = hasOwnCoin ? category.decimalSeparator : Session.user.decimalSeparator;
+
+        // Above the ceiling the form validator shows the message; keep the last valid limit meanwhile.
+        if ( Session.coinFormatter.exceedsMaxAmount(newValueLimit, thousandSeparator: thousandSeparator, decimalSeparator: decimalSeparator) ) {
+          return category;
+        }
+
         return category.copyWith(
           valueLimit: Session.coinFormatter.maskToInt(
             newValueLimit,
-            thousandSeparator: hasOwnCoin ? category.thousandSeparator : Session.user.thousandSeparator,
-            decimalSeparator: hasOwnCoin ? category.decimalSeparator : Session.user.decimalSeparator,
+            thousandSeparator: thousandSeparator,
+            decimalSeparator: decimalSeparator,
           ),
         );
       }).toList();

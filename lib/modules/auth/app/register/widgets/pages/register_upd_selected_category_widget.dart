@@ -91,7 +91,11 @@ class _RegisterUpdSelectedCategoryWidgetState extends State<RegisterUpdSelectedC
                                   TextFormField(
                                     controller: state.getController(category.id),
                                     keyboardType: TextInputType.number,
-                                    validator: (value) => Session.fieldsValidation.validateValueLimitCategory(value ?? ""),
+                                    validator: (value) => Session.fieldsValidation.validateValueLimitCategory(
+                                      value ?? "",
+                                      thousandSeparator: category.thousandSeparator,
+                                      decimalSeparator: category.decimalSeparator,
+                                    ),
                                     onChanged: (value) => cubit.updateValueLimitCategory(category.id, value),
                                     decoration: InputDecoration(
                                       hintText: Session.coinFormatter.intToCoin(1050),

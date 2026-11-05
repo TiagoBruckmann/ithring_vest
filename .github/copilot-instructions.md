@@ -135,7 +135,7 @@ lib/
 │   │       │   ├── injection/   # get_it + injectable (+ module/external_module.dart)
 │   │       │   └── mobx/        # stores MobX globais: <entity>/<entity>_mobx.dart
 │   │       └── remote/     # app_events, crash, performance
-│   ├── routes/             # go_router + navigation
+│   ├── routes/             # go_router + navigation; paths/ = constantes de rota de todos os módulos (<feature>_path.dart)
 │   ├── services/           # firebase_options, language_service, notification_service
 │   └── utils/              # validações e helpers
 ├── design_system/
@@ -144,7 +144,7 @@ lib/
 │   └── widgets/            # widgets compartilhados; widgets/pages/ = formulários reutilizáveis (conta, cartão)
 ├── modules/
 │   └── <feature>/          # hoje: auth, dashboard, wallet
-│       ├── routes/         # <feature>_path.dart, <feature>_route.dart
+│       ├── routes/         # <feature>_route.dart (os paths ficam em core/routes/paths)
 │       └── app/            # pages; cubit/ (cubit + state); widgets/
 ├── session.dart            # singletons de sessão (usuário atual, formatters, serviços)
 └── main.dart
@@ -325,7 +325,7 @@ abstract class _QuoteMobx with Store {
 
 - **DI:** `get_it` + `injectable` (`@injectable`, `@lazySingleton`, `@singleton`, `@module`). Registre contratos, não implementações: `@Injectable( as: AccountRepo )`, `@Injectable( as: AccountDataSource )`.
 - Dependências externas (`FirebaseFirestore`, `FirebaseAuth`, `http.Client`) ficam no `ExternalModule` (`core/domain/source/local/injection/module/external_module.dart`).
-- **Navegação:** `go_router`. Rotas em `core/routes` e em `modules/<feature>/routes` (`<feature>_path.dart` + `<feature>_route.dart`). Use constantes para nomes/paths.
+- **Navegação:** `go_router`. Paths (constantes) de todos os módulos em `core/routes/paths/<feature>_path.dart`, para que módulos e `design_system` naveguem sem importar outro módulo; as rotas (`GoRoute`) em `modules/<feature>/routes/<feature>_route.dart`. Use constantes para nomes/paths.
 - **Guarda de rotas:** `redirect` centralizado em `RouterRegister` (sem usuário → apresentação; cadastro incompleto → cadastro). Não espalhe verificação de autenticação por tela.
 - **HTTP externo (cotação Brapi):** pacote `http`, com o `http.Client` injetado no DataSource de cotação (não existe `core/network`; se uma camada de client compartilhado for necessária, **proponha antes**). Defina timeout, trate status codes e converta erros em exceptions tipadas.
   - A cotação é buscada pelo **código ISO** da moeda (`acronym`, ex.: `BRL`), nunca pelo símbolo de exibição.
@@ -447,11 +447,15 @@ abstract class _QuoteMobx with Store {
 
 Regras completas em `.github/instructions/testing.instructions.md`. Resumo:
 
-- **Estado atual:** `mocktail` e `bloc_test` estão nas `dev_dependencies`; `test/` já existe e espelha `lib/`, com helpers em `test/helpers/` (mocks, fixtures e mock do `flutter_secure_storage`).
-- Tipos: **unitários** (UseCases, Repos, Cubits, Stores, formatters, cálculos), **widget tests**, **golden tests** e **integration tests**.
-- **Mocks:** `mocktail`. **Cubits:** `bloc_test`.
-- **Prioridade de cobertura:** regras financeiras do `product-context.md` (conversão de moeda, arredondamento, agregador de conta pai, exclusão bloqueada com saldo, preço médio, pontuação de saúde financeira, `CoinFormatter`).
-- **Meta:** ≥ 80% em `core/domain` e `core/data`.
+- **Estado atual:** `mocktail`, `bloc_test`, `fake_cloud_firestore`, `firebase_auth_mocks`, `firebase_core_platform_interface` e `integration_test` (SDK) estão nas `dev_dependencies`; `test/` espelha `lib/`, com helpers em `test/helpers/`; os fluxos ponta a ponta ficam em `integration_test/`.
+- **Os 4 tipos são obrigatórios** para o que for desenvolvido:
+  - **unitários** — UseCases, Repos, DataSources (com `fake_cloud_firestore`/`firebase_auth_mocks`), Models, Entities, Cubits, Stores, formatters, utils e cálculos;
+  - **widget tests** — toda page e widget (loading, sucesso, vazio e erro);
+  - **golden tests** — telas e widgets visuais em **light e dark** (tag `golden`);
+  - **integration tests** — fluxos completos do usuário em `integration_test/`, com UseCases mockados via `getIt` (sem Firebase real).
+- **Mocks:** `mocktail`. **Cubits:** `bloc_test`. **Firestore/Auth:** `fake_cloud_firestore` / `firebase_auth_mocks`.
+- **Prioridade:** regras financeiras do `product-context.md` (conversão de moeda, arredondamento, agregador de conta pai, exclusão bloqueada com saldo, preço médio, pontuação de saúde financeira, `CoinFormatter`).
+- **Meta: 100% de cobertura de linhas em todo o `lib/`**, medida por `dart run tool/check_coverage.dart` (exclui só `*.g.dart`, `*.config.dart`, `firebase_options.dart` e `main.dart`). Código novo sem teste não está pronto.
 - `test/` **espelha** `lib/`; padrão **Arrange / Act / Assert**, nomes descritivos; sempre incluir casos de falha (`Left( Failure )`).
 
 ```dart
@@ -471,7 +475,8 @@ blocTest<RegisterCubit, RegisterState>(
 ## 12. Ambiente, CI/CD e dependências
 
 - **Sem flavors**: um único ambiente / projeto Firebase. Nunca use dados reais de usuários em testes; prefira o Firebase Emulator Suite quando possível.
-- **CI/CD:** GitHub Actions. Pipeline deve rodar: `flutter pub get`, `build_runner`, `flutter analyze`, `flutter test --coverage` (este último quando `test/` existir).
+- **Branches:** a branch padrão é a **`dev`**. Todo desenvolvimento é feito numa **branch nova criada a partir da `dev`** atualizada (`git checkout dev && git pull && git checkout -b <tipo>/<descricao>`), e o PR é aberto contra a `dev`. A `master` só recebe merge da `dev` (release). Nunca desenvolva direto na `dev` nem na `master`.
+- **CI/CD:** GitHub Actions, em push e PR para `dev` e `master`. Pipeline deve rodar: `flutter pub get`, `flutter analyze`, `flutter test --coverage --exclude-tags golden` e `dart run tool/check_coverage.dart` (falha abaixo de 100%).
 - **Dependências:** versões com caret (`^`), revisão periódica. Pergunte antes de adicionar ou atualizar major versions. `flutter_masked_text2` e os pacotes atuais continuam na stack.
 - **Flutter:** instalação global (sem FVM). Respeite Flutter 3.47.5 / Dart 3.13.4; não use APIs deprecated.
 - **Single package**; não crie estrutura multi-package.
@@ -489,6 +494,7 @@ blocTest<RegisterCubit, RegisterState>(
 - [ ] Textos via `flutter_i18n` em `pt.json` e `en.json`; cores do tema; `Semantics` aplicado.
 - [ ] Estilo do time: `if ( cond ) {` com espaços e chaves sempre.
 - [ ] Imports `package:ithring_vest/`; sem editar arquivos gerados.
-- [ ] Testes criados/atualizados e lembrete do `build_runner` quando aplicável.
+- [ ] Testes unitários, de widget, golden e de integração criados/atualizados; cobertura de 100% mantida (`tool/check_coverage.dart`); lembrete do `build_runner` quando aplicável.
+- [ ] Trabalho feito numa branch nova a partir da `dev`, com PR para a `dev`.
 - [ ] Regras de Firestore ou migrations do liquibase necessárias descritas ao usuário.
 - [ ] Nenhuma dependência nova sem confirmação.

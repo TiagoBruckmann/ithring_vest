@@ -7,6 +7,7 @@ class ExceptionMapper {
 
   static const String generalErrorKey = "toast.error.general";
   static const String serverErrorKey = "toast.error.server";
+  static const String loginFailedKey = "toast.error.login_failed";
 
   static Failure toFailure( Object error ) {
     return switch ( error ) {
@@ -15,7 +16,9 @@ class ExceptionMapper {
       EmailUsedException(:final message) => UsedEmailFailure(_keyOr(message, generalErrorKey)),
       InvalidEmailException(:final message) => InvalidEmailFailure(_keyOr(message, generalErrorKey)),
       UserNotFoundException(:final message) => UserNotFoundFailure(_keyOr(message, generalErrorKey)),
+      UserPwdNotFoundException(:final message) => UserPwdNotFoundFailure(_keyOr(message, loginFailedKey)),
       ServerExceptions(:final message) => ServerFailure(_keyOr(message, serverErrorKey)),
+      InvalidResponseExceptions(:final message) => InvalidResponseFailure(_keyOr(message, serverErrorKey)),
       GeneralException(:final message) => GeneralFailure(_keyOr(message, generalErrorKey)),
       _ => GeneralFailure(generalErrorKey),
     };

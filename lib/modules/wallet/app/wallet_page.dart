@@ -4,14 +4,15 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/card/card_mobx.dart';
+import 'package:ithring_vest/core/routes/paths/wallet_path.dart';
 import 'package:ithring_vest/design_system/widgets/app_icon_widget.dart';
 import 'package:ithring_vest/design_system/widgets/bottom_navigation_bar_widget.dart';
 import 'package:ithring_vest/design_system/widgets/default_icon_button.dart';
 import 'package:ithring_vest/design_system/widgets/store_result_listener.dart';
 import 'package:ithring_vest/design_system/widgets/verify_connection_widget.dart';
 import 'package:ithring_vest/modules/wallet/app/widgets/credit_card_widget.dart';
+import 'package:ithring_vest/modules/wallet/app/widgets/label_amount_row_widget.dart';
 import 'package:ithring_vest/modules/wallet/app/widgets/wallet_section_title_widget.dart';
-import 'package:ithring_vest/modules/wallet/routes/wallet_path.dart';
 import 'package:ithring_vest/session.dart';
 
 class WalletPage extends StatefulWidget {
@@ -133,37 +134,17 @@ class _WalletPageState extends State<WalletPage> {
                           child: AppIconWidget(icon: account.icon),
                         ),
                       ),
-                      title: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-
-                          Text(
-                            account.name,
-                            style: theme.textTheme.titleMedium,
-                          ),
-
-                          Text(
-                            account.formatAmount(account.totalAmount),
-                            style: theme.textTheme.titleMedium,
-                          ),
-
-                        ],
+                      title: LabelAmountRowWidget(
+                        label: account.name,
+                        amount: account.formatAmount(account.totalAmount),
+                        labelStyle: theme.textTheme.titleMedium,
+                        amountStyle: theme.textTheme.titleMedium,
                       ),
-                      subtitle: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-
-                          Text(
-                            FlutterI18n.translate(context, account.typeAccount),
-                            style: theme.textTheme.bodyMedium,
-                          ),
-
-                          Text(
-                            account.amount,
-                            style: theme.textTheme.bodyMedium,
-                          ),
-
-                        ],
+                      subtitle: LabelAmountRowWidget(
+                        label: FlutterI18n.translate(context, account.typeAccount),
+                        amount: account.amount,
+                        labelStyle: theme.textTheme.bodyMedium,
+                        amountStyle: theme.textTheme.bodyMedium,
                       ),
                       children: [
 
@@ -203,21 +184,11 @@ class _WalletPageState extends State<WalletPage> {
                                 child: AppIconWidget(icon: child.icon),
                               ),
                             ),
-                            title: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-
-                                Text(
-                                  child.name,
-                                  style: theme.textTheme.titleMedium,
-                                ),
-
-                                Text(
-                                  child.amount,
-                                  style: theme.textTheme.titleMedium,
-                                ),
-
-                              ],
+                            title: LabelAmountRowWidget(
+                              label: child.name,
+                              amount: child.amount,
+                              labelStyle: theme.textTheme.titleMedium,
+                              amountStyle: theme.textTheme.titleMedium,
                             ),
                             subtitle: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -303,22 +274,11 @@ class _WalletPageState extends State<WalletPage> {
 
                                         Padding(
                                           padding: const EdgeInsets.symmetric( vertical: 1 ),
-                                          child: Row(
-                                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                            spacing: 5,
-                                            children: [
-
-                                              Text(
-                                                FlutterI18n.translate(context, child.typeAccount),
-                                                style: theme.textTheme.bodyMedium,
-                                              ),
-
-                                              Text(
-                                                child.amount,
-                                                style: theme.textTheme.titleMedium,
-                                              ),
-
-                                            ],
+                                          child: LabelAmountRowWidget(
+                                            label: FlutterI18n.translate(context, child.typeAccount),
+                                            amount: child.amount,
+                                            labelStyle: theme.textTheme.bodyMedium,
+                                            amountStyle: theme.textTheme.titleMedium,
                                           ),
                                         ),
 

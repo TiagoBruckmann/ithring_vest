@@ -12,12 +12,22 @@ applyTo: "test/**"
 
 ## 1. Estado atual (leia primeiro)
 
-- `flutter_test`, **`mocktail`** e **`bloc_test`** já estão nas `dev_dependencies`.
+- `flutter_test`, **`mocktail`**, **`bloc_test`**, **`fake_cloud_firestore`**, **`firebase_auth_mocks`**, **`firebase_core_platform_interface`** e **`integration_test`** (SDK) já estão nas `dev_dependencies`.
 - `test/` já existe e espelha `lib/`. Reutilize os helpers:
     - `test/helpers/mocks.dart` — mocks de DataSources, Repos, UseCases e stores;
     - `test/helpers/fixtures/` — `buildAccount`, `buildUser` e as moedas `brl`, `usd`, `jpy`;
-    - `test/helpers/secure_storage_mock.dart` — `mockSecureStorage()`, armazenamento em memória para código que usa `Session.localStorage`.
-- Qualquer outro pacote de teste (ex.: `fake_cloud_firestore` para testar DataSources, `golden_toolkit`) exige aprovação do usuário.
+    - `test/helpers/secure_storage_mock.dart` — `mockSecureStorage()`, armazenamento em memória para código que usa `Session.localStorage`;
+    - `test/helpers/pump_app.dart` — `pumpApp( tester, widget, themeMode:, routes:, initialExtra:, textScale: )`, a casca do app para widget e golden tests;
+    - `test/helpers/firebase_platform_mocks.dart` — `setupFirebasePlatformMocks( crashlyticsCollectionEnabled: )`: Firebase falso (core, Crashlytics,
+      Analytics, Performance) para código que passa por `Session.crash`/`Session.appEvents`/`Session.performance`; registra os eventos enviados;
+    - `test/helpers/plugin_channel_mocks.dart` — canais de OneSignal, device_info_plus, url_launcher e package_info;
+    - `test/helpers/widget_test_helpers.dart` e `test/helpers/modules_test_helpers.dart` — `FakeConnectionMobx`, registro das stores no `getIt`,
+      helpers de golden e de toasts;
+    - `test/flutter_test_config.dart` — roda antes de cada arquivo e registra as fontes Roboto/Material Icons do SDK sob as famílias do tema
+      (sem isso a fonte de teste Ahem quebra layouts e goldens). Os avisos `google_fonts was unable to load font` na saída são esperados.
+      Estilos sem `fontFamily` (ex.: título do `AppBar`) continuam com a fonte padrão do teste (blocos) nos goldens; no aparelho usam a Roboto.
+- Qualquer outro pacote de teste (ex.: `golden_toolkit`, `network_image_mock`) exige aprovação do usuário.
+- **Meta: 100% de cobertura de linhas em todo o `lib/`**, com os **4 tipos de teste** obrigatórios: unitário, widget, golden e integração (seção 7).
 - Flutter 3.47.5 / Dart 3.13.4.
 
 ---
@@ -30,7 +40,7 @@ applyTo: "test/**"
 test/
 ├── core/
 │   ├── data/
-│   │   ├── datasource/     # account_data_source_test.dart (opcional; exige Firestore falso)
+│   │   ├── datasource/     # account_data_source_test.dart (fake_cloud_firestore / firebase_auth_mocks)
 │   │   ├── model/          # account_model_test.dart
 │   │   └── repositories/   # account_repo_test.dart
 │   └── domain/
@@ -105,7 +115,9 @@ Cubra nesta ordem. Cada item inclui os casos mínimos.
 6. **Saúde financeira** — limites das faixas Bom / No caminho / Ruim (0, valores de fronteira, 100) **somente** depois que a fórmula for definida; até lá, teste o comportamento atual e marque como provisório.
 7. **Repos** — cada exception mapeada para a `Failure` certa.
 8. **Cubits** — loading → sucesso / erro; botão de envio desabilitado durante loading (sem duplo envio).
-9. **Widgets e goldens** das telas-chave (login, dashboard, carteira, lançamentos) em **light e dark** e com fonte ampliada.
+9. **DataSources** — com `FakeFirebaseFirestore` e `MockFirebaseAuth`: caminhos das coleções, `WriteBatch`, filtros e exceptions lançadas.
+10. **Widgets e goldens** de **todas** as pages e widgets em **light e dark** (e com fonte ampliada nas telas-chave).
+11. **Integration tests** dos fluxos completos (seção 7.3).
 
 ---
 
@@ -162,10 +174,54 @@ void main() {
 ## 6. Rodando e reportando
 
 ```bash
-flutter test                       # tudo
-flutter test test/core/            # uma pasta
-flutter test --coverage            # cobertura (lcov em coverage/lcov.info)
+flutter test                                   # unitários + widget + golden
+flutter test test/core/                        # uma pasta
+flutter test --coverage --exclude-tags golden  # cobertura, igual à CI (lcov em coverage/lcov.info)
+dart run tool/check_coverage.dart              # verifica 100% em lib/ e lista linhas/arquivos sem cobertura
+flutter test --tags golden                     # só goldens
+flutter test integration_test                  # integration tests (emulador/dispositivo)
 ```
 
-- Meta: ≥ 80% em `core/domain` e `core/data`. **Não afirme números de cobertura que não mediu.**
+- **Meta: 100% de cobertura de linhas em todo o `lib/`.** Ficam fora apenas `*.g.dart`, `*.config.dart`,
+  `lib/core/services/firebase_options.dart` e `lib/main.dart` (bootstrap). O `tool/check_coverage.dart` conta como 0%
+  qualquer arquivo de `lib/` que nenhum teste carregue — não basta cobrir só os arquivos importados.
+- A cobertura é medida **sem** os goldens (`--exclude-tags golden`): toda linha de UI precisa ser coberta por widget test comum.
+- Linha realmente inalcançável em teste (ex.: chamada direta a SDK de plataforma) não é motivo para baixar a meta:
+  **sinalize** e proponha a extração para um wrapper injetável, pedindo confirmação antes de mudar `lib/`.
+- **Não afirme números de cobertura que não mediu.**
 - Ao terminar, reporte: testes criados, comando rodado e **saída real**, falhas encontradas no código de produção (sem corrigi-las silenciosamente) e casos que não puderam ser testados.
+
+---
+
+## 7. Widget, golden e integration tests
+
+### 7.1 Widget tests
+
+- Toda page e todo widget de `design_system/widgets` e `modules/*/app` tem um `<arquivo>_test.dart` espelhado em `test/`.
+- Monte a árvore com o helper `pumpApp` de `test/helpers/` (tema light/dark, `FlutterI18n` com `assets/languages`, `go_router`/`Session`
+  quando necessário). Stores e cubits vêm do `getIt` registrados com mocks (`getIt.registerSingleton<X>( mock )` no `setUp`, `getIt.reset()` no `tearDown`).
+- Cubra **loading, sucesso, vazio e erro**, interações (tap, digitação, validação de formulário) e efeitos (navegação, toast, diálogo).
+- Use `find.bySemanticsLabel` / `find.byType` / `find.byKey`; não dependa de texto traduzido quando houver alternativa estável.
+- Fontes: o `google_fonts` não pode buscar fonte na rede em teste (`GoogleFonts.config.allowRuntimeFetching = false` no helper).
+
+### 7.2 Golden tests
+
+- Arquivos separados `<arquivo>_golden_test.dart`, com `@Tags( ['golden'] )` no topo (a tag é declarada em `dart_test.yaml`).
+- Cada golden é gerado em **light e dark** (`goldens/<nome>_light.png` e `goldens/<nome>_dark.png`, ao lado do teste).
+- As imagens são geradas no **Windows** (máquina do dono do projeto) e versionadas. A CI roda com `--exclude-tags golden`,
+  porque a renderização muda entre sistemas operacionais.
+- Criar golden novo: `flutter test --update-goldens --tags golden <arquivo>`. **Atualizar** golden existente só com intenção explícita.
+- Use tamanho de tela fixo (`tester.view.physicalSize` + `devicePixelRatio`) e restaure no `addTearDown`.
+
+### 7.3 Integration tests
+
+- Ficam em `integration_test/` (fora de `test/`), um arquivo por fluxo: `login_flow_test.dart`, `register_flow_test.dart`,
+  `dashboard_flow_test.dart`, `wallet_flow_test.dart`.
+- Usam `IntegrationTestWidgetsFlutterBinding.ensureInitialized()` e o app real (rotas, tema, i18n), com os **UseCases mockados
+  via `getIt`**. **Nunca** usam Firebase real, rede real nem `.env`.
+- Cobrem o caminho feliz e pelo menos uma falha de cada fluxo (ex.: login com senha errada, carga de contas com erro).
+- Toque sempre com o `tapVisible` do `integration_test/helpers/app_harness.dart`: no aparelho real o `enterText` abre o
+  teclado virtual, que encolhe a tela depois que o offset do toque foi calculado; o helper fecha o teclado e espera o layout.
+- Rodam em emulador/dispositivo (`flutter test integration_test -d <id>`); não contam para a cobertura de `lib/`.
+- Sem dispositivo, dá para validá-los no host copiando a pasta para fora de `test/` (o `test/flutter_test_config.dart` inicializaria
+  outro binding): `cp -r integration_test zz_integration_tmp && flutter test zz_integration_tmp; rm -rf zz_integration_tmp`.

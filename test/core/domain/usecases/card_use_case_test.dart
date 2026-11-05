@@ -33,6 +33,7 @@ void main() {
 
   setUpAll( () {
     registerFallbackValue(buildCard());
+    registerFallbackValue(<String, dynamic>{});
   } );
 
   setUp( () {
@@ -64,6 +65,68 @@ void main() {
 
       final status = verify(() => repo.createCard(any(), userStatus: captureAny(named: "userStatus"))).captured.single as Map<String, dynamic>;
       expect(status["is_register_finished"], isTrue);
+    } );
+
+    test( 'should not touch the user status outside the register', () async {
+      // Arrange
+      when(() => repo.createCard(any(), userStatus: any(named: "userStatus"))).thenAnswer((_) async => right(buildCard()));
+
+      // Act
+      await useCase.createCard(buildCard(), user: buildUser());
+
+      // Assert
+      final status = verify(() => repo.createCard(any(), userStatus: captureAny(named: "userStatus"))).captured.single;
+      expect(status, isNull);
+    } );
+  } );
+
+  group( 'CardUseCase.getCards', () {
+    test( 'should return the repo cards', () async {
+      // Arrange
+      when(() => repo.getCards()).thenAnswer((_) async => right([buildCard()]));
+
+      // Act
+      final result = await useCase.getCards();
+
+      // Assert
+      expect(result.getOrElse((_) => []), [buildCard()]);
+    } );
+
+    test( 'should return the repo failure', () async {
+      // Arrange
+      when(() => repo.getCards()).thenAnswer((_) async => left(ServerFailure("toast.error.server")));
+
+      // Act
+      final result = await useCase.getCards();
+
+      // Assert
+      expect(result.getLeft().toNullable(), ServerFailure("toast.error.server"));
+    } );
+  } );
+
+  group( 'CardUseCase.updateCard', () {
+    test( 'should not update a card with invalid dates', () async {
+      // Act
+      final result = await useCase.updateCard(buildCard(closedDate: 10));
+
+      // Assert
+      expect(result.getLeft().toNullable(), BusinessRuleFailure("toast.error.invalid_dates"));
+      verifyNever(() => repo.updateCard(any()));
+    } );
+
+    test( 'should update with the amounts in minor units and the recalculated percentage', () async {
+      // Arrange
+      when(() => repo.updateCard(any())).thenAnswer((_) async => right(null));
+
+      // Act
+      final result = await useCase.updateCard(buildCard());
+
+      // Assert
+      expect(result.isRight(), isTrue);
+      final json = verify(() => repo.updateCard(captureAny())).captured.single as Map<String, dynamic>;
+      expect(json["value_limit"], 100000);
+      expect(json["value_spent"], 25000);
+      expect(json["percentage"], 2500);
     } );
   } );
 

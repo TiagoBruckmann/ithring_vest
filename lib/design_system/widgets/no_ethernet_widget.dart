@@ -1,39 +1,58 @@
 import "dart:async";
+
 import "package:flutter/material.dart";
 import "package:flutter_i18n/flutter_i18n.dart";
 
-class NoEthernetWidget extends StatelessWidget {
+class NoEthernetWidget extends StatefulWidget {
   const NoEthernetWidget({super.key});
+
+  @override
+  State<NoEthernetWidget> createState() => _NoEthernetWidgetState();
+}
+
+class _NoEthernetWidgetState extends State<NoEthernetWidget> {
+
+  final _statusNotifier = ValueNotifier<bool>(true);
+  final _opacityNotifier = ValueNotifier<double>(1);
+
+  /// Single animation timer, cancelled in [dispose] (it used to be created on every rebuild and never cancelled).
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 3), ( _ ) => _toggle());
+  }
+
+  void _toggle() {
+    if ( _opacityNotifier.value == 0 ) {
+      _statusNotifier.value = !_statusNotifier.value;
+      _opacityNotifier.value = 1;
+      return;
+    }
+
+    _opacityNotifier.value = 0;
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _statusNotifier.dispose();
+    _opacityNotifier.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
 
-    final statusNotifier = ValueNotifier<bool>(true);
-    final opacityNotifier = ValueNotifier<double>(1);
-
-    void changeStatus() {
-      Timer.periodic(const Duration(seconds: 3), (Timer t) {
-        if ( opacityNotifier.value == 0 ) {
-          statusNotifier.value = !statusNotifier.value;
-          opacityNotifier.value = 1;
-        } else {
-          opacityNotifier.value = 0;
-        }
-      });
-    }
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      changeStatus();
-    });
-
     return SafeArea(
       child: Scaffold(
         body: ValueListenableBuilder<double>(
-          valueListenable: opacityNotifier,
+          valueListenable: _opacityNotifier,
           builder: (context, opacity, _) {
 
             return ValueListenableBuilder<bool>(
-              valueListenable: statusNotifier,
+              valueListenable: _statusNotifier,
               builder: (context, status, _) {
 
                 return AnimatedContainer(

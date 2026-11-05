@@ -8,11 +8,6 @@ class InvalidResponseExceptions implements Exception {
   InvalidResponseExceptions( this.message );
 }
 
-class CacheExceptions implements Exception {
-  final String message;
-  CacheExceptions( this.message );
-}
-
 class WeekPasswordException implements Exception {
   final String message;
   WeekPasswordException( this.message );

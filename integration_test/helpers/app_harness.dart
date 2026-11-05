@@ -1,0 +1,252 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_i18n/flutter_i18n.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:fpdart/fpdart.dart';
+import 'package:ithring_vest/core/domain/entities/account_entity.dart';
+import 'package:ithring_vest/core/domain/entities/card_entity.dart';
+import 'package:ithring_vest/core/domain/entities/category_entity.dart';
+import 'package:ithring_vest/core/domain/entities/user_entity.dart';
+import 'package:ithring_vest/core/domain/failures/failure.dart';
+import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/card/card_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/categories/category_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/connection/connection_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/user/user_mobx.dart';
+import 'package:ithring_vest/core/domain/usecases/account_aggregator.dart';
+import 'package:ithring_vest/core/domain/usecases/account_use_case.dart';
+import 'package:ithring_vest/core/domain/usecases/auth_use_case.dart';
+import 'package:ithring_vest/core/domain/usecases/card_use_case.dart';
+import 'package:ithring_vest/core/domain/usecases/category_use_case.dart';
+import 'package:ithring_vest/core/domain/usecases/coin_use_case.dart';
+import 'package:ithring_vest/core/domain/usecases/financial_health_use_case.dart';
+import 'package:ithring_vest/core/domain/usecases/type_account_use_case.dart';
+import 'package:ithring_vest/core/domain/usecases/user_use_case.dart';
+import 'package:ithring_vest/core/routes/paths/auth_path.dart';
+import 'package:ithring_vest/core/routes/router_register.dart';
+import 'package:ithring_vest/core/services/language_service.dart';
+import 'package:ithring_vest/design_system/style/theme/themes.dart';
+import 'package:ithring_vest/modules/auth/app/login/cubit/login_cubit.dart';
+import 'package:ithring_vest/modules/auth/app/register/cubit/register_cubit.dart';
+import 'package:ithring_vest/modules/auth/app/splash/cubit/splash_cubit.dart';
+import 'package:ithring_vest/session.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:overlay_support/overlay_support.dart';
+
+import 'integration_fixtures.dart';
+import 'integration_mocks.dart';
+import 'platform_mocks.dart';
+
+/// Phone-sized surface (logical pixels) used by every flow.
+const Size flowScreenSize = Size( 390, 844 );
+
+/// Toasts (overlay_support) stay 4 seconds on screen.
+const Duration toastDuration = Duration( seconds: 5 );
+
+/// Runs once per file: fonts, fake Firebase core and mocktail fallback values.
+Future<void> setUpFlowEnvironment() async {
+  await loadSdkFonts();
+  await mockFirebaseCore();
+
+  registerFallbackValue(buildUser());
+  registerFallbackValue(const AccountEntity.empty());
+  registerFallbackValue(const CardEntity.empty());
+  registerFallbackValue(<CategoryEntity>[]);
+}
+
+/// The real app wiring (stores, cubits, router, theme, i18n) with every UseCase mocked.
+///
+/// Create one per test (`setUp`), adjust the stubs and call [pumpIthringVestApp].
+/// [dispose] resets getIt and the session, so no state leaks between flows.
+class AppHarness {
+
+  final MockAuthUseCase authUseCase = MockAuthUseCase();
+  final MockAccountUseCase accountUseCase = MockAccountUseCase();
+  final MockCardUseCase cardUseCase = MockCardUseCase();
+  final MockCategoryUseCase categoryUseCase = MockCategoryUseCase();
+  final MockCoinUseCase coinUseCase = MockCoinUseCase();
+  final MockTypeAccountUseCase typeAccountUseCase = MockTypeAccountUseCase();
+  final MockUserUseCase userUseCase = MockUserUseCase();
+
+  /// Backing map of the mocked flutter_secure_storage.
+  late Map<String, String> secureStorage;
+
+  /// What the mocked "backend" returns for the user accounts and cards; tests can change them
+  /// (e.g. add the created account) and the stores read them on the next load.
+  List<AccountEntity> accounts = [];
+  List<CardEntity> cards = [];
+
+  UserMobx get userMobx => getIt<UserMobx>();
+  AccountMobx get accountMobx => getIt<AccountMobx>();
+  CardMobx get cardMobx => getIt<CardMobx>();
+  CategoryMobx get categoryMobx => getIt<CategoryMobx>();
+
+  Future<void> setUp({ Map<String, String>? storage }) async {
+    await getIt.reset();
+    Session.user = UserEntity.empty();
+    secureStorage = mockSecureStorage(storage);
+
+    _register();
+    _stubDefaults();
+  }
+
+  Future<void> dispose() async {
+    await getIt.reset();
+    Session.user = UserEntity.empty();
+  }
+
+  /// Firebase Auth session restored by the splash ("lembrar de mim").
+  void signIn( UserEntity user ) {
+    when(authUseCase.verifyConnection).thenAnswer((_) async => right(user));
+  }
+
+  void _register() {
+    getIt
+      ..registerFactory<AccountAggregator>(() => const AccountAggregator())
+      ..registerFactory<FinancialHealthUseCase>(() => const FinancialHealthUseCase())
+      ..registerSingleton<ConnectionMobx>(FakeConnectionMobx())
+      ..registerFactory<AuthUseCase>(() => authUseCase)
+      ..registerFactory<AccountUseCase>(() => accountUseCase)
+      ..registerFactory<CardUseCase>(() => cardUseCase)
+      ..registerFactory<CategoryUseCase>(() => categoryUseCase)
+      ..registerFactory<CoinUseCase>(() => coinUseCase)
+      ..registerFactory<TypeAccountUseCase>(() => typeAccountUseCase)
+      ..registerFactory<UserUseCase>(() => userUseCase)
+      ..registerLazySingleton<CategoryMobx>(() => CategoryMobx(getIt(), getIt()))
+      ..registerLazySingleton<AccountMobx>(() => AccountMobx(getIt(), getIt(), getIt(), getIt()))
+      ..registerLazySingleton<CardMobx>(() => CardMobx(getIt(), getIt()))
+      ..registerLazySingleton<UserMobx>(() => UserMobx(getIt(), getIt(), getIt(), getIt(), getIt()))
+      ..registerFactory<SplashCubit>(() => SplashCubit(getIt(), getIt()))
+      ..registerFactory<LoginCubit>(() => LoginCubit(getIt(), getIt()))
+      ..registerFactory<RegisterCubit>(() => RegisterCubit(getIt(), getIt(), getIt(), getIt(), getIt()));
+  }
+
+  void _stubDefaults() {
+    // No Firebase Auth session: the splash goes to the presentation.
+    when(authUseCase.verifyConnection).thenAnswer((_) async => left(UnauthorizedFailure("toast.error.user_unauthorized")));
+    when(authUseCase.logout).thenAnswer((_) async => const Right<Failure, void>(null));
+
+    when(coinUseCase.getCoins).thenAnswer((_) async => right([brl, usd]));
+    when(typeAccountUseCase.getUserRegisterTypeAccounts).thenAnswer((_) async => right(typeAccounts));
+    when(typeAccountUseCase.getAllTypeAccounts).thenAnswer((_) async => right(typeAccounts));
+
+    when(categoryUseCase.getDefaultCategories).thenAnswer((_) async => right(defaultCategories));
+    when(categoryUseCase.getUserCategories).thenAnswer((_) async => right(userCategories()));
+
+    when(accountUseCase.getUserAccounts).thenAnswer((_) async => right(hierarchy(accounts)));
+    when(cardUseCase.getCards).thenAnswer((_) async => right(List.of(cards)));
+
+    // Pure rule (closing day before due day): keeps the real behavior.
+    when(() => cardUseCase.isValidDates(any())).thenAnswer((invocation) {
+      final card = invocation.positionalArguments.first as CardEntity;
+      return card.closedDate < card.dueDate;
+    });
+  }
+
+}
+
+/// Pumps the same shell as `main.dart` (OverlaySupport + MaterialApp.router with
+/// [RouterRegister.router], light/dark themes and the language_service delegates), starting at
+/// the splash like the real app. Firebase is never initialized for real.
+///
+/// [settle] false only pumps frames for a while: use it when a spinner stays on screen
+/// (e.g. a load failure), because `pumpAndSettle` would never finish.
+Future<void> pumpIthringVestApp( WidgetTester tester, { bool settle = true } ) async {
+  tester.view.physicalSize = flowScreenSize * 3;
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+
+  tester.platformDispatcher.localesTestValue = const [Locale( "pt", "BR" )];
+  addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+
+  // The router is a static singleton: every flow starts again from the splash.
+  RouterRegister.router.go(AuthPath.splashPath.splash);
+
+  await tester.pumpWidget(
+    OverlaySupport(
+      child: MaterialApp.router(
+        routerConfig: RouterRegister.router,
+        title: "IthringVest",
+        theme: Themes.lightTheme,
+        darkTheme: Themes.darkTheme,
+        supportedLocales: supportedLocale,
+        localizationsDelegates: localizationsDelegate,
+        debugShowCheckedModeBanner: false,
+        builder: ( context, child ) {
+
+          final theme = Theme.of(context);
+
+          return Scaffold(
+            backgroundColor: theme.scaffoldBackgroundColor,
+            body: child,
+          );
+
+        },
+      ),
+    ),
+  );
+
+  if ( !settle ) {
+    return pumpFor(tester, const Duration( seconds: 2 ));
+  }
+
+  await tester.pumpAndSettle();
+}
+
+/// Translates [key] with the loaded pt-BR file, so assertions follow the real texts.
+String tr( String key, { Map<String, String>? params } ) {
+  final context = Session.globalContext.currentContext;
+  if ( context == null ) {
+    throw StateError("pumpIthringVestApp must be called before tr()");
+  }
+
+  return FlutterI18n.translate(context, key, translationParams: params);
+}
+
+/// Scrolls until [finder] is visible and taps it.
+Future<void> tapVisible( WidgetTester tester, Finder finder ) async {
+  await hideKeyboard(tester);
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+/// On a real device `enterText` opens the soft keyboard, which shrinks the screen asynchronously
+/// (after the tap offset was computed), so a tap could land outside the button. Closes it and waits
+/// for the insets to settle; on the host (no keyboard) nothing is focused after the first frame.
+Future<void> hideKeyboard( WidgetTester tester ) async {
+  final focus = FocusManager.instance.primaryFocus;
+  // The focused node's context is the Focus widget built inside EditableText, so look upwards.
+  final isTextField = focus?.context?.findAncestorWidgetOfExactType<EditableText>() != null;
+  if ( focus != null && isTextField ) {
+    focus.unfocus();
+    await tester.pumpAndSettle();
+  }
+
+  // Real time: the platform sends the new view insets some frames after the keyboard starts closing.
+  const step = Duration( milliseconds: 100 );
+  for ( var waited = Duration.zero; waited < const Duration( seconds: 3 ); waited += step ) {
+    if ( tester.view.viewInsets.bottom == 0 ) {
+      break;
+    }
+    await Future<void>.delayed(step);
+    await tester.pump();
+  }
+  await tester.pumpAndSettle();
+}
+
+/// Pumps frames for [duration] without waiting for every animation to stop (spinners never do).
+Future<void> pumpFor( WidgetTester tester, Duration duration ) async {
+  const step = Duration( milliseconds: 100 );
+  for ( var elapsed = Duration.zero; elapsed < duration; elapsed += step ) {
+    await tester.pump(step);
+  }
+}
+
+/// Lets the toasts expire and unmounts the app, so no timer or reaction survives the test.
+Future<void> finishFlow( WidgetTester tester ) async {
+  await pumpFor(tester, toastDuration);
+  await tester.pumpWidget(const SizedBox.shrink());
+  await tester.pump();
+}

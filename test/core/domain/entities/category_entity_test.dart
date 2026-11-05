@@ -1,0 +1,144 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ithring_vest/core/domain/entities/category_entity.dart';
+import 'package:ithring_vest/session.dart';
+
+import '../../../helpers/fixtures/coin_fixtures.dart';
+import '../../../helpers/fixtures/domain_fixtures.dart';
+import '../../../helpers/fixtures/user_fixtures.dart';
+
+void main() {
+  setUp( () {
+    Session.user = buildUser();
+  } );
+
+  group( 'CategoryEntity.empty', () {
+    test( 'should be a BRL essential-free category without values', () {
+      // Act
+      const create = CategoryEntity.empty;
+      final category = create();
+
+      // Assert
+      expect(category.id, isEmpty);
+      expect(category.coinAcronym, "BRL");
+      expect(category.hasOwnCoin, isTrue);
+      expect(category.valueLimit, 0);
+      expect(category.valueSpent, 0);
+      expect(category.decimalPlaces, 2);
+      expect(category.isSelected, isFalse);
+      expect(category.isDefaultCoin, isTrue);
+    } );
+  } );
+
+  group( 'CategoryEntity.copyWith', () {
+    test( 'should keep every field when nothing is informed', () {
+      // Arrange
+      final category = buildCategory(coin: usd);
+
+      // Act
+      final copy = category.copyWith();
+
+      // Assert
+      expect(copy, category);
+    } );
+
+    test( 'should replace the limit, selection and every currency field', () {
+      // Arrange
+      final category = buildCategory(coin: null);
+
+      // Act
+      final copy = category.copyWith(valueLimit: 123, isSelected: true, isDefaultCoin: false, coin: jpy);
+
+      // Assert
+      expect(copy.valueLimit, 123);
+      expect(copy.isSelected, isTrue);
+      expect(copy.isDefaultCoin, isFalse);
+      expect(copy.coinAcronym, "JPY");
+      expect(copy.coinSymbol, "¥");
+      expect(copy.thousandSeparator, ",");
+      expect(copy.decimalSeparator, ".");
+      expect(copy.decimalPlaces, 0);
+      expect(copy.valueSpent, category.valueSpent);
+      expect(copy.icon, testIcon);
+    } );
+  } );
+
+  group( 'CategoryEntity.hasOwnCoin', () {
+    test( 'should be false for default categories without currency', () {
+      // Act / Assert
+      expect(buildCategory(coin: null).hasOwnCoin, isFalse);
+      expect(const CategoryEntity("id", "name", null, false, true, 0, 0, 0, 2, coinAcronym: "  ").hasOwnCoin, isFalse);
+    } );
+  } );
+
+  group( 'CategoryEntity JSON', () {
+    test( 'should persist its own currency and values in minor units', () {
+      // Arrange
+      final category = buildCategory(coin: usd, valueSpent: 1999);
+
+      // Act
+      final json = category.toJson();
+
+      // Assert
+      expect(json["id"], "category");
+      expect(json["name"], "name_category");
+      expect(json["coin_acronym"], "USD");
+      expect(json["coin_symbol"], "\$");
+      expect(json["thousand_separator"], ",");
+      expect(json["decimal_separator"], ".");
+      expect(json["decimal_places"], 2);
+      expect(json["icon"], testIcon.codePoint);
+      expect(json["icon_font_family"], testIcon.fontFamily);
+      expect(json["icon_color"], testIcon.color);
+      expect(json["value_limit"], 50000);
+      expect(json["value_spent"], 1999);
+      expect(json["percentage"], 0);
+      expect(json["is_essential_expense"], isTrue);
+      expect(json["is_revenue"], isFalse);
+      expect(DateTime.parse(json["created_at"] as String).isUtc, isTrue);
+    } );
+
+    test( 'should persist default categories with the user currency', () {
+      // Arrange
+      Session.user = buildUser();
+      const category = CategoryEntity("salary", "salary", null, true, false, 0, 0, 0, 2);
+
+      // Act
+      final json = category.toJson();
+
+      // Assert
+      expect(json["coin_acronym"], "BRL");
+      expect(json["coin_symbol"], "R\$");
+      expect(json["thousand_separator"], ".");
+      expect(json["decimal_separator"], ",");
+      expect(json["decimal_places"], 2);
+      expect(json["icon"], isNull);
+      expect(json["is_revenue"], isTrue);
+    } );
+
+    test( 'should send the currency and values on update', () {
+      // Arrange
+      final category = buildCategory(coin: null, valueLimit: 700, valueSpent: 300);
+
+      // Act
+      final json = category.updateJson();
+
+      // Assert
+      expect(json["id"], "category");
+      expect(json["coin_acronym"], "BRL");
+      expect(json["value_limit"], 700);
+      expect(json["value_spent"], 300);
+      expect(json["percentage"], 0);
+      expect(json.containsKey("name"), isFalse);
+      expect(DateTime.parse(json["updated_at"] as String).isUtc, isTrue);
+    } );
+  } );
+
+  group( 'CategoryEntity equality', () {
+    test( 'should compare by value', () {
+      // Act / Assert
+      expect(buildCategory(), buildCategory());
+      expect(buildCategory() == buildCategory(isRevenue: true), isFalse);
+      expect(buildCategory().toString(), "CategoryEntity(category, name_category, isRevenue: false, isEssentialExpense: true)");
+    } );
+  } );
+}

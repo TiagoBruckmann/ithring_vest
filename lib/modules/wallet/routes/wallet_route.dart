@@ -1,10 +1,10 @@
 import 'package:go_router/go_router.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/entities/card_entity.dart';
+import 'package:ithring_vest/core/routes/paths/wallet_path.dart';
 import 'package:ithring_vest/modules/wallet/app/create_upd_account_page.dart';
 import 'package:ithring_vest/modules/wallet/app/create_upd_credit_card_page.dart';
 import 'package:ithring_vest/modules/wallet/app/wallet_page.dart';
-import 'package:ithring_vest/modules/wallet/routes/wallet_path.dart';
 
 class WalletRoute {
   static final _paths = WalletPath();

@@ -26,9 +26,17 @@ class ToastWidget {
       child: Builder(
         builder: (context) {
 
-          final theme = Theme.of(context);
+          // The overlay is mounted above MaterialApp (OverlaySupport.global): without the app theme and a
+          // Material ancestor the text falls back to the debug style (huge font, yellow underline).
+          final appContext = Session.globalContext.currentContext;
+          final theme = ( appContext != null ) ? Theme.of(appContext) : Theme.of(context);
+          final textStyle = theme.textTheme.bodyMedium?.copyWith(color: textColor) ?? TextStyle(color: textColor);
 
-          return GestureDetector(
+          return Theme(
+            data: theme,
+            child: Material(
+            type: MaterialType.transparency,
+            child: GestureDetector(
             onTap: () => OverlaySupportEntry.of(context)!.dismiss(),
             onVerticalDragEnd: ( details ) {
               if ( details.primaryVelocity! < 0 ) {
@@ -64,9 +72,7 @@ class ToastWidget {
                       Expanded(
                         child: Text(
                           FlutterI18n.translate(context, message, translationParams: titleTranslationParams),
-                          style: TextStyle(
-                            color: textColor,
-                          ),
+                          style: textStyle,
                         ),
                       ),
 
@@ -82,9 +88,7 @@ class ToastWidget {
                           Expanded(
                             child: Text(
                               FlutterI18n.translate(context, subtitle!, translationParams: subtitleTranslationParams),
-                              style: TextStyle(
-                                color: textColor,
-                              ),
+                              style: textStyle,
                             ),
                           ),
 
@@ -95,6 +99,8 @@ class ToastWidget {
                 ],
               ),
             ),
+          ),
+          ),
           );
 
         },

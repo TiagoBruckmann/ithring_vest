@@ -14,6 +14,19 @@ part 'user_mobx.g.dart';
 @lazySingleton
 class UserMobx extends _UserMobx with _$UserMobx {
   UserMobx( super.accountMobx, super.categoryMobx, super.cardMobx, super.financialHealthUseCase, super.authUseCase );
+
+  /// Greeting key for an hour of the day (0-23): 5-11 morning, 12-17 afternoon, otherwise evening.
+  static String greetingForHour( int hour ) {
+    if ( hour >= 5 && hour < 12 ) {
+      return "morning";
+    }
+
+    if ( hour >= 12 && hour < 18 ) {
+      return "afternoon";
+    }
+
+    return "evening";
+  }
 }
 
 abstract class _UserMobx with Store {
@@ -51,14 +64,7 @@ abstract class _UserMobx with Store {
 
   @action
   void _getGreeting() {
-    final hour = DateTime.now().hour;
-    if ( hour >= 5 && hour < 12 ) {
-      greeting = "morning";
-    } else if ( hour >= 12 && hour < 18 ) {
-      greeting = "afternoon";
-    } else {
-      greeting = "evening";
-    }
+    greeting = UserMobx.greetingForHour(DateTime.now().hour);
   }
 
   @action

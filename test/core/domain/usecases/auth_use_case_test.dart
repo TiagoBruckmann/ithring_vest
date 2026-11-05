@@ -71,4 +71,53 @@ void main() {
       expect(storage.containsKey("login_email"), isFalse);
     } );
   } );
+
+  group( 'AuthUseCase pass-through', () {
+    test( 'should register the user with the informed password', () async {
+      // Arrange
+      final user = buildUser();
+      when(() => repo.registerUserWithEmail(user, "secret")).thenAnswer((_) async => right(user));
+
+      // Act
+      final result = await useCase.registerUserWithEmail(user, "secret");
+
+      // Assert
+      expect(result.getOrElse((_) => buildUser(id: "other")), user);
+    } );
+
+    test( 'should return the register failure', () async {
+      // Arrange
+      final user = buildUser();
+      when(() => repo.registerUserWithEmail(user, "123")).thenAnswer((_) async => left(WeekPasswordFailure("toast.error.week_password")));
+
+      // Act
+      final result = await useCase.registerUserWithEmail(user, "123");
+
+      // Assert
+      expect(result.getLeft().toNullable(), WeekPasswordFailure("toast.error.week_password"));
+    } );
+
+    test( 'should forward the google sign in result', () async {
+      // Arrange
+      when(() => repo.google()).thenAnswer((_) async => left(GeneralFailure("toast.error.general")));
+
+      // Act
+      final result = await useCase.google();
+
+      // Assert
+      expect(result.getLeft().toNullable(), GeneralFailure("toast.error.general"));
+    } );
+
+    test( 'should send the password reset e-mail', () async {
+      // Arrange
+      when(() => repo.forgotPassword("murtagh@example.com")).thenAnswer((_) async => right(null));
+
+      // Act
+      final result = await useCase.forgotPassword("murtagh@example.com");
+
+      // Assert
+      expect(result.isRight(), isTrue);
+      verify(() => repo.forgotPassword("murtagh@example.com")).called(1);
+    } );
+  } );
 }

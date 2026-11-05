@@ -39,8 +39,12 @@ dart run build_runner build --delete-conflicting-outputs
 flutter analyze
 
 # Testes (test/ espelha lib/; veja testing.instructions.md)
-flutter test
-flutter test --coverage
+flutter test                                   # unitários + widget + golden
+flutter test --coverage --exclude-tags golden  # cobertura (igual à CI)
+dart run tool/check_coverage.dart              # falha se a cobertura de lib/ < 100%
+flutter test --tags golden                     # só goldens
+flutter test --update-goldens --tags golden    # regenera goldens (só com intenção explícita)
+flutter test integration_test                  # integration tests (precisa de emulador/dispositivo)
 
 # Rodar o app
 flutter run --dart-define-from-file=.env
@@ -89,6 +93,8 @@ lib/
 - Hoje **toda** a camada `data`/`domain` fica em `core/`; os módulos contêm apenas `app/` e `routes/`. **Siga esse padrão.** Se uma feature nova tiver dados que nenhum outro módulo usa, **pergunte** antes de criar `data/`/`domain/` dentro do módulo.
 - Fluxo: `app → usecase → repo → data_source`. Cubit/MobX chamam **UseCase**, nunca Repo ou DataSource.
 - `modules/*` importa `core/` e `design_system/`. `core/` e `design_system/` nunca importam `modules/`. Um módulo não importa outro.
+  - Para navegar para outro módulo, use os paths de `core/routes/paths/<feature>_path.dart` (só constantes); os `GoRoute` ficam em `modules/<feature>/routes/<feature>_route.dart`.
+  - Exceção (ponto de composição): `core/routes/router_register.dart` registra as rotas dos módulos e o `injection.config.dart` (gerado) registra os cubits.
 - Firebase e HTTP **somente** em `core/data/datasource` (exceção: wrappers de infraestrutura em `core/domain/source/`).
 - Estado **global** → MobX (`core/domain/source/local/mobx`). Estado **local** (tela/feature) → Cubit.
 - `test/` **espelha** `lib/`; mocks, fixtures e helpers compartilhados ficam em `test/helpers/`.
@@ -97,11 +103,12 @@ lib/
 
 ## 4. Fluxo de trabalho do agente
 
+0. **Crie a branch.** A branch padrão é a **`dev`**. Antes de alterar qualquer arquivo, atualize a `dev` e crie uma branch nova a partir dela (`git checkout dev && git pull && git checkout -b <tipo>/<descricao>`, ex.: `feat/launches`, `fix/wallet-order`, `test/full-coverage`). Nunca desenvolva direto na `dev` nem na `master`.
 1. **Entenda antes de codar.** Leia os arquivos vizinhos e o `docs/product-context.md`; procure uma feature parecida para seguir o mesmo padrão.
 2. **Planeje em poucas linhas** quando a tarefa tocar mais de um arquivo ou camada.
 3. **Faça a menor mudança que resolve o problema.** Não refatore, renomeie ou reformate código fora do escopo.
-4. **Implemente a estrutura completa** de uma feature nova: datasource + model + repo + use case + Cubit/MobX + UI + testes.
-5. **Valide**: `flutter analyze` e `flutter test` (e `build_runner` se houver código gerado).
+4. **Implemente a estrutura completa** de uma feature nova: datasource + model + repo + use case + Cubit/MobX + UI + testes (unitários, widget, golden e integração).
+5. **Valide**: `flutter analyze`, `flutter test`, `flutter test --coverage --exclude-tags golden` + `dart run tool/check_coverage.dart` (e `build_runner` se houver código gerado).
 6. **Reporte**: o que mudou, o que foi validado, o que **não** foi validado, suposições e código legado encontrado que viola as regras.
 
 Em caso de ambiguidade que afete regra de negócio, segurança ou dados financeiros, **pergunte** em vez de assumir. Itens marcados como _(em aberto)_ no `product-context.md` **não têm regra**: não invente uma.
@@ -122,7 +129,7 @@ Em caso de ambiguidade que afete regra de negócio, segurança ou dados financei
 
 ### ⚠️ Pergunte antes
 
-- Adicionar, remover ou atualizar dependências (`pubspec.yaml`). `mocktail` e `bloc_test` já estão nas `dev_dependencies`; qualquer outra (ex.: `fake_cloud_firestore`) exige aprovação.
+- Adicionar, remover ou atualizar dependências (`pubspec.yaml`). `mocktail`, `bloc_test`, `fake_cloud_firestore`, `firebase_auth_mocks`, `firebase_core_platform_interface` e `integration_test` já estão nas `dev_dependencies`; qualquer outra exige aprovação.
 - Mudar o esquema de dados do Firestore (compatibilidade com o `ithring_vest_liquibase`). O app **ainda não foi lançado** e não há dados reais: hoje não é preciso compatibilidade com documentos antigos. Depois do lançamento, todo campo novo exige migration no liquibase ou leitura com valor padrão.
 - Qualquer mudança que exija nova regra no Firestore Security Rules (ficam só no console) ou dado novo nas coleções padrão (feito no liquibase).
 - Alterar configuração do Firebase/App Check/OneSignal, `analysis_options.yaml`, CI (GitHub Actions), `android/` ou `ios/`.
@@ -175,8 +182,9 @@ Future<void> loadAccounts( String userId ) async {
 Uma tarefa só está pronta quando:
 
 - [ ] `flutter analyze` passa sem warnings.
-- [ ] `flutter test` passa e há testes novos para o código novo (incluindo falhas e bordas numéricas).
-- [ ] Meta de cobertura de **≥ 80%** em `core/domain` e `core/data` não regrediu (quando houver medição).
+- [ ] `flutter test` passa e há testes novos para o código novo — **unitários, widget, golden (light e dark) e integração** — incluindo falhas e bordas numéricas.
+- [ ] Cobertura de linhas de **100%** em `lib/` (`dart run tool/check_coverage.dart`; exclui só `*.g.dart`, `*.config.dart`, `firebase_options.dart` e `main.dart`).
+- [ ] Trabalho feito numa branch criada a partir da `dev`, com PR aberto contra a `dev`.
 - [ ] Código gerado atualizado (`build_runner`) e sem edição manual de arquivos gerados.
 - [ ] Nenhum dado sensível em logs, eventos ou notificações.
 - [ ] Regras de `docs/product-context.md` respeitadas (hierarquia de contas, exclusão com saldo, moeda, cotação, pontuação).
@@ -189,6 +197,8 @@ Uma tarefa só está pronta quando:
 
 ## 8. Pull Requests e commits
 
+- **Branch padrão: `dev`.** Toda mudança nasce numa branch nova criada a partir da `dev` atualizada e volta por PR para a `dev`. A `master` só recebe merge da `dev` (release). Nunca commite direto na `dev` nem na `master`.
+- Nome da branch: `<tipo>/<descricao-curta>` em inglês (`feat/`, `fix/`, `refactor/`, `test/`, `docs/`, `chore/`).
 - Branches e commits pequenos e focados; **Conventional Commits** em inglês (`FEAT( accounts ): ...`, `FIX( wallet ): ...`).
 - Título do PR no mesmo padrão. Descrição com: **o quê**, **por quê**, **como testar** e screenshots (light e dark) quando houver UI.
 - Destaque no PR qualquer mudança em segurança, esquema do Firestore, regras a aplicar no console, migrations do liquibase, dependências ou regras financeiras.

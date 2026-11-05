@@ -1,8 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ithring_vest/core/domain/entities/coin_entity.dart';
+import 'package:ithring_vest/core/domain/entities/user_entity.dart';
 import 'package:ithring_vest/design_system/formatters/coin_formatter.dart';
+import 'package:ithring_vest/session.dart';
 
 import '../../helpers/fixtures/coin_fixtures.dart';
+import '../../helpers/fixtures/user_fixtures.dart';
 
 void main() {
   late CoinFormatter formatter;
@@ -18,6 +21,8 @@ void main() {
   int parse( String value, CoinEntity coin ) {
     return formatter.maskToInt(value, thousandSeparator: coin.thousandSeparator, decimalSeparator: coin.decimalSeparator);
   }
+
+  group( 'CoinFormatter edge cases', _additionalCoinFormatterTests );
 
   group( 'CoinFormatter.intToCoin', () {
     test( 'should format zero', () {
@@ -95,6 +100,177 @@ void main() {
     test( 'should return zero when the limit is zero or negative', () {
       expect(formatter.percentageMathOperation(0, 50), 0);
       expect(formatter.percentageMathOperation(-10, 50), 0);
+    } );
+  } );
+}
+
+void _additionalCoinFormatterTests() {
+  late CoinFormatter formatter;
+
+  setUp( () {
+    formatter = CoinFormatter();
+  } );
+
+  group( 'CoinFormatter.doubleToCoin', () {
+    test( 'should format a double with the informed currency data', () {
+      // Act
+      final result = formatter.doubleToCoin( 1000.5, leftSymbol: usd.symbol, thousandSeparator: ',', decimalSeparator: '.', decimalPlaces: 2 );
+
+      // Assert
+      expect( result, '\$ 1,000.50' );
+    } );
+
+    test( 'should fall back to the session user currency when no currency data is informed', () {
+      // Arrange
+      Session.user = buildUser();
+      addTearDown( () => Session.user = UserEntity.empty() );
+
+      // Act
+      final result = formatter.intToCoin( 123456 );
+
+      // Assert
+      expect( result, 'R\$ 1.234,56' );
+    } );
+
+    test( 'should format negative values', () {
+      // Act
+      final result = formatter.intToCoin( -1050, leftSymbol: 'R\$', thousandSeparator: '.', decimalSeparator: ',', decimalPlaces: 2 );
+
+      // Assert
+      expect( result, contains( '10,50' ) );
+    } );
+  } );
+
+  group( 'CoinFormatter.intToPercentage', () {
+    test( 'should format the stored percentage with two decimal places', () {
+      // Act / Assert
+      expect( formatter.intToPercentage( 2550 ), '25.50%' );
+    } );
+
+    test( 'should format the stored percentage without decimal places when precision is zero', () {
+      // Act / Assert
+      expect( formatter.intToPercentage( 2500, precision: 0 ), '25%' );
+    } );
+  } );
+
+  group( 'CoinFormatter.maskToDouble / stringToDouble', () {
+    test( 'should parse the masked value with the currency separators', () {
+      // Act / Assert
+      expect( formatter.maskToDouble( '\$ 1,000.50', thousandSeparator: ',', decimalSeparator: '.' ), 1000.5 );
+      expect( formatter.stringToDouble( 'R\$ 1.000,50', thousandSeparator: '.', decimalSeparator: ',' ), 1000.5 );
+    } );
+
+    test( 'should keep dots as decimal separator when there is no comma and no separator is informed', () {
+      // Act / Assert
+      expect( formatter.stringToDouble( '12.5' ), 12.5 );
+    } );
+
+    test( 'should ignore an empty thousand separator', () {
+      // Act / Assert
+      expect( formatter.maskToInt( '¥ 1000', thousandSeparator: '', decimalSeparator: '.' ), 100000 );
+    } );
+  } );
+
+  group( 'CoinFormatter.maskToInt edge cases', () {
+    test( 'should return zero when the text has more than one decimal point', () {
+      // Act / Assert
+      expect( formatter.maskToInt( '1.2.3' ), 0 );
+    } );
+
+    test( 'should read a value with zero integer part as cents', () {
+      // Act / Assert
+      expect( formatter.maskToInt( '0.5', thousandSeparator: ',', decimalSeparator: '.' ), 50 );
+    } );
+
+    test(
+      'should read a value without integer part (".5") as 50 cents',
+      () {
+        // Act / Assert
+        expect( formatter.maskToInt( '.5', thousandSeparator: ',', decimalSeparator: '.' ), 50 );
+      },
+    );
+
+    test( 'should still ignore a currency symbol that ends with a separator ("S/. 10.50")', () {
+      // Act / Assert
+      expect( formatter.maskToInt( 'S/. 10.50', thousandSeparator: ',', decimalSeparator: '.' ), 1050 );
+      expect( formatter.maskToInt( r'$ ,50', thousandSeparator: '.', decimalSeparator: ',' ), 50 );
+      expect( formatter.maskToInt( r'R$ ,5' ), 50 );
+    } );
+
+    test( 'should accept the ceiling 999.999.999.999,99 exactly', () {
+      // Act / Assert
+      expect( formatter.maskToInt( r'R$ 999.999.999.999,99', thousandSeparator: '.', decimalSeparator: ',' ), CoinFormatter.maxAmountInCents );
+      expect( formatter.exceedsMaxAmount( r'R$ 999.999.999.999,99', thousandSeparator: '.', decimalSeparator: ',' ), isFalse );
+    } );
+
+    test( 'should throw instead of returning 0 or wrapping around above the ceiling', () {
+      // Act / Assert
+      expect( () => formatter.maskToInt( r'R$ 1.000.000.000.000,00', thousandSeparator: '.', decimalSeparator: ',' ), throwsFormatException );
+      expect( () => formatter.maskToInt( '99999999999999999999,00' ), throwsFormatException );
+      expect( () => formatter.maskToInt( '92233720368547758,07' ), throwsFormatException );
+    } );
+
+    test( 'should flag values above the ceiling with the currency separators', () {
+      // Act / Assert
+      expect( formatter.exceedsMaxAmount( r'$ 1,000,000,000,000.00', thousandSeparator: ',', decimalSeparator: '.' ), isTrue );
+      expect( formatter.exceedsMaxAmount( r'$ 999,999,999,999.99', thousandSeparator: ',', decimalSeparator: '.' ), isFalse );
+      expect( formatter.exceedsMaxAmount( '-1000000000000' ), isTrue );
+      expect( formatter.exceedsMaxAmount( '000000000000001' ), isFalse );
+    } );
+  } );
+
+  group( 'CoinFormatter.doubleToInt edge cases', () {
+    test( 'should return zero for NaN and infinite values', () {
+      // Act / Assert
+      expect( formatter.doubleToInt( double.nan ), 0 );
+      expect( formatter.doubleToInt( double.infinity ), 0 );
+      expect( formatter.doubleToInt( double.negativeInfinity ), 0 );
+    } );
+
+    test( 'should throw above the ceiling, including values printed in exponent notation', () {
+      // Act / Assert
+      expect( formatter.doubleToInt( 999999999999.5 ), 99999999999950 );
+      expect( () => formatter.doubleToInt( 1e15 ), throwsFormatException );
+      expect( () => formatter.doubleToInt( 1e22 ), throwsFormatException );
+    } );
+  } );
+
+  group( 'CoinFormatter.intToDouble', () {
+    test( 'should divide by 100 by default', () {
+      // Act / Assert
+      expect( formatter.intToDouble( 1999 ), 19.99 );
+    } );
+
+    test( 'should use the informed divisor', () {
+      // Act / Assert
+      expect( formatter.intToDouble( 1000, divisor: 1000 ), 1.0 );
+    } );
+
+    test( 'should not divide when the divisor is zero or negative', () {
+      // Act / Assert
+      expect( formatter.intToDouble( 1999, divisor: 0 ), 1999.0 );
+      expect( formatter.intToDouble( 1999, divisor: -1 ), 1999.0 );
+    } );
+  } );
+
+  group( 'CoinFormatter.percentageToDouble', () {
+    test( 'should convert the stored percentage to a fraction', () {
+      // Act / Assert
+      expect( formatter.percentageToDouble( 5000 ), 0.5 );
+      expect( formatter.percentageToDouble( 0 ), 0.0 );
+    } );
+  } );
+
+  group( 'CoinFormatter.percentageMathOperation edge cases', () {
+    test( 'should always return a positive percentage', () {
+      // Act / Assert
+      expect( formatter.percentageMathOperation( 200, -50 ), 25 );
+    } );
+
+    test( 'should return zero when the spent value is NaN or infinite', () {
+      // Act / Assert
+      expect( formatter.percentageMathOperation( 100, double.nan ), 0 );
+      expect( formatter.percentageMathOperation( 100, double.infinity ), 0 );
     } );
   } );
 }

@@ -1,13 +1,18 @@
-import 'dart:io';
-
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
+import 'package:flutter/foundation.dart';
 import 'package:ithring_vest/session.dart';
 import 'package:new_version_plus/new_version_plus.dart';
 
 class AppEvents {
 
+  AppEvents( { NewVersionPlus? versionPlus, DeviceInfoPlugin? deviceInfo } )
+      : _versionPlus = versionPlus ?? NewVersionPlus(),
+        _deviceInfo = deviceInfo ?? DeviceInfoPlugin();
+
   final FirebaseAnalytics _analytics = FirebaseAnalytics.instance;
+  final NewVersionPlus _versionPlus;
+  final DeviceInfoPlugin _deviceInfo;
 
   /// Device data does not change while the app runs; read once instead of on every event
   /// (the version check queries the store).
@@ -72,24 +77,21 @@ class AppEvents {
 
     final Map<String, String> params = {};
 
-    final NewVersionPlus versionPlus = NewVersionPlus();
-    final version = await versionPlus.getVersionStatus();
+    final version = await _versionPlus.getVersionStatus();
     if ( version != null ) {
       params['app_version'] = version.localVersion;
     }
 
-    final DeviceInfoPlugin deviceInfoPlugin = DeviceInfoPlugin();
-
     String platform = "Android";
     String model = "";
     String systemVersion = "";
-    if ( Platform.isIOS ) {
-      final deviceInfo = await deviceInfoPlugin.iosInfo;
+    if ( defaultTargetPlatform == TargetPlatform.iOS ) {
+      final deviceInfo = await _deviceInfo.iosInfo;
       platform = "IOS";
       model = deviceInfo.model;
       systemVersion = deviceInfo.systemVersion;
     } else {
-      final deviceInfo = await deviceInfoPlugin.androidInfo;
+      final deviceInfo = await _deviceInfo.androidInfo;
       model = deviceInfo.model;
       systemVersion = deviceInfo.version.release;
     }

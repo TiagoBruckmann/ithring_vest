@@ -1,0 +1,3 @@
+tags:
+  golden:
+    description: Golden (screenshot) tests. Generated on Windows; excluded in CI with --exclude-tags golden.

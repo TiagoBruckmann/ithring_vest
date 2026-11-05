@@ -35,6 +35,11 @@ Para telas geradas a partir de prints, siga a seção 9 do `AGENTS.md` e use os 
 - Após alterar classes anotadas (MobX, injectable), rode `dart run build_runner build --delete-conflicting-outputs`.
 - Antes de dar uma tarefa como pronta, rode `flutter analyze` e `flutter test` e **relate a saída real**; se algo não
   puder ser executado, diga explicitamente.
+- **Branch:** a padrão é a `dev`. Antes de editar qualquer arquivo, crie uma branch nova a partir da `dev` atualizada
+  (`git checkout dev && git pull && git checkout -b <tipo>/<descricao>`); se já estiver numa branch de trabalho da tarefa, continue nela.
+  PRs são abertos contra a `dev`.
+- **Testes:** todo código novo ou alterado vem com testes unitários, widget, golden e de integração, mantendo **100%** de cobertura
+  (`flutter test --coverage --exclude-tags golden` + `dart run tool/check_coverage.dart`).
 - **Não faça commit nem push** sem pedido explícito. Quando pedirem commit, use Conventional Commits em inglês.
 - Não adicione dependências ao `pubspec.yaml` sem perguntar (`mocktail` e `bloc_test` já estão disponíveis para testes).
 - Ao encontrar **código legado** que viola as regras (ex.: dinheiro como `String` mascarada, percentual derivado gravado no banco,

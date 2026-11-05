@@ -36,11 +36,13 @@ abstract class _ConnectionMobx with Store {
     try {
       result.addAll(await _connectivity.checkConnectivity());
 
-      if ( result.contains( ConnectivityResult.bluetooth ) || result.contains( ConnectivityResult.none ) ) {
+      // Bluetooth alone does not reach the internet: it is ignored next to other connections
+      // (e.g. wifi + bluetooth stays online) and, when nothing else is left, the app is offline.
+      result.removeWhere((connection) => connection == ConnectivityResult.bluetooth || connection == ConnectivityResult.none);
+      if ( result.isEmpty ) {
         return await _updateConnectionStatus(ConnectivityResult.none);
       }
 
-      result.removeWhere((connection) => connection == ConnectivityResult.bluetooth || connection == ConnectivityResult.none);
       return await _updateConnectionStatus(result.last);
 
     } on PlatformException catch (e) {
