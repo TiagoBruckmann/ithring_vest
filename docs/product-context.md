@@ -38,6 +38,7 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
   - o `int` é sempre valor × 100, para qualquer moeda; `decimal_places` controla só a **precisão de exibição** (JPY é exibido sem casas e sem separador decimal);
   - o parse de valores mascarados usa os **separadores da moeda do documento** (`maskToInt(value, thousandSeparator:, decimalSeparator:)`);
   - a conversão texto → `int` é feita com aritmética inteira (sem erro de `double`: `R$ 19,99` → `1999`) e **trunca** o que passar da 2ª casa decimal;
+  - **valor máximo: 999.999.999.999,99** em qualquer moeda (`CoinFormatter.maxAmountInCents`). Os campos de valor (saldo da conta, limite do cartão e da categoria) mostram "valor acima do máximo"; o `CoinFormatter` nunca devolve 0 nem valor negativo por estouro (lança `FormatException`). O campo mascarado (`flutter_masked_text2`) já ignora dígitos acima do teto;
   - armazenar na menor unidade real de cada moeda (JPY sem centavos) _(em aberto)_.
 - **Enquanto não houver cotação**, valores em moedas diferentes **não são somados**:
   - o agregador da conta pai soma só as filhas na mesma moeda do pai;
@@ -120,6 +121,7 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 
 - Login por e-mail/senha (`firebase_auth`). Login com Google ainda **não existe** (botão oculto; exige o pacote `google_sign_in`).
 - "Esqueci minha senha" envia o e-mail de redefinição do Firebase, sem revelar se o e-mail está cadastrado.
+- E-mail com no máximo **254 caracteres** (RFC 5321); acima disso o usuário vê a mensagem de tamanho, antes da validação de formato.
 - "Lembrar de mim":
   - guarda **só o e-mail** no `flutter_secure_storage` — a senha **nunca** é armazenada;
   - a sessão é a do Firebase Auth; com "lembrar de mim" desmarcado, o app faz logout ao abrir de novo.
@@ -134,6 +136,7 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 - Firestore Rules existem para controle de acesso, mas ficam **só no console do Firebase** (não há arquivo no repositório). Regra sugerida para a exclusão de conta: permitir `delete` em `accounts/{uid}/{uid}/{id}` só quando `resource.data.amount == 0` (subcontas e cartões são validados só no app).
 - Ícones de contas e categorias vêm do Firestore (código do ícone): o build de release precisa de `--no-tree-shake-icons`.
 - `flutter_masked_text2` e todos os pacotes atuais do `pubspec.yaml` continuam na stack.
+- Conexão (app online-only): **bluetooth sozinho conta como sem internet**; junto com wifi, dados móveis ou outra conexão, é ignorado.
 
 ## 10. Estado atual
 
@@ -144,7 +147,6 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 - Fluxo de branches: a branch padrão é a `dev`; cada desenvolvimento é feito numa branch nova a partir dela, com PR para a `dev`. A `master` recebe só os merges de release.
 - Pontos que ainda violam as regras (não propagar):
   - percentuais de cartão e categoria (`percentage`) ainda são gravados no banco;
-  - `BottomNavigationBarWidget` (`design_system`) importa caminhos de rota de `modules`;
   - `FieldsValidationUtils` traduz mensagens usando `Session.globalContext`.
 
 ## 11. Referências visuais

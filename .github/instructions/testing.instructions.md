@@ -25,6 +25,7 @@ applyTo: "test/**"
       helpers de golden e de toasts;
     - `test/flutter_test_config.dart` — roda antes de cada arquivo e registra as fontes Roboto/Material Icons do SDK sob as famílias do tema
       (sem isso a fonte de teste Ahem quebra layouts e goldens). Os avisos `google_fonts was unable to load font` na saída são esperados.
+      Estilos sem `fontFamily` (ex.: título do `AppBar`) continuam com a fonte padrão do teste (blocos) nos goldens; no aparelho usam a Roboto.
 - Qualquer outro pacote de teste (ex.: `golden_toolkit`, `network_image_mock`) exige aprovação do usuário.
 - **Meta: 100% de cobertura de linhas em todo o `lib/`**, com os **4 tipos de teste** obrigatórios: unitário, widget, golden e integração (seção 7).
 - Flutter 3.47.5 / Dart 3.13.4.
@@ -219,6 +220,8 @@ flutter test integration_test                  # integration tests (emulador/dis
 - Usam `IntegrationTestWidgetsFlutterBinding.ensureInitialized()` e o app real (rotas, tema, i18n), com os **UseCases mockados
   via `getIt`**. **Nunca** usam Firebase real, rede real nem `.env`.
 - Cobrem o caminho feliz e pelo menos uma falha de cada fluxo (ex.: login com senha errada, carga de contas com erro).
+- Toque sempre com o `tapVisible` do `integration_test/helpers/app_harness.dart`: no aparelho real o `enterText` abre o
+  teclado virtual, que encolhe a tela depois que o offset do toque foi calculado; o helper fecha o teclado e espera o layout.
 - Rodam em emulador/dispositivo (`flutter test integration_test -d <id>`); não contam para a cobertura de `lib/`.
 - Sem dispositivo, dá para validá-los no host copiando a pasta para fora de `test/` (o `test/flutter_test_config.dart` inicializaria
   outro binding): `cp -r integration_test zz_integration_tmp && flutter test zz_integration_tmp; rm -rf zz_integration_tmp`.

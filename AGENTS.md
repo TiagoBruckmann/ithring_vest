@@ -93,6 +93,8 @@ lib/
 - Hoje **toda** a camada `data`/`domain` fica em `core/`; os módulos contêm apenas `app/` e `routes/`. **Siga esse padrão.** Se uma feature nova tiver dados que nenhum outro módulo usa, **pergunte** antes de criar `data/`/`domain/` dentro do módulo.
 - Fluxo: `app → usecase → repo → data_source`. Cubit/MobX chamam **UseCase**, nunca Repo ou DataSource.
 - `modules/*` importa `core/` e `design_system/`. `core/` e `design_system/` nunca importam `modules/`. Um módulo não importa outro.
+  - Para navegar para outro módulo, use os paths de `core/routes/paths/<feature>_path.dart` (só constantes); os `GoRoute` ficam em `modules/<feature>/routes/<feature>_route.dart`.
+  - Exceção (ponto de composição): `core/routes/router_register.dart` registra as rotas dos módulos e o `injection.config.dart` (gerado) registra os cubits.
 - Firebase e HTTP **somente** em `core/data/datasource` (exceção: wrappers de infraestrutura em `core/domain/source/`).
 - Estado **global** → MobX (`core/domain/source/local/mobx`). Estado **local** (tela/feature) → Cubit.
 - `test/` **espelha** `lib/`; mocks, fixtures e helpers compartilhados ficam em `test/helpers/`.

@@ -135,7 +135,7 @@ lib/
 │   │       │   ├── injection/   # get_it + injectable (+ module/external_module.dart)
 │   │       │   └── mobx/        # stores MobX globais: <entity>/<entity>_mobx.dart
 │   │       └── remote/     # app_events, crash, performance
-│   ├── routes/             # go_router + navigation
+│   ├── routes/             # go_router + navigation; paths/ = constantes de rota de todos os módulos (<feature>_path.dart)
 │   ├── services/           # firebase_options, language_service, notification_service
 │   └── utils/              # validações e helpers
 ├── design_system/
@@ -144,7 +144,7 @@ lib/
 │   └── widgets/            # widgets compartilhados; widgets/pages/ = formulários reutilizáveis (conta, cartão)
 ├── modules/
 │   └── <feature>/          # hoje: auth, dashboard, wallet
-│       ├── routes/         # <feature>_path.dart, <feature>_route.dart
+│       ├── routes/         # <feature>_route.dart (os paths ficam em core/routes/paths)
 │       └── app/            # pages; cubit/ (cubit + state); widgets/
 ├── session.dart            # singletons de sessão (usuário atual, formatters, serviços)
 └── main.dart
@@ -325,7 +325,7 @@ abstract class _QuoteMobx with Store {
 
 - **DI:** `get_it` + `injectable` (`@injectable`, `@lazySingleton`, `@singleton`, `@module`). Registre contratos, não implementações: `@Injectable( as: AccountRepo )`, `@Injectable( as: AccountDataSource )`.
 - Dependências externas (`FirebaseFirestore`, `FirebaseAuth`, `http.Client`) ficam no `ExternalModule` (`core/domain/source/local/injection/module/external_module.dart`).
-- **Navegação:** `go_router`. Rotas em `core/routes` e em `modules/<feature>/routes` (`<feature>_path.dart` + `<feature>_route.dart`). Use constantes para nomes/paths.
+- **Navegação:** `go_router`. Paths (constantes) de todos os módulos em `core/routes/paths/<feature>_path.dart`, para que módulos e `design_system` naveguem sem importar outro módulo; as rotas (`GoRoute`) em `modules/<feature>/routes/<feature>_route.dart`. Use constantes para nomes/paths.
 - **Guarda de rotas:** `redirect` centralizado em `RouterRegister` (sem usuário → apresentação; cadastro incompleto → cadastro). Não espalhe verificação de autenticação por tela.
 - **HTTP externo (cotação Brapi):** pacote `http`, com o `http.Client` injetado no DataSource de cotação (não existe `core/network`; se uma camada de client compartilhado for necessária, **proponha antes**). Defina timeout, trate status codes e converta erros em exceptions tipadas.
   - A cotação é buscada pelo **código ISO** da moeda (`acronym`, ex.: `BRL`), nunca pelo símbolo de exibição.
