@@ -1,0 +1,163 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:fpdart/fpdart.dart';
+import 'package:ithring_vest/core/domain/failures/failure.dart';
+import 'package:ithring_vest/design_system/widgets/financial_score_widget.dart';
+import 'package:ithring_vest/modules/auth/routes/auth_path.dart';
+import 'package:ithring_vest/modules/dashboard/app/dashboard_page.dart';
+import 'package:ithring_vest/session.dart';
+import 'package:mobx/mobx.dart' show runInAction;
+import 'package:mocktail/mocktail.dart';
+
+import '../../../helpers/fixtures/modules_fixtures.dart';
+import '../../../helpers/fixtures/user_fixtures.dart';
+import '../../../helpers/modules_test_helpers.dart';
+import '../../../helpers/pump_app.dart';
+
+void main() {
+  late ModulesTestEnv env;
+
+  setUp( () async {
+    env = ModulesTestEnv();
+    await env.setUp();
+    runInAction(() => env.userMobx.user = buildUser());
+  } );
+
+  tearDown( () async => env.tearDown() );
+
+  Future<void> pumpDashboard( WidgetTester tester ) async {
+    await pumpApp(
+      tester,
+      const DashboardPage(),
+      routes: [AuthPath.loginPath.presentation],
+    );
+  }
+
+  group( 'DashboardPage', () {
+    testWidgets( 'should load the user data and show the patrimony, main account and monthly flow', ( tester ) async {
+      // Arrange
+      when(() => env.accountUseCase.getUserAccounts()).thenAnswer((_) async => right(sampleWalletAccounts()));
+      when(() => env.categoryUseCase.getUserCategories()).thenAnswer((_) async => right(sampleUserCategories()));
+
+      // Act
+      await pumpDashboard(tester);
+
+      // Assert
+      verify(() => env.accountUseCase.getUserAccounts()).called(1);
+      verify(() => env.categoryUseCase.getUserCategories()).called(1);
+      expect(find.textContaining("Murtagh!"), findsOneWidget);
+      // BRL patrimony: 1.500,00 + 500,00 + 300,00 (USD accounts are shown apart, never summed).
+      expect(find.text("R\$ 2.300,00"), findsOneWidget);
+      expect(find.text("USD: \$ 2,200.49"), findsOneWidget);
+      expect(find.text("R\$ 1.500,00"), findsOneWidget);
+      expect(find.text("R\$ 8.000,00"), findsOneWidget);
+      expect(find.text("R\$ 1.800,00"), findsOneWidget);
+      expect(find.byType(FinancialScoreWidget), findsOneWidget);
+    } );
+
+    testWidgets( 'should show zero values when the user has no accounts nor categories', ( tester ) async {
+      // Arrange / Act
+      await pumpDashboard(tester);
+
+      // Assert
+      expect(find.text(Session.coinFormatter.intToCoin(0)), findsNWidgets(4));
+      expect(find.textContaining("USD:"), findsNothing);
+    } );
+
+    testWidgets( 'should hide and show every value when the eye button is tapped', ( tester ) async {
+      // Arrange
+      when(() => env.accountUseCase.getUserAccounts()).thenAnswer((_) async => right(sampleWalletAccounts()));
+      await pumpDashboard(tester);
+
+      // Act
+      await tester.tap(find.byIcon(Icons.remove_red_eye_outlined));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text("R\$ 2.300,00"), findsNothing);
+      expect(find.text("USD: ••••••"), findsOneWidget);
+      expect(find.text("••••••"), findsNWidgets(4));
+
+      // Act
+      await tester.tap(find.byIcon(Icons.visibility_off_outlined));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text("R\$ 2.300,00"), findsOneWidget);
+    } );
+
+    testWidgets( 'should show the error toast when the accounts cannot be loaded', ( tester ) async {
+      // Arrange
+      when(() => env.accountUseCase.getUserAccounts()).thenAnswer((_) async => left(ServerFailure("toast.error.server")));
+
+      // Act
+      await pumpApp(tester, const TickerMode(enabled: false, child: DashboardPage()));
+      await tester.pump();
+
+      // Assert
+      expect(find.byIcon(Icons.error_outline), findsOneWidget);
+      await dismissToasts(tester);
+    } );
+
+    testWidgets( 'should reload the data with forceRefresh on pull to refresh', ( tester ) async {
+      // Arrange
+      await pumpDashboard(tester);
+
+      // Act
+      await tester.fling(find.byType(SingleChildScrollView), const Offset(0, 400), 1000);
+      await tester.pumpAndSettle();
+
+      // Assert
+      verify(() => env.accountUseCase.getUserAccounts()).called(2);
+      verify(() => env.categoryUseCase.getUserCategories()).called(2);
+    } );
+
+    testWidgets( 'should logout and go to the presentation when the logout is confirmed', ( tester ) async {
+      // Arrange
+      when(() => env.authUseCase.logout()).thenAnswer((_) async => right(null));
+      await pumpDashboard(tester);
+
+      // Act
+      await tester.tap(find.byIcon(Icons.logout));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+      await tester.tap(find.byType(TextButton).last);
+      await tester.pumpAndSettle();
+
+      // Assert
+      verify(() => env.authUseCase.logout()).called(1);
+      expect(find.text(routePlaceholder(AuthPath.loginPath.presentation)), findsOneWidget);
+      expect(env.userMobx.user.id, isEmpty);
+    } );
+
+    testWidgets( 'should keep the user on the dashboard and show the error when the logout fails', ( tester ) async {
+      // Arrange
+      when(() => env.authUseCase.logout()).thenAnswer((_) async => left(ServerFailure("toast.error.server")));
+      await pumpDashboard(tester);
+
+      // Act
+      await tester.tap(find.byIcon(Icons.logout));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(TextButton).last);
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.byType(DashboardPage), findsOneWidget);
+      expect(find.byIcon(Icons.error_outline), findsOneWidget);
+      await dismissToasts(tester);
+    } );
+
+    testWidgets( 'should ask to close the app when the back button is pressed', ( tester ) async {
+      // Arrange
+      await pumpDashboard(tester);
+
+      // Act
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.byType(DashboardPage), findsOneWidget);
+    } );
+  } );
+}

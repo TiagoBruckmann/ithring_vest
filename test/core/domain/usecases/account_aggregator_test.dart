@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
+import 'package:ithring_vest/core/domain/entities/coin_entity.dart';
 import 'package:ithring_vest/core/domain/usecases/account_aggregator.dart';
 
 import '../../../helpers/fixtures/account_fixtures.dart';
@@ -79,6 +80,30 @@ void main() {
     } );
   } );
 
+  group( 'AccountAggregator.totalsByCoin ordering', () {
+    test( 'should put the user currency first and the other currencies by ISO code', () {
+      // Arrange
+      const eur = CoinEntity(name: "coins.EUR", acronym: "EUR", symbol: "€", thousandSeparator: ".", decimalSeparator: ",", decimalPlaces: 2);
+      final hierarchy = aggregator.buildHierarchy([
+        buildAccount(id: "jpy", amount: 100, coin: jpy),
+        buildAccount(id: "usd", amount: 200, coin: usd),
+        buildAccount(id: "brl", amount: 300),
+        buildAccount(id: "eur", amount: 400, coin: eur),
+      ]);
+
+      // Act
+      final totals = aggregator.totalsByCoin(hierarchy, userCoinAcronym: "BRL");
+
+      // Assert
+      expect(totals.map((total) => total.coinAcronym), ["BRL", "EUR", "JPY", "USD"]);
+    } );
+
+    test( 'should return no totals without accounts', () {
+      // Act / Assert
+      expect(aggregator.totalsByCoin([], userCoinAcronym: "BRL"), isEmpty);
+    } );
+  } );
+
   group( 'AccountAggregator.totalsByCoin', () {
     test( 'should group fathers and children by currency with the user currency first', () {
       final hierarchy = aggregator.buildHierarchy([
@@ -110,5 +135,11 @@ void main() {
 
       expect(aggregator.findEmergencyReserve([account]), isNull);
     } );
+  } );
+
+  test( 'should be creatable at runtime (DI builds it with a non-const call)', () {
+    // Tear-off: a const constructor call is not counted as executed by the coverage.
+    const create = AccountAggregator.new;
+    expect( create(), isA<AccountAggregator>() );
   } );
 }

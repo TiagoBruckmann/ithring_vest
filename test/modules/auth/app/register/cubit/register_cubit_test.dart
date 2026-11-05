@@ -2,9 +2,12 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:ithring_vest/core/domain/entities/category_entity.dart';
+import 'package:ithring_vest/core/domain/entities/coin_entity.dart';
+import 'package:ithring_vest/core/domain/entities/user_entity.dart';
 import 'package:ithring_vest/core/domain/enums/step_missing_enum.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
 import 'package:ithring_vest/modules/auth/app/register/cubit/register_cubit.dart';
+import 'package:ithring_vest/session.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../../../helpers/fixtures/coin_fixtures.dart';
@@ -134,5 +137,82 @@ void main() {
       ],
       verify: ( _ ) => verifyNever(() => userMobx.setUser(any())),
     );
+  } );
+
+  group( 'RegisterCubit coins', () {
+    test( 'should fall back to BRL when the coins cannot be loaded', () async {
+      // Arrange
+      when(() => userMobx.user).thenReturn(UserEntity.empty());
+      when(() => coinUseCase.getCoins()).thenAnswer((_) async => left(ServerFailure("toast.error.server")));
+
+      // Act
+      final cubit = build();
+      await Future<void>.delayed(Duration.zero);
+
+      // Assert
+      final state = cubit.state as RegisterCredentialState;
+      expect(state.coins, [const CoinEntity.defaultBrl()]);
+      expect(state.defaultCoin.acronym, "BRL");
+      await cubit.close();
+    } );
+
+    test( 'should select the first coin when BRL is not in the coins list', () async {
+      // Arrange
+      when(() => userMobx.user).thenReturn(UserEntity.empty());
+      when(() => coinUseCase.getCoins()).thenAnswer((_) async => right([usd, jpy]));
+
+      // Act
+      final cubit = build();
+      await Future<void>.delayed(Duration.zero);
+
+      // Assert
+      expect(( cubit.state as RegisterCredentialState ).defaultCoin, usd);
+      await cubit.close();
+    } );
+  } );
+
+  group( 'RegisterCubit.getUserCategories', () {
+    blocTest<RegisterCubit, RegisterState>(
+      'emits the limits step without categories and the error when they cannot be loaded',
+      setUp: () {
+        when(() => userMobx.user).thenReturn(buildUser(stepMissing: StepMissingEnum.categoriesSelected.name, isRegisterFinished: false));
+        when(() => categoryUseCase.getUserCategories()).thenAnswer((_) async => left(ServerFailure("toast.error.server")));
+      },
+      build: build,
+      act: ( cubit ) async => Future<void>.delayed(Duration.zero),
+      expect: () => [
+        isA<RegisterMessageState>().having((state) => state.message, "message", "toast.error.categories_not_loaded"),
+        const RegisterCategoriesSelectedState(coins: [brl, usd]),
+      ],
+    );
+  } );
+
+  group( 'RegisterState helpers', () {
+    tearDown( () => Session.user = UserEntity.empty() );
+
+    test( 'RegisterCategoriesState.copyWith should keep the categories when none is informed', () {
+      // Arrange
+      const state = RegisterCategoriesState(categories: [revenue, essential]);
+
+      // Act / Assert
+      expect(state.copyWith(), state);
+    } );
+
+    test( 'RegisterCategoriesSelectedState.getDefaultCoin should use BRL when the user coin is not in the list', () {
+      // Arrange
+      Session.user = buildUser();
+      const state = RegisterCategoriesSelectedState(coins: [usd]);
+
+      // Act / Assert
+      expect(state.getDefaultCoin().acronym, "BRL");
+    } );
+
+    test( 'RegisterCategoriesSelectedState.copyWith should replace the coins', () {
+      // Arrange
+      const state = RegisterCategoriesSelectedState(coins: [brl]);
+
+      // Act / Assert
+      expect(state.copyWith(coins: [usd]).coins, [usd]);
+    } );
   } );
 }

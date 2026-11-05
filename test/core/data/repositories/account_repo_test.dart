@@ -58,4 +58,63 @@ void main() {
       expect(result.getLeft().toNullable(), isA<GeneralFailure>());
     } );
   } );
+
+  group( 'AccountRepoImpl.getUserAccounts success', () {
+    test( 'should return the flat list of the data source with the blocked filter', () async {
+      // Arrange
+      final account = AccountModel.fromEntity(buildAccount(id: "checking", amount: 150050));
+      when(() => dataSource.getUserAccounts(any())).thenAnswer((_) async => [account]);
+
+      // Act
+      final result = await repo.getUserAccounts(true);
+
+      // Assert
+      expect(result.getRight().toNullable(), [account]);
+      verify(() => dataSource.getUserAccounts(true)).called(1);
+    } );
+  } );
+
+  group( 'AccountRepoImpl.updateUserAccount', () {
+    test( 'should send the account as a model keeping its id and currency', () async {
+      // Arrange
+      when(() => dataSource.updateUserAccount(any())).thenAnswer((_) async {});
+
+      // Act
+      final result = await repo.updateUserAccount(buildAccount(id: "checking", amount: 150050));
+
+      // Assert
+      expect(result.isRight(), isTrue);
+      final sent = verify(() => dataSource.updateUserAccount(captureAny())).captured.single as AccountModel;
+      expect(sent.id, "checking");
+      expect(sent.amountInCents, 150050);
+      expect(sent.coinAcronym, "BRL");
+    } );
+
+    test( 'should return ServerFailure when data source throws ServerExceptions', () async {
+      when(() => dataSource.updateUserAccount(any())).thenThrow(ServerExceptions("unavailable"));
+
+      final result = await repo.updateUserAccount(buildAccount());
+
+      expect(result.getLeft().toNullable(), ServerFailure("toast.error.server"));
+    } );
+  } );
+
+  group( 'AccountRepoImpl.deleteUserAccount', () {
+    test( 'should return Right when the account is deleted', () async {
+      when(() => dataSource.deleteUserAccount(any())).thenAnswer((_) async {});
+
+      final result = await repo.deleteUserAccount("checking");
+
+      expect(result.isRight(), isTrue);
+      verify(() => dataSource.deleteUserAccount("checking")).called(1);
+    } );
+
+    test( 'should return UnauthorizedFailure when data source throws UnauthorizedException', () async {
+      when(() => dataSource.deleteUserAccount(any())).thenThrow(UnauthorizedException("toast.error.fail_get_user"));
+
+      final result = await repo.deleteUserAccount("checking");
+
+      expect(result.getLeft().toNullable(), UnauthorizedFailure("toast.error.fail_get_user"));
+    } );
+  } );
 }

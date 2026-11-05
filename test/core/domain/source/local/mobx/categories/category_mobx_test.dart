@@ -1,0 +1,92 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:fpdart/fpdart.dart';
+import 'package:ithring_vest/core/domain/failures/failure.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/categories/category_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/store_result.dart';
+import 'package:ithring_vest/core/domain/usecases/financial_health_use_case.dart';
+import 'package:ithring_vest/session.dart';
+import 'package:mocktail/mocktail.dart';
+
+import '../../../../../../helpers/fixtures/coin_fixtures.dart';
+import '../../../../../../helpers/fixtures/domain_fixtures.dart';
+import '../../../../../../helpers/fixtures/user_fixtures.dart';
+import '../../../../../../helpers/mocks.dart';
+
+void main() {
+  late MockCategoryUseCase categoryUseCase;
+  late CategoryMobx store;
+
+  setUp( () {
+    Session.user = buildUser();
+    categoryUseCase = MockCategoryUseCase();
+    store = CategoryMobx(categoryUseCase, const FinancialHealthUseCase());
+  } );
+
+  group( 'CategoryMobx.getCategories', () {
+    test( 'should load once and expose the totals in the user currency only', () async {
+      // Arrange
+      when(() => categoryUseCase.getUserCategories()).thenAnswer((_) async => right([
+        buildCategory(id: "salary", isRevenue: true, isEssentialExpense: false, valueSpent: 500000),
+        buildCategory(id: "house", valueSpent: 100000),
+        buildCategory(id: "fun", isEssentialExpense: false, valueSpent: 20000),
+        buildCategory(id: "trip", isEssentialExpense: false, valueSpent: 99999, coin: usd),
+      ]));
+
+      // Act
+      await store.getCategories();
+      await store.getCategories();
+
+      // Assert
+      verify(() => categoryUseCase.getUserCategories()).called(1);
+      expect(store.isLoaded, isTrue);
+      expect(store.categoriesList, hasLength(4));
+      expect(store.revenueAmount, 500000);
+      expect(store.expenseAmount, 120000);
+    } );
+
+    test( 'should reload when forced', () async {
+      // Arrange
+      when(() => categoryUseCase.getUserCategories()).thenAnswer((_) async => right([buildCategory()]));
+      await store.getCategories();
+
+      // Act
+      await store.getCategories(forceRefresh: true);
+
+      // Assert
+      verify(() => categoryUseCase.getUserCategories()).called(2);
+      expect(store.categoriesList, hasLength(1));
+    } );
+
+    test( 'should expose the load failure without touching the list', () async {
+      // Arrange
+      when(() => categoryUseCase.getUserCategories()).thenAnswer((_) async => left(ServerFailure("toast.error.server")));
+
+      // Act
+      await store.getCategories();
+
+      // Assert
+      expect(( store.loadResult as StoreFailure ).message, "toast.error.server");
+      expect(store.isLoaded, isFalse);
+      expect(store.categoriesList, isEmpty);
+      expect(store.revenueAmount, 0);
+    } );
+  } );
+
+  group( 'CategoryMobx.reset', () {
+    test( 'should clear everything kept in memory', () async {
+      // Arrange
+      when(() => categoryUseCase.getUserCategories()).thenAnswer((_) async => left(ServerFailure("toast.error.server")));
+      await store.getCategories();
+      when(() => categoryUseCase.getUserCategories()).thenAnswer((_) async => right([buildCategory()]));
+      await store.getCategories();
+
+      // Act
+      store.reset();
+
+      // Assert
+      expect(store.categoriesList, isEmpty);
+      expect(store.isLoaded, isFalse);
+      expect(store.loadResult, isNull);
+    } );
+  } );
+}

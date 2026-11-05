@@ -1,0 +1,215 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_i18n/flutter_i18n.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:fpdart/fpdart.dart';
+import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:ithring_vest/core/domain/entities/account_entity.dart';
+import 'package:ithring_vest/core/domain/entities/card_entity.dart';
+import 'package:ithring_vest/core/domain/entities/category_entity.dart';
+import 'package:ithring_vest/core/domain/entities/user_entity.dart';
+import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/card/card_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/categories/category_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/connection/connection_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/user/user_mobx.dart';
+import 'package:ithring_vest/core/domain/usecases/account_aggregator.dart';
+import 'package:ithring_vest/core/domain/usecases/card_use_case.dart';
+import 'package:ithring_vest/core/domain/usecases/financial_health_use_case.dart';
+import 'package:ithring_vest/core/services/language_service.dart';
+import 'package:ithring_vest/design_system/style/theme/themes.dart';
+import 'package:ithring_vest/modules/auth/app/login/cubit/login_cubit.dart';
+import 'package:ithring_vest/modules/auth/app/register/cubit/register_cubit.dart';
+import 'package:ithring_vest/modules/auth/app/splash/cubit/splash_cubit.dart';
+import 'package:ithring_vest/session.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:overlay_support/overlay_support.dart';
+
+import 'fixtures/modules_fixtures.dart';
+import 'fixtures/user_fixtures.dart';
+import 'mocks.dart';
+import 'pump_app.dart';
+import 'secure_storage_mock.dart';
+
+class MockCardUseCase extends Mock implements CardUseCase {}
+
+/// [ConnectionMobx] that never subscribes to the connectivity_plus channels.
+class TestConnectionMobx extends ConnectionMobx {
+  @override
+  void listenChangeConnectivityState() {}
+}
+
+/// Real global stores (MobX) built with mocked use cases, plus the module cubits, registered in
+/// `getIt` exactly as the pages read them.
+///
+/// The cubits receive a [MockUserMobx] because `UserMobx.setUser` reaches `Session.crash`
+/// (Firebase Crashlytics), which does not work in tests. Pages that read the store directly
+/// (dashboard, financial score) get the real [userMobx], whose user is set with `runInAction`.
+class ModulesTestEnv {
+  final accountUseCase = MockAccountUseCase();
+  final typeAccountUseCase = MockTypeAccountUseCase();
+  final coinUseCase = MockCoinUseCase();
+  final cardUseCase = MockCardUseCase();
+  final categoryUseCase = MockCategoryUseCase();
+  final authUseCase = MockAuthUseCase();
+  final userUseCase = MockUserUseCase();
+  final cubitUserMobx = MockUserMobx();
+  final connectionMobx = TestConnectionMobx();
+
+  late final AccountMobx accountMobx = AccountMobx(accountUseCase, typeAccountUseCase, coinUseCase, const AccountAggregator());
+  late final CategoryMobx categoryMobx = CategoryMobx(categoryUseCase, const FinancialHealthUseCase());
+  late final CardMobx cardMobx = CardMobx(cardUseCase, accountMobx);
+  late final UserMobx userMobx = UserMobx(accountMobx, categoryMobx, cardMobx, const FinancialHealthUseCase(), authUseCase);
+
+  /// Registers fallbacks, default (successful and empty) stubs and every dependency in `getIt`.
+  Future<void> setUp({ UserEntity? user }) async {
+    registerFallbackValue(buildUser());
+    registerFallbackValue(<CategoryEntity>[]);
+    registerFallbackValue(sampleCard());
+    registerFallbackValue(sampleAccount());
+
+    mockSecureStorage();
+    await getIt.reset();
+    Session.user = user ?? buildUser();
+
+    when(accountUseCase.getUserAccounts).thenAnswer((_) async => right(<AccountEntity>[]));
+    when(typeAccountUseCase.getAllTypeAccounts).thenAnswer((_) async => right(sampleTypeAccounts()));
+    when(typeAccountUseCase.getUserRegisterTypeAccounts).thenAnswer((_) async => right(sampleTypeAccounts()));
+    when(coinUseCase.getCoins).thenAnswer((_) async => right(sampleCoins));
+    when(cardUseCase.getCards).thenAnswer((_) async => right(<CardEntity>[]));
+    when(categoryUseCase.getUserCategories).thenAnswer((_) async => right(<CategoryEntity>[]));
+    when(() => cubitUserMobx.user).thenReturn(user ?? buildUser());
+    when(() => cubitUserMobx.setUser(any())).thenAnswer((_) {});
+    when(cubitUserMobx.advanceRegisterStep).thenAnswer((_) {});
+
+    getIt
+      ..registerSingleton<ConnectionMobx>(connectionMobx)
+      ..registerSingleton<AccountMobx>(accountMobx)
+      ..registerSingleton<CategoryMobx>(categoryMobx)
+      ..registerSingleton<CardMobx>(cardMobx)
+      ..registerSingleton<UserMobx>(userMobx)
+      ..registerFactory<LoginCubit>(() => LoginCubit(authUseCase, cubitUserMobx))
+      ..registerFactory<SplashCubit>(() => SplashCubit(authUseCase, cubitUserMobx))
+      ..registerFactory<RegisterCubit>(() => RegisterCubit(categoryUseCase, authUseCase, coinUseCase, userUseCase, cubitUserMobx));
+  }
+
+  Future<void> tearDown() async {
+    await getIt.reset();
+    Session.user = UserEntity.empty();
+  }
+}
+
+/// Waits until every overlay_support toast auto-dismisses, so no timer is left pending.
+Future<void> dismissToasts( WidgetTester tester ) async {
+  await tester.pump(const Duration(seconds: 5));
+  await tester.pumpAndSettle();
+}
+
+/// Pumps the app shell (same as [pumpApp]) with real module routes, starting at [initialLocation].
+Future<GoRouter> pumpRouterApp(
+  WidgetTester tester, {
+  required List<RouteBase> routes,
+  required String initialLocation,
+  Object? initialExtra,
+  ThemeMode themeMode = ThemeMode.light,
+  bool settle = true,
+} ) async {
+  GoogleFonts.config.allowRuntimeFetching = false;
+
+  tester.view.physicalSize = testScreenSize * 3;
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+
+  final router = GoRouter(
+    navigatorKey: Session.globalContext,
+    initialLocation: initialLocation,
+    initialExtra: initialExtra,
+    routes: routes,
+  );
+  addTearDown(router.dispose);
+
+  await tester.pumpWidget(
+    OverlaySupport.global(
+      child: MaterialApp.router(
+        routerConfig: router,
+        theme: Themes.lightTheme,
+        darkTheme: Themes.darkTheme,
+        themeMode: themeMode,
+        locale: const Locale('pt', 'BR'),
+        supportedLocales: const [Locale('pt', 'BR'), Locale('en', 'US')],
+        localizationsDelegates: [
+          FlutterI18nDelegate(
+            translationLoader: FileTranslationLoader(
+              basePath: 'assets/languages',
+              fallbackFile: 'pt',
+              forcedLocale: const Locale('pt'),
+            ),
+          ),
+          const MaterialLocalisationsDelegate(),
+          const CupertinoLocalisationsDelegate(),
+        ],
+        debugShowCheckedModeBanner: false,
+      ),
+    ),
+  );
+
+  if ( settle ) {
+    await tester.pumpAndSettle();
+  }
+
+  return router;
+}
+
+/// Theme modes of every golden (`<name>_light.png` and `<name>_dark.png`).
+const List<ThemeMode> goldenModes = [ThemeMode.light, ThemeMode.dark];
+
+/// Key of the [RepaintBoundary] used by [goldenBox] for widget-sized goldens.
+const goldenBoxKey = ValueKey<String>("modules_golden_box");
+
+/// Wraps a small widget so its golden has only the widget (with padding) instead of the whole screen.
+Widget goldenBox( Widget child ) {
+  return Scaffold(
+    body: Center(
+      child: RepaintBoundary(
+        key: goldenBoxKey,
+        child: Builder(
+          builder: ( context ) => ColoredBox(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            child: Padding(padding: const EdgeInsets.all(16), child: child),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Compares the whole app (or [finder]) against `goldens/<name>_<light|dark>.png`.
+Future<void> expectGolden( WidgetTester tester, String name, ThemeMode mode, { Finder? finder } ) async {
+  await expectLater(
+    finder ?? find.byType(MaterialApp),
+    matchesGoldenFile('goldens/${name}_${mode == ThemeMode.dark ? "dark" : "light"}.png'),
+  );
+}
+
+/// Loads every image asset currently in the tree, so goldens show the real logos.
+Future<void> precacheImages( WidgetTester tester ) async {
+  await tester.runAsync(() async {
+    for ( final element in find.byType(Image).evaluate() ) {
+      final image = element.widget as Image;
+      await precacheImage(image.image, element);
+    }
+  });
+  await tester.pumpAndSettle();
+}
+
+/// Loads asset images used as decoration (not as [Image] widgets) before a golden.
+Future<void> precacheAssets( WidgetTester tester, List<String> assets ) async {
+  final context = tester.element(find.byType(Scaffold).first);
+  await tester.runAsync(() async {
+    for ( final asset in assets ) {
+      await precacheImage(AssetImage(asset), context);
+    }
+  });
+  await tester.pumpAndSettle();
+}

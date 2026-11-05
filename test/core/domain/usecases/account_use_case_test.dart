@@ -124,5 +124,55 @@ void main() {
       final accounts = result.getOrElse((_) => <AccountEntity>[]);
       expect(accounts.single.totalAmount, 150);
     } );
+
+    test( 'should forward the blocked filter and the repo failure', () async {
+      // Arrange
+      when(() => repo.getUserAccounts(true)).thenAnswer((_) async => left(ServerFailure("toast.error.server")));
+
+      // Act
+      final result = await useCase.getUserAccounts(isBlockedFilter: true);
+
+      // Assert
+      expect(result.getLeft().toNullable(), ServerFailure("toast.error.server"));
+    } );
+  } );
+
+  group( 'AccountUseCase.updateUserAccount', () {
+    test( 'should block an account that is its own father', () async {
+      // Arrange
+      final account = buildAccount(id: "main", father: " main ");
+
+      // Act
+      final result = await useCase.updateUserAccount(account);
+
+      // Assert
+      expect(result.getLeft().toNullable(), BusinessRuleFailure("toast.error.account_father_itself"));
+      verifyNever(() => repo.updateUserAccount(any()));
+    } );
+
+    test( 'should update a child of another account', () async {
+      // Arrange
+      final account = buildAccount(id: "child", father: "main");
+      when(() => repo.updateUserAccount(account)).thenAnswer((_) async => right(null));
+
+      // Act
+      final result = await useCase.updateUserAccount(account);
+
+      // Assert
+      expect(result.isRight(), isTrue);
+      verify(() => repo.updateUserAccount(account)).called(1);
+    } );
+
+    test( 'should not treat a new account without id and father as its own father', () async {
+      // Arrange
+      final account = buildAccount(id: "");
+      when(() => repo.updateUserAccount(account)).thenAnswer((_) async => left(GeneralFailure("toast.error.general")));
+
+      // Act
+      final result = await useCase.updateUserAccount(account);
+
+      // Assert
+      expect(result.getLeft().toNullable(), GeneralFailure("toast.error.general"));
+    } );
   } );
 }

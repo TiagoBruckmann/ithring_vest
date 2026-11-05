@@ -134,4 +134,10 @@ void main() {
       expect(health.detailedMessage, isNull);
     } );
   } );
+
+  test( 'should be creatable at runtime (DI builds it with a non-const call)', () {
+    // Tear-off: a const constructor call is not counted as executed by the coverage.
+    const create = FinancialHealthUseCase.new;
+    expect( create(), isA<FinancialHealthUseCase>() );
+  } );
 }
