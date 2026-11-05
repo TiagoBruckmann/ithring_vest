@@ -236,10 +236,40 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> _showForgotPasswordDialog( BuildContext context, LoginCubit cubit ) async {
-    final emailController = TextEditingController(text: cubit.emailController.text);
-
     await showCustomDialog(
-      showDefaultDialog(
+      _ForgotPasswordDialog(
+        initialEmail: cubit.emailController.text,
+        onConfirm: cubit.forgotPassword,
+      ),
+    );
+  }
+}
+
+/// Owns its e-mail controller and disposes it only when the dialog leaves the tree
+/// (disposing right after `showCustomDialog` broke the closing animation).
+class _ForgotPasswordDialog extends StatefulWidget {
+  const _ForgotPasswordDialog({ required this.initialEmail, required this.onConfirm });
+
+  final String initialEmail;
+  final Future<void> Function( String email ) onConfirm;
+
+  @override
+  State<_ForgotPasswordDialog> createState() => _ForgotPasswordDialogState();
+}
+
+class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
+
+  late final TextEditingController _emailController = TextEditingController(text: widget.initialEmail);
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return showDefaultDialog(
         title: "pages.login.login.forgot_password",
         body: Column(
           mainAxisSize: MainAxisSize.min,
@@ -254,7 +284,7 @@ class _LoginPageState extends State<LoginPage> {
             const SizedBox(height: 12),
 
             TextField(
-              controller: emailController,
+              controller: _emailController,
               keyboardType: TextInputType.emailAddress,
               decoration: InputDecoration(
                 labelText: FlutterI18n.translate(context, "fields.email.label"),
@@ -264,10 +294,7 @@ class _LoginPageState extends State<LoginPage> {
 
           ],
         ),
-        confirmFunction: () => cubit.forgotPassword(emailController.text),
-      ),
+        confirmFunction: () => widget.onConfirm(_emailController.text),
     );
-
-    emailController.dispose();
   }
 }

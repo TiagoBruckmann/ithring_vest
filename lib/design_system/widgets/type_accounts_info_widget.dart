@@ -24,7 +24,8 @@ class TypeAccountsInfoWidget extends StatelessWidget {
           height: 40,
           child: CustomPaint(
             painter: CircularProgressPainterWidget(
-              progress: percentage / 100,
+              // Same unit as the text (intToPercentage): 4500 = 45% = 0.45 of the circle.
+              progress: percentage / 10000,
               primaryColor: percentageColor,
               backgroundColor: theme.bottomNavigationBarTheme.unselectedItemColor!,
             ),

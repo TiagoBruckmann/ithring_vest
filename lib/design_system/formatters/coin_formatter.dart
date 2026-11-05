@@ -112,14 +112,32 @@ class CoinFormatter {
     ).text;
   }
 
+  bool _hasLeadingDecimalSeparator( String value, int firstDigit, String? decimalSeparator ) {
+    if ( firstDigit == 0 ) {
+      return false;
+    }
+
+    final previous = value[firstDigit - 1];
+    final isDecimalSeparator = ( decimalSeparator != null && decimalSeparator.isNotEmpty )
+        ? previous == decimalSeparator
+        : previous == "," || previous == ".";
+    if ( !isDecimalSeparator ) {
+      return false;
+    }
+
+    return firstDigit == 1 || value[firstDigit - 2].trim().isEmpty;
+  }
+
   String _removeMask( String value, { String? thousandSeparator, String? decimalSeparator }) {
     final firstDigit = value.indexOf(RegExp(r'\d'));
     if ( firstDigit.isNegative ) {
       return "";
     }
 
-    // Ignores the currency symbol, which may contain separator characters (e.g. "S/.").
-    String number = value.substring(firstDigit);
+    // Ignores the currency symbol, which may contain separator characters (e.g. "S/."), but keeps a
+    // leading decimal separator (".5" is 0.50, not 5.00) when it starts the text or follows a space.
+    final start = _hasLeadingDecimalSeparator(value, firstDigit, decimalSeparator) ? firstDigit - 1 : firstDigit;
+    String number = value.substring(start);
 
     if ( decimalSeparator != null && decimalSeparator.isNotEmpty ) {
       if ( thousandSeparator != null && thousandSeparator.isNotEmpty ) {

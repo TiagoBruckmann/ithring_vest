@@ -4,8 +4,7 @@ import 'package:ithring_vest/design_system/style/theme/app_colors_dark.dart';
 import 'package:ithring_vest/design_system/style/theme/app_colors_light.dart';
 import 'package:ithring_vest/design_system/style/theme/app_semantic_colors.dart';
 
-class Themes {
-  Themes._();
+abstract final class Themes {
 
   // .****************
   // Theme - DARK

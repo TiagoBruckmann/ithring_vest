@@ -172,6 +172,9 @@ abstract class _AccountMobx with Store {
     ]);
 
     if ( accountToUpd == null ) {
+      // The store is created before the user is known (splash), so the amount mask may still have
+      // no currency; parsing that text with the currency separators would store the value x100.
+      setDefaultCoin(_userCoin());
       return;
     }
 

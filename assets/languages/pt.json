@@ -16,6 +16,10 @@
     "coming_soon": "Em breve."
   },
   "pages": {
+    "connection": {
+      "title": "Sem conexão com a internet",
+      "subheading": "Verifique o Wi-Fi ou os dados móveis. O app volta a funcionar assim que a conexão for restabelecida."
+    },
     "splash": {
       "title1": "Controle Patrimônio. ",
       "title2": "Conquiste liberdade"

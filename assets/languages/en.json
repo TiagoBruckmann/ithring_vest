@@ -16,6 +16,10 @@
     "coming_soon": "Coming soon."
   },
   "pages": {
+    "connection": {
+      "title": "No internet connection",
+      "subheading": "Check your Wi-Fi or mobile data. The app will work again as soon as the connection is back."
+    },
     "splash": {
       "title1": "Track your wealth. ",
       "title2": "Achieve freedom"

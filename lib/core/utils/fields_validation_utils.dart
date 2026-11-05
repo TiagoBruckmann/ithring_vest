@@ -4,6 +4,9 @@ import 'package:validadores/ValidarEmail.dart';
 
 class FieldsValidationUtils {
 
+  /// Maximum e-mail length (RFC 5321). Longer values are rejected before the format check.
+  static const int _maxEmailLength = 254;
+
   bool hasUpperOrLowerCase( String value ) {
     final hasUpperCase = RegExp(r'[A-Z]');
     final hasLowerCase = RegExp(r'[a-z]');
@@ -58,12 +61,13 @@ class FieldsValidationUtils {
       afterDot = afterAt.split(".")[1].trim();
     }
 
-    if ( !EmailValidator.validate(value) || beforeAt.length < 2 || afterAtBeforeDot.length < 2 || afterDot.length < 2 ) {
-      return _translateErrorMessage("validations.invalid.email");
+    // Checked before the format so the user sees the specific message (EmailValidator also rejects it).
+    if ( value.length > _maxEmailLength ) {
+      return _translateErrorMessage("validations.invalid.email_max_500_characters");
     }
 
-    if ( value.length > 500 ) {
-      return _translateErrorMessage("validations.invalid.email_max_500_characters");
+    if ( !EmailValidator.validate(value) || beforeAt.length < 2 || afterAtBeforeDot.length < 2 || afterDot.length < 2 ) {
+      return _translateErrorMessage("validations.invalid.email");
     }
 
     return null;
