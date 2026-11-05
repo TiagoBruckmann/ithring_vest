@@ -447,11 +447,15 @@ abstract class _QuoteMobx with Store {
 
 Regras completas em `.github/instructions/testing.instructions.md`. Resumo:
 
-- **Estado atual:** `mocktail` e `bloc_test` estão nas `dev_dependencies`; `test/` já existe e espelha `lib/`, com helpers em `test/helpers/` (mocks, fixtures e mock do `flutter_secure_storage`).
-- Tipos: **unitários** (UseCases, Repos, Cubits, Stores, formatters, cálculos), **widget tests**, **golden tests** e **integration tests**.
-- **Mocks:** `mocktail`. **Cubits:** `bloc_test`.
-- **Prioridade de cobertura:** regras financeiras do `product-context.md` (conversão de moeda, arredondamento, agregador de conta pai, exclusão bloqueada com saldo, preço médio, pontuação de saúde financeira, `CoinFormatter`).
-- **Meta:** ≥ 80% em `core/domain` e `core/data`.
+- **Estado atual:** `mocktail`, `bloc_test`, `fake_cloud_firestore`, `firebase_auth_mocks`, `firebase_core_platform_interface` e `integration_test` (SDK) estão nas `dev_dependencies`; `test/` espelha `lib/`, com helpers em `test/helpers/`; os fluxos ponta a ponta ficam em `integration_test/`.
+- **Os 4 tipos são obrigatórios** para o que for desenvolvido:
+  - **unitários** — UseCases, Repos, DataSources (com `fake_cloud_firestore`/`firebase_auth_mocks`), Models, Entities, Cubits, Stores, formatters, utils e cálculos;
+  - **widget tests** — toda page e widget (loading, sucesso, vazio e erro);
+  - **golden tests** — telas e widgets visuais em **light e dark** (tag `golden`);
+  - **integration tests** — fluxos completos do usuário em `integration_test/`, com UseCases mockados via `getIt` (sem Firebase real).
+- **Mocks:** `mocktail`. **Cubits:** `bloc_test`. **Firestore/Auth:** `fake_cloud_firestore` / `firebase_auth_mocks`.
+- **Prioridade:** regras financeiras do `product-context.md` (conversão de moeda, arredondamento, agregador de conta pai, exclusão bloqueada com saldo, preço médio, pontuação de saúde financeira, `CoinFormatter`).
+- **Meta: 100% de cobertura de linhas em todo o `lib/`**, medida por `dart run tool/check_coverage.dart` (exclui só `*.g.dart`, `*.config.dart`, `firebase_options.dart` e `main.dart`). Código novo sem teste não está pronto.
 - `test/` **espelha** `lib/`; padrão **Arrange / Act / Assert**, nomes descritivos; sempre incluir casos de falha (`Left( Failure )`).
 
 ```dart
@@ -471,7 +475,8 @@ blocTest<RegisterCubit, RegisterState>(
 ## 12. Ambiente, CI/CD e dependências
 
 - **Sem flavors**: um único ambiente / projeto Firebase. Nunca use dados reais de usuários em testes; prefira o Firebase Emulator Suite quando possível.
-- **CI/CD:** GitHub Actions. Pipeline deve rodar: `flutter pub get`, `build_runner`, `flutter analyze`, `flutter test --coverage` (este último quando `test/` existir).
+- **Branches:** a branch padrão é a **`dev`**. Todo desenvolvimento é feito numa **branch nova criada a partir da `dev`** atualizada (`git checkout dev && git pull && git checkout -b <tipo>/<descricao>`), e o PR é aberto contra a `dev`. A `master` só recebe merge da `dev` (release). Nunca desenvolva direto na `dev` nem na `master`.
+- **CI/CD:** GitHub Actions, em push e PR para `dev` e `master`. Pipeline deve rodar: `flutter pub get`, `flutter analyze`, `flutter test --coverage --exclude-tags golden` e `dart run tool/check_coverage.dart` (falha abaixo de 100%).
 - **Dependências:** versões com caret (`^`), revisão periódica. Pergunte antes de adicionar ou atualizar major versions. `flutter_masked_text2` e os pacotes atuais continuam na stack.
 - **Flutter:** instalação global (sem FVM). Respeite Flutter 3.47.5 / Dart 3.13.4; não use APIs deprecated.
 - **Single package**; não crie estrutura multi-package.
@@ -489,6 +494,7 @@ blocTest<RegisterCubit, RegisterState>(
 - [ ] Textos via `flutter_i18n` em `pt.json` e `en.json`; cores do tema; `Semantics` aplicado.
 - [ ] Estilo do time: `if ( cond ) {` com espaços e chaves sempre.
 - [ ] Imports `package:ithring_vest/`; sem editar arquivos gerados.
-- [ ] Testes criados/atualizados e lembrete do `build_runner` quando aplicável.
+- [ ] Testes unitários, de widget, golden e de integração criados/atualizados; cobertura de 100% mantida (`tool/check_coverage.dart`); lembrete do `build_runner` quando aplicável.
+- [ ] Trabalho feito numa branch nova a partir da `dev`, com PR para a `dev`.
 - [ ] Regras de Firestore ou migrations do liquibase necessárias descritas ao usuário.
 - [ ] Nenhuma dependência nova sem confirmação.

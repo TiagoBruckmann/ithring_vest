@@ -194,7 +194,8 @@ Verifique contra `docs/product-context.md`:
 - Testes que verificam implementação em vez de comportamento; testes frágeis.
 - Estrutura de `test/` que não espelha `lib/`.
 - Mudança de UI relevante sem widget/golden test; fluxo crítico sem integration test.
-- Cobertura de `domain` e `data` aparentemente abaixo de 80% (sinalize risco, não afirme números que você não mediu).
+- Código novo sem teste unitário, widget, golden ou de integração, ou cobertura de `lib/` aparentemente abaixo de 100% (sinalize risco, não afirme números que você não mediu; a medição é `dart run tool/check_coverage.dart`).
+- Mudança feita fora de uma branch criada a partir da `dev`, ou PR que não aponta para a `dev`.
 
 ---
 

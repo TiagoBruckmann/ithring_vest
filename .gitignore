@@ -46,3 +46,7 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Golden test failure diffs
+test/**/goldens/failures/
+test/**/failures/*.png

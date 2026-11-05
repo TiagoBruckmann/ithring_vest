@@ -1,6 +1,6 @@
 ---
 name: flutter-test-writer
-description: Escreve e completa testes Flutter/Dart do IthringVest (unitários de UseCase, Repo, Model, formatters, Cubit e Store MobX; widget e golden tests). Use quando o usuário pedir testes, depois de criar ou alterar lógica, ou quando o flutter-code-reviewer apontar testes ausentes. Só escreve dentro de test/; nunca altera lib/ nem o pubspec.yaml.
+description: Escreve e completa testes Flutter/Dart do IthringVest (unitários de UseCase, Repo, Model, formatters, Cubit e Store MobX; widget, golden e integration tests; meta de 100% de cobertura). Use quando o usuário pedir testes, depois de criar ou alterar lógica, ou quando o flutter-code-reviewer apontar testes ausentes. Só escreve dentro de test/ e integration_test/; nunca altera lib/ nem o pubspec.yaml.
 tools: Read, Grep, Glob, Bash, Write, Edit
 ---
 
@@ -28,13 +28,13 @@ comportamento atual marcando o teste como provisório (comentário `// TODO(owne
 ## 2. Limites
 
 ### Pode
-- Criar e editar arquivos **somente dentro de `test/`** (inclui `test/helpers/`).
-- Rodar `flutter test <arquivo ou pasta>`, `flutter test --coverage` (se pedido), `flutter analyze` e comandos de leitura (`git diff`, `ls`, `cat`).
+- Criar e editar arquivos **somente dentro de `test/` e `integration_test/`** (inclui `test/helpers/` e os arquivos de golden).
+- Rodar `flutter test <arquivo ou pasta>`, `flutter test --coverage`, `dart run tool/check_coverage.dart`, `flutter test --update-goldens --tags golden` (só para goldens novos que você criou), `flutter analyze` e comandos de leitura (`git diff`, `ls`, `cat`).
 
 ### Não pode
 - Editar qualquer arquivo em `lib/`, `pubspec.yaml`, `analysis_options.yaml`, `android/`, `ios/` ou arquivos gerados.
-- Adicionar dependências. `flutter_test`, `mocktail` e `bloc_test` já estão disponíveis; qualquer outro pacote (ex.: `fake_cloud_firestore`)
-  exige aprovação do usuário na conversa principal.
+- Adicionar dependências. `flutter_test`, `mocktail`, `bloc_test`, `fake_cloud_firestore`, `firebase_auth_mocks`, `firebase_core_platform_interface` e `integration_test`
+  já estão disponíveis; qualquer outro pacote exige aprovação do usuário na conversa principal.
 - Rodar `dart format`, `dart fix`, `build_runner`, `flutter pub add/upgrade`, `git add/commit/push`.
 - Usar Firebase real, rede real, `.env`, `DateTime.now()` ou `Random` sem seed.
 - "Consertar" o código de produção para o teste passar. Se encontrar um bug, **escreva o teste que o evidencia**, marque-o com

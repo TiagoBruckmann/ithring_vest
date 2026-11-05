@@ -140,7 +140,8 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 - Coleção padrão `payment_methods` já existe no liquibase, mas ainda não é usada pelo app. _(em aberto: regra de uso)_
 - Nenhum módulo está pronto de fato. Módulos existentes: `auth`, `dashboard`, `wallet`.
 - Ainda não implementados: Lançamentos, cotação Brapi, login com Google, OneSignal, tela de detalhes da saúde financeira e últimas transações (exibidas como "em breve").
-- Há testes automatizados em `test/` (`mocktail` + `bloc_test`), cobrindo formatter, models, repos, use cases, stores e cubits. DataSources não têm testes (exigiriam `fake_cloud_firestore`, ainda não aprovado).
+- Testes: meta de **100% de cobertura** de linhas em `lib/` (exceto arquivos gerados, `firebase_options.dart` e `main.dart`), com testes unitários, de widget, golden (light e dark) e de integração (`integration_test/`, UseCases mockados). Pacotes: `mocktail`, `bloc_test`, `fake_cloud_firestore`, `firebase_auth_mocks`, `firebase_core_platform_interface` e `integration_test`.
+- Fluxo de branches: a branch padrão é a `dev`; cada desenvolvimento é feito numa branch nova a partir dela, com PR para a `dev`. A `master` recebe só os merges de release.
 - Pontos que ainda violam as regras (não propagar):
   - percentuais de cartão e categoria (`percentage`) ainda são gravados no banco;
   - `BottomNavigationBarWidget` (`design_system`) importa caminhos de rota de `modules`;
