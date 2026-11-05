@@ -197,9 +197,25 @@ void _additionalCoinFormatterTests() {
       expect( formatter.maskToInt( r'R$ ,5' ), 50 );
     } );
 
-    test( 'should return zero when the integer part does not fit in a 64 bit int (current behavior)', () {
+    test( 'should accept the ceiling 999.999.999.999,99 exactly', () {
       // Act / Assert
-      expect( formatter.maskToInt( '99999999999999999999,00' ), 0 );
+      expect( formatter.maskToInt( r'R$ 999.999.999.999,99', thousandSeparator: '.', decimalSeparator: ',' ), CoinFormatter.maxAmountInCents );
+      expect( formatter.exceedsMaxAmount( r'R$ 999.999.999.999,99', thousandSeparator: '.', decimalSeparator: ',' ), isFalse );
+    } );
+
+    test( 'should throw instead of returning 0 or wrapping around above the ceiling', () {
+      // Act / Assert
+      expect( () => formatter.maskToInt( r'R$ 1.000.000.000.000,00', thousandSeparator: '.', decimalSeparator: ',' ), throwsFormatException );
+      expect( () => formatter.maskToInt( '99999999999999999999,00' ), throwsFormatException );
+      expect( () => formatter.maskToInt( '92233720368547758,07' ), throwsFormatException );
+    } );
+
+    test( 'should flag values above the ceiling with the currency separators', () {
+      // Act / Assert
+      expect( formatter.exceedsMaxAmount( r'$ 1,000,000,000,000.00', thousandSeparator: ',', decimalSeparator: '.' ), isTrue );
+      expect( formatter.exceedsMaxAmount( r'$ 999,999,999,999.99', thousandSeparator: ',', decimalSeparator: '.' ), isFalse );
+      expect( formatter.exceedsMaxAmount( '-1000000000000' ), isTrue );
+      expect( formatter.exceedsMaxAmount( '000000000000001' ), isFalse );
     } );
   } );
 
@@ -209,6 +225,13 @@ void _additionalCoinFormatterTests() {
       expect( formatter.doubleToInt( double.nan ), 0 );
       expect( formatter.doubleToInt( double.infinity ), 0 );
       expect( formatter.doubleToInt( double.negativeInfinity ), 0 );
+    } );
+
+    test( 'should throw above the ceiling, including values printed in exponent notation', () {
+      // Act / Assert
+      expect( formatter.doubleToInt( 999999999999.5 ), 99999999999950 );
+      expect( () => formatter.doubleToInt( 1e15 ), throwsFormatException );
+      expect( () => formatter.doubleToInt( 1e22 ), throwsFormatException );
     } );
   } );
 

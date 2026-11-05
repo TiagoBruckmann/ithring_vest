@@ -8,7 +8,6 @@ void main() {
     test( 'should keep the message informed by the data source', () {
       expect(ServerExceptions("a.server").message, "a.server");
       expect(InvalidResponseExceptions("a.invalid_response").message, "a.invalid_response");
-      expect(CacheExceptions("a.cache").message, "a.cache");
       expect(WeekPasswordException("a.week_password").message, "a.week_password");
       expect(EmailUsedException("a.email_used").message, "a.email_used");
       expect(InvalidEmailException("a.invalid_email").message, "a.invalid_email");
@@ -18,11 +17,15 @@ void main() {
       expect(GeneralException("a.general").message, "a.general");
     } );
 
-    test( 'should map the exceptions without a dedicated failure to the general failure', () {
-      // Exceptions declared but not thrown by any data source today.
-      expect(ExceptionMapper.toFailure(InvalidResponseExceptions("a.b")), GeneralFailure(ExceptionMapper.generalErrorKey));
-      expect(ExceptionMapper.toFailure(CacheExceptions("a.b")), GeneralFailure(ExceptionMapper.generalErrorKey));
-      expect(ExceptionMapper.toFailure(UserPwdNotFoundException("a.b")), GeneralFailure(ExceptionMapper.generalErrorKey));
+    test( 'should map the invalid response and user/password exceptions to their failures', () {
+      expect(ExceptionMapper.toFailure(InvalidResponseExceptions("quote.invalid_response")), InvalidResponseFailure("quote.invalid_response"));
+      expect(ExceptionMapper.toFailure(InvalidResponseExceptions("Unexpected JSON")), InvalidResponseFailure(ExceptionMapper.serverErrorKey));
+      expect(ExceptionMapper.toFailure(UserPwdNotFoundException("toast.error.login_failed")), UserPwdNotFoundFailure("toast.error.login_failed"));
+      expect(ExceptionMapper.toFailure(UserPwdNotFoundException("wrong password")), UserPwdNotFoundFailure(ExceptionMapper.loginFailedKey));
+    } );
+
+    test( 'should map an unknown error to the general failure', () {
+      expect(ExceptionMapper.toFailure(StateError("boom")), GeneralFailure(ExceptionMapper.generalErrorKey));
     } );
 
     test( 'should fall back to the unauthorized key when the message is not an i18n key', () {

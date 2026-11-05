@@ -5,6 +5,7 @@ import 'package:ithring_vest/core/data/datasource/category_data_source.dart';
 import 'package:ithring_vest/core/data/datasource/utils/firebase_utils.dart';
 import 'package:ithring_vest/core/data/exceptions/exception.dart';
 import 'package:ithring_vest/core/data/model/category_model.dart';
+import 'package:ithring_vest/core/domain/source/local/app_clock.dart';
 
 import '../../../helpers/data_mocks.dart';
 import '../../../helpers/firebase_platform_mocks.dart';
@@ -15,8 +16,9 @@ void main() {
   late FirebaseUtilsImpl utils;
   late CategoryDataSourceImpl dataSource;
 
-  /// `categories/{yyyy-MM}/{uid}/{id}`: the month key comes from the device clock (local budget month).
-  final categoryPath = RegExp(r'^categories/\d{4}-\d{2}/uid/');
+  /// `categories/{yyyy-MM}/{uid}/{id}`: the month key is the local budget month of the injected clock.
+  const clock = _FixedClock(2026, 3);
+  final categoryPath = RegExp(r'^categories/2026-03/uid/');
 
   CategoryModel category( String id, { int valueLimit = 50000 } ) {
     return CategoryModel(id, "name_$id", null, false, true, valueLimit, 0, 0, 2, coinAcronym: "BRL", coinSymbol: "R\$", thousandSeparator: ".", decimalSeparator: ",");
@@ -39,12 +41,12 @@ void main() {
   setUp( () async {
     db = FakeFirebaseFirestore();
     utils = FirebaseUtilsImpl(MockFirebaseAuth(signedIn: true, mockUser: MockUser(uid: "uid")));
-    dataSource = CategoryDataSourceImpl(db, utils);
+    dataSource = CategoryDataSourceImpl(db, utils, clock);
     await db.collection("users").doc("uid").set(userJson());
   } );
 
-  CategoryDataSourceImpl unauthorized() => CategoryDataSourceImpl(db, FirebaseUtilsImpl(MockFirebaseAuth()));
-  CategoryDataSourceImpl failing( Object error ) => CategoryDataSourceImpl(failingFirestore(error), utils);
+  CategoryDataSourceImpl unauthorized() => CategoryDataSourceImpl(db, FirebaseUtilsImpl(MockFirebaseAuth()), clock);
+  CategoryDataSourceImpl failing( Object error ) => CategoryDataSourceImpl(failingFirestore(error), utils, clock);
 
   group( 'CategoryDataSourceImpl.getDefaultCategories', () {
     test( 'should return essential expenses, then other expenses, then revenues', () async {
@@ -235,4 +237,15 @@ void main() {
       await expectLater(dataSource.updateUserCategory({"value_spent": 1}), throwsA(isA<GeneralException>()));
     } );
   } );
+}
+
+/// Fixed date so the categories month key does not depend on the real clock (month turn).
+class _FixedClock extends AppClock {
+  const _FixedClock( this.year, this.month );
+
+  final int year;
+  final int month;
+
+  @override
+  DateTime now() => DateTime(year, month, 15);
 }

@@ -230,4 +230,36 @@ void main() {
       expect( validation.validateValueCreditCardLimit( r'R$ 1.500,00' ), isNull );
     } );
   } );
+
+  group( 'FieldsValidationUtils money ceiling (999.999.999.999,99)', () {
+    testWidgets( 'should reject category and card limits above the ceiling, in the field currency', ( tester ) async {
+      // Arrange
+      await pump( tester );
+      final aboveMax = tr( 'validations.invalid.amount_above_max' );
+
+      // Act / Assert
+      expect( validation.validateValueLimitCategory( r'R$ 1.000.000.000.000,00', thousandSeparator: '.', decimalSeparator: ',' ), aboveMax );
+      expect( validation.validateValueCreditCardLimit( r'$ 1,000,000,000,000.00', thousandSeparator: ',', decimalSeparator: '.' ), aboveMax );
+      expect( validation.validateValueCreditCardLimit( r'$ 999,999,999,999.99', thousandSeparator: ',', decimalSeparator: '.' ), isNull );
+    } );
+
+    testWidgets( 'should read the USD limit with its own separators (not as BRL)', ( tester ) async {
+      // Arrange
+      await pump( tester );
+
+      // Act / Assert: "$ 0.50" read as BRL would be 50 reais; with the USD separators it is 50 cents (> 0).
+      expect( validation.validateValueCreditCardLimit( r'$ 0.50', thousandSeparator: ',', decimalSeparator: '.' ), isNull );
+      expect( validation.validateValueCreditCardLimit( r'$ 0.00', thousandSeparator: ',', decimalSeparator: '.' ), tr( 'validations.invalid.credit_card_limit' ) );
+    } );
+
+    testWidgets( 'should accept any optional amount up to the ceiling, including zero', ( tester ) async {
+      // Arrange
+      await pump( tester );
+
+      // Act / Assert
+      expect( validation.validateAmount( r'R$ 0,00', thousandSeparator: '.', decimalSeparator: ',' ), isNull );
+      expect( validation.validateAmount( r'R$ 999.999.999.999,99', thousandSeparator: '.', decimalSeparator: ',' ), isNull );
+      expect( validation.validateAmount( r'R$ 1.000.000.000.000,00' ), tr( 'validations.invalid.amount_above_max' ) );
+    } );
+  } );
 }
