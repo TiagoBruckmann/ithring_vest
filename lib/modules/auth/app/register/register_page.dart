@@ -4,6 +4,7 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/card/card_mobx.dart';
+import 'package:ithring_vest/core/routes/paths/dash_path.dart';
 import 'package:ithring_vest/design_system/widgets/pages/register_account_widget.dart';
 import 'package:ithring_vest/design_system/widgets/pages/register_credit_card_widget.dart';
 import 'package:ithring_vest/design_system/widgets/toast_widget.dart';
@@ -12,7 +13,6 @@ import 'package:ithring_vest/modules/auth/app/register/cubit/register_cubit.dart
 import 'package:ithring_vest/modules/auth/app/register/widgets/pages/register_upd_selected_category_widget.dart';
 import 'package:ithring_vest/modules/auth/app/register/widgets/pages/register_user_category_widget.dart';
 import 'package:ithring_vest/modules/auth/app/register/widgets/pages/register_user_widget.dart';
-import 'package:ithring_vest/modules/dashboard/routes/dash_path.dart';
 import 'package:ithring_vest/session.dart';
 
 class RegisterPage extends StatelessWidget {

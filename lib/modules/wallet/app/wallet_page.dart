@@ -4,6 +4,7 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/card/card_mobx.dart';
+import 'package:ithring_vest/core/routes/paths/wallet_path.dart';
 import 'package:ithring_vest/design_system/widgets/app_icon_widget.dart';
 import 'package:ithring_vest/design_system/widgets/bottom_navigation_bar_widget.dart';
 import 'package:ithring_vest/design_system/widgets/default_icon_button.dart';
@@ -11,7 +12,6 @@ import 'package:ithring_vest/design_system/widgets/store_result_listener.dart';
 import 'package:ithring_vest/design_system/widgets/verify_connection_widget.dart';
 import 'package:ithring_vest/modules/wallet/app/widgets/credit_card_widget.dart';
 import 'package:ithring_vest/modules/wallet/app/widgets/wallet_section_title_widget.dart';
-import 'package:ithring_vest/modules/wallet/routes/wallet_path.dart';
 import 'package:ithring_vest/session.dart';
 
 class WalletPage extends StatefulWidget {

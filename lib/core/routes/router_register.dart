@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:go_router/go_router.dart';
+import 'package:ithring_vest/core/routes/paths/auth_path.dart';
+import 'package:ithring_vest/core/routes/paths/dash_path.dart';
 import 'package:ithring_vest/design_system/style/app_images.dart';
 import 'package:ithring_vest/design_system/widgets/verify_connection_widget.dart';
-import 'package:ithring_vest/modules/auth/routes/auth_path.dart';
 import 'package:ithring_vest/modules/auth/routes/auth_route.dart';
-import 'package:ithring_vest/modules/dashboard/routes/dash_path.dart';
 import 'package:ithring_vest/modules/dashboard/routes/dash_route.dart';
 import 'package:ithring_vest/modules/wallet/routes/wallet_route.dart';
 import 'package:ithring_vest/session.dart';

@@ -3,10 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
+import 'package:ithring_vest/core/routes/paths/auth_path.dart';
+import 'package:ithring_vest/core/routes/paths/dash_path.dart';
 import 'package:ithring_vest/design_system/widgets/ithring_vest_widget.dart';
 import 'package:ithring_vest/modules/auth/app/splash/cubit/splash_cubit.dart';
-import 'package:ithring_vest/modules/auth/routes/auth_path.dart';
-import 'package:ithring_vest/modules/dashboard/routes/dash_path.dart';
 import 'package:ithring_vest/session.dart';
 
 class SplashPage extends StatelessWidget {

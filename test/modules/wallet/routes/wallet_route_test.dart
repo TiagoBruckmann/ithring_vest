@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ithring_vest/core/routes/paths/wallet_path.dart';
 import 'package:ithring_vest/modules/wallet/app/create_upd_account_page.dart';
 import 'package:ithring_vest/modules/wallet/app/create_upd_credit_card_page.dart';
 import 'package:ithring_vest/modules/wallet/app/wallet_page.dart';
-import 'package:ithring_vest/modules/wallet/routes/wallet_path.dart';
 import 'package:ithring_vest/modules/wallet/routes/wallet_route.dart';
 
 import '../../../helpers/fixtures/modules_fixtures.dart';

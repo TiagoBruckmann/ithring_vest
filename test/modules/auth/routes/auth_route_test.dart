@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:ithring_vest/core/domain/entities/user_entity.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
+import 'package:ithring_vest/core/routes/paths/auth_path.dart';
 import 'package:ithring_vest/modules/auth/app/login/login_page.dart';
 import 'package:ithring_vest/modules/auth/app/login/presentation_page.dart';
 import 'package:ithring_vest/modules/auth/app/login/routes/login_route.dart';
@@ -12,7 +13,6 @@ import 'package:ithring_vest/modules/auth/app/register/register_page.dart';
 import 'package:ithring_vest/modules/auth/app/register/routes/register_route.dart';
 import 'package:ithring_vest/modules/auth/app/splash/routes/splash_route.dart';
 import 'package:ithring_vest/modules/auth/app/splash/splash_page.dart';
-import 'package:ithring_vest/modules/auth/routes/auth_path.dart';
 import 'package:ithring_vest/modules/auth/routes/auth_route.dart';
 import 'package:mocktail/mocktail.dart';
 

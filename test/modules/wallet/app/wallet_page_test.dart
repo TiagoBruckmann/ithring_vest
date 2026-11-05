@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
+import 'package:ithring_vest/core/routes/paths/wallet_path.dart';
 import 'package:ithring_vest/design_system/widgets/default_icon_button.dart';
 import 'package:ithring_vest/modules/wallet/app/wallet_page.dart';
 import 'package:ithring_vest/modules/wallet/app/widgets/credit_card_widget.dart';
-import 'package:ithring_vest/modules/wallet/routes/wallet_path.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../helpers/fixtures/coin_fixtures.dart';

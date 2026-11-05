@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ithring_vest/core/routes/paths/dash_path.dart';
 import 'package:ithring_vest/modules/dashboard/app/dashboard_page.dart';
-import 'package:ithring_vest/modules/dashboard/routes/dash_path.dart';
 import 'package:ithring_vest/modules/dashboard/routes/dash_route.dart';
 
 import '../../../helpers/modules_test_helpers.dart';

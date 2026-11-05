@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
+import 'package:ithring_vest/core/routes/paths/dash_path.dart';
+import 'package:ithring_vest/core/routes/paths/wallet_path.dart';
 import 'package:ithring_vest/design_system/style/theme/app_semantic_colors.dart';
-import 'package:ithring_vest/modules/dashboard/routes/dash_path.dart';
-import 'package:ithring_vest/modules/wallet/routes/wallet_path.dart';
 import 'package:ithring_vest/session.dart';
 
 class BottomNavigationBarWidget extends StatelessWidget {

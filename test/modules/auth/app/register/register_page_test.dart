@@ -8,6 +8,7 @@ import 'package:ithring_vest/core/domain/entities/coin_entity.dart';
 import 'package:ithring_vest/core/domain/entities/user_entity.dart';
 import 'package:ithring_vest/core/domain/enums/step_missing_enum.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
+import 'package:ithring_vest/core/routes/paths/dash_path.dart';
 import 'package:ithring_vest/design_system/widgets/loading_overlay_widget.dart';
 import 'package:ithring_vest/design_system/widgets/pages/register_account_widget.dart';
 import 'package:ithring_vest/design_system/widgets/pages/register_credit_card_widget.dart';
@@ -17,7 +18,6 @@ import 'package:ithring_vest/modules/auth/app/register/register_page.dart';
 import 'package:ithring_vest/modules/auth/app/register/widgets/pages/register_upd_selected_category_widget.dart';
 import 'package:ithring_vest/modules/auth/app/register/widgets/pages/register_user_category_widget.dart';
 import 'package:ithring_vest/modules/auth/app/register/widgets/pages/register_user_widget.dart';
-import 'package:ithring_vest/modules/dashboard/routes/dash_path.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../../helpers/fixtures/modules_fixtures.dart';

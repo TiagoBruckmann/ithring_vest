@@ -1,6 +1,6 @@
 import 'package:go_router/go_router.dart';
+import 'package:ithring_vest/core/routes/paths/register_path.dart';
 import 'package:ithring_vest/modules/auth/app/register/register_page.dart';
-import 'package:ithring_vest/modules/auth/app/register/routes/register_path.dart';
 
 class RegisterRoute {
   static final _paths = RegisterPath();

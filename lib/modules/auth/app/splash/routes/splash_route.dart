@@ -1,5 +1,5 @@
 import 'package:go_router/go_router.dart';
-import 'package:ithring_vest/modules/auth/app/splash/routes/splash_path.dart';
+import 'package:ithring_vest/core/routes/paths/splash_path.dart';
 import 'package:ithring_vest/modules/auth/app/splash/splash_page.dart';
 
 class SplashRoute {

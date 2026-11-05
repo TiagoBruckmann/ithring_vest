@@ -6,12 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:ithring_vest/core/domain/entities/user_entity.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
+import 'package:ithring_vest/core/routes/paths/auth_path.dart';
+import 'package:ithring_vest/core/routes/paths/dash_path.dart';
 import 'package:ithring_vest/design_system/widgets/loading_overlay_widget.dart';
 import 'package:ithring_vest/design_system/widgets/verify_connection_widget.dart';
 import 'package:ithring_vest/modules/auth/app/login/cubit/login_cubit.dart';
 import 'package:ithring_vest/modules/auth/app/login/login_page.dart';
-import 'package:ithring_vest/modules/auth/routes/auth_path.dart';
-import 'package:ithring_vest/modules/dashboard/routes/dash_path.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../../helpers/fixtures/user_fixtures.dart';
