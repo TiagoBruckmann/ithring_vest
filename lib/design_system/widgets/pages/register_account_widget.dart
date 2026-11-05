@@ -422,6 +422,11 @@ class _RegisterAccountWidgetState extends State<RegisterAccountWidget> {
                     return TextFormField(
                       controller: accountMobx.amountController,
                       keyboardType: TextInputType.number,
+                      validator: (value) => Session.fieldsValidation.validateAmount(
+                        value ?? "",
+                        thousandSeparator: accountMobx.defaultCoin.thousandSeparator,
+                        decimalSeparator: accountMobx.defaultCoin.decimalSeparator,
+                      ),
                       textInputAction: ( accountMobx.account.isInvestmentAccount )
                         ? TextInputAction.next
                         : TextInputAction.done,

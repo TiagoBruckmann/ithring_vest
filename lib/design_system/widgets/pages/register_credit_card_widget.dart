@@ -210,7 +210,11 @@ class _RegisterCreditCardWidgetState extends State<RegisterCreditCardWidget> {
                   controller: cardMobx.limitController,
                   keyboardType: TextInputType.number,
                   textInputAction: TextInputAction.done,
-                  validator: (value) => Session.fieldsValidation.validateValueCreditCardLimit(value ?? ""),
+                  validator: (value) => Session.fieldsValidation.validateValueCreditCardLimit(
+                    value ?? "",
+                    thousandSeparator: cardMobx.selectedAccount.thousandSeparator,
+                    decimalSeparator: cardMobx.selectedAccount.decimalSeparator,
+                  ),
                   decoration: InputDecoration(
                     hintText: cardMobx.limitController.text,
                     border: OutlineInputBorder(

@@ -135,7 +135,8 @@ class FieldsValidationUtils {
     return null;
   }
 
-  String? validateValueLimitCategory( String value ) {
+  /// [thousandSeparator] and [decimalSeparator]: currency of the category (empty falls back to the user currency).
+  String? validateValueLimitCategory( String value, { String? thousandSeparator, String? decimalSeparator }) {
     value = value.trim();
 
     if ( value.isEmpty ) {
@@ -144,7 +145,12 @@ class FieldsValidationUtils {
       });
     }
 
-    final numberValue = Session.coinFormatter.maskToInt(value);
+    final separators = _separators(thousandSeparator, decimalSeparator);
+    if ( _exceedsMaxAmount(value, separators) ) {
+      return _translateErrorMessage("validations.invalid.amount_above_max");
+    }
+
+    final numberValue = Session.coinFormatter.maskToInt(value, thousandSeparator: separators.thousand, decimalSeparator: separators.decimal);
     if ( numberValue <= 0 ) {
       return _translateErrorMessage("validations.invalid.value_limit_category");
     }
@@ -168,7 +174,8 @@ class FieldsValidationUtils {
     return null;
   }
 
-  String? validateValueCreditCardLimit( String value ) {
+  /// [thousandSeparator] and [decimalSeparator]: currency of the linked account (empty falls back to the user currency).
+  String? validateValueCreditCardLimit( String value, { String? thousandSeparator, String? decimalSeparator }) {
     value = value.trim();
 
     if ( value.isEmpty ) {
@@ -177,12 +184,39 @@ class FieldsValidationUtils {
       });
     }
 
-    final numberValue = Session.coinFormatter.maskToInt(value);
+    final separators = _separators(thousandSeparator, decimalSeparator);
+    if ( _exceedsMaxAmount(value, separators) ) {
+      return _translateErrorMessage("validations.invalid.amount_above_max");
+    }
+
+    final numberValue = Session.coinFormatter.maskToInt(value, thousandSeparator: separators.thousand, decimalSeparator: separators.decimal);
     if ( numberValue <= 0 ) {
       return _translateErrorMessage("validations.invalid.credit_card_limit");
     }
 
     return null;
+  }
+
+  /// Optional amount (e.g. the account balance, which may be zero): only the ceiling is checked.
+  String? validateAmount( String value, { String? thousandSeparator, String? decimalSeparator }) {
+    if ( _exceedsMaxAmount(value.trim(), _separators(thousandSeparator, decimalSeparator)) ) {
+      return _translateErrorMessage("validations.invalid.amount_above_max");
+    }
+
+    return null;
+  }
+
+  bool _exceedsMaxAmount( String value, ({String thousand, String decimal}) separators ) {
+    return Session.coinFormatter.exceedsMaxAmount(value, thousandSeparator: separators.thousand, decimalSeparator: separators.decimal);
+  }
+
+  /// Separators of the field currency; empty or missing ones fall back to the user currency.
+  ({String thousand, String decimal}) _separators( String? thousandSeparator, String? decimalSeparator ) {
+    final hasOwn = ( thousandSeparator ?? "" ).isNotEmpty || ( decimalSeparator ?? "" ).isNotEmpty;
+    return (
+      thousand: hasOwn ? thousandSeparator ?? "" : Session.user.thousandSeparator,
+      decimal: hasOwn ? decimalSeparator ?? "" : Session.user.decimalSeparator,
+    );
   }
 
   String _translateErrorMessage( String errorMessage, { Map<String, String>? params }) {

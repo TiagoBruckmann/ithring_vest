@@ -290,6 +290,7 @@
       "password": "A senha não corresponde ao exigido",
       "confirm_password": "Certifique-se que as senhas informadas são idênticas",
       "email_max_500_characters": "O e-mail excede o tamanho esperado!",
+      "amount_above_max": "O valor excede o máximo permitido (999.999.999.999,99).",
       "value_limit_category": "O valor do limite da categoria deve ser maior que 0.",
       "account_name": "Preencha um nome de conta válido",
       "card_name": "preencha um nome de cartão válido",

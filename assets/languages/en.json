@@ -290,6 +290,7 @@
       "password": "The password does not meet the requirements",
       "confirm_password": "Make sure both passwords are the same",
       "email_max_500_characters": "The e-mail is longer than expected!",
+      "amount_above_max": "The amount is above the maximum allowed (999,999,999,999.99).",
       "value_limit_category": "The category limit must be greater than 0.",
       "account_name": "Enter a valid account name",
       "card_name": "Enter a valid card name",
