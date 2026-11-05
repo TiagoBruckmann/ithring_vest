@@ -22,13 +22,13 @@ import 'package:ithring_vest/core/domain/usecases/coin_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/financial_health_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/type_account_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/user_use_case.dart';
+import 'package:ithring_vest/core/routes/paths/auth_path.dart';
 import 'package:ithring_vest/core/routes/router_register.dart';
 import 'package:ithring_vest/core/services/language_service.dart';
 import 'package:ithring_vest/design_system/style/theme/themes.dart';
 import 'package:ithring_vest/modules/auth/app/login/cubit/login_cubit.dart';
 import 'package:ithring_vest/modules/auth/app/register/cubit/register_cubit.dart';
 import 'package:ithring_vest/modules/auth/app/splash/cubit/splash_cubit.dart';
-import 'package:ithring_vest/modules/auth/routes/auth_path.dart';
 import 'package:ithring_vest/session.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:overlay_support/overlay_support.dart';
@@ -205,9 +205,34 @@ String tr( String key, { Map<String, String>? params } ) {
 
 /// Scrolls until [finder] is visible and taps it.
 Future<void> tapVisible( WidgetTester tester, Finder finder ) async {
+  await hideKeyboard(tester);
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
   await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+/// On a real device `enterText` opens the soft keyboard, which shrinks the screen asynchronously
+/// (after the tap offset was computed), so a tap could land outside the button. Closes it and waits
+/// for the insets to settle; on the host (no keyboard) nothing is focused after the first frame.
+Future<void> hideKeyboard( WidgetTester tester ) async {
+  final focus = FocusManager.instance.primaryFocus;
+  // The focused node's context is the Focus widget built inside EditableText, so look upwards.
+  final isTextField = focus?.context?.findAncestorWidgetOfExactType<EditableText>() != null;
+  if ( focus != null && isTextField ) {
+    focus.unfocus();
+    await tester.pumpAndSettle();
+  }
+
+  // Real time: the platform sends the new view insets some frames after the keyboard starts closing.
+  const step = Duration( milliseconds: 100 );
+  for ( var waited = Duration.zero; waited < const Duration( seconds: 3 ); waited += step ) {
+    if ( tester.view.viewInsets.bottom == 0 ) {
+      break;
+    }
+    await Future<void>.delayed(step);
+    await tester.pump();
+  }
   await tester.pumpAndSettle();
 }
 

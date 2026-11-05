@@ -5,6 +5,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/entities/card_entity.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
+import 'package:ithring_vest/design_system/formatters/coin_formatter.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'helpers/app_harness.dart';
@@ -99,6 +100,31 @@ void main() {
       expect(account.isDefault, isFalse);
       expect(account.coinAcronym, brl.acronym);
       expect(app.accountMobx.nameController.text, isEmpty);
+
+      await finishFlow(tester);
+    } );
+
+    testWidgets( 'should never save a balance above the ceiling: the mask ignores digits beyond it', ( tester ) async {
+      // Arrange
+      await openWallet(tester);
+      await tapVisible(tester, find.byType(FloatingActionButton));
+      final amountField = find.byType(TextFormField).at(1);
+
+      // Act: R$ 999.999.999.999,49 is the largest value the mask accepts (it rounds to check 12 integer digits);
+      // a 15th digit would be above the ceiling and is ignored, keeping the last value.
+      await tester.enterText(find.byType(TextFormField).at(0), "Inter");
+      await tester.enterText(amountField, "99999999999949");
+      await tester.pumpAndSettle();
+      await tester.enterText(amountField, "999999999999999");
+      await tester.pumpAndSettle();
+      await tapVisible(tester, find.text(tr("default_type_account.savings")));
+      await tapVisible(tester, registerAccountButton());
+
+      // Assert
+      expect(find.text(tr("validations.invalid.amount_above_max")), findsNothing);
+      final account = verify(() => app.accountUseCase.createUserAccount(captureAny(), user: any(named: "user"))).captured.single as AccountEntity;
+      expect(account.amountInCents, 99999999999949);
+      expect(account.amountInCents, lessThanOrEqualTo(CoinFormatter.maxAmountInCents));
 
       await finishFlow(tester);
     } );
