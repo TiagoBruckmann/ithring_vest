@@ -157,6 +157,22 @@ mixin _$AccountMobx on _AccountMobx, Store {
     });
   }
 
+  late final _$rateControllerAtom =
+      Atom(name: '_AccountMobx.rateController', context: context);
+
+  @override
+  MoneyMaskedTextController get rateController {
+    _$rateControllerAtom.reportRead();
+    return super.rateController;
+  }
+
+  @override
+  set rateController(MoneyMaskedTextController value) {
+    _$rateControllerAtom.reportWrite(value, super.rateController, () {
+      super.rateController = value;
+    });
+  }
+
   late final _$defaultCoinAtom =
       Atom(name: '_AccountMobx.defaultCoin', context: context);
 
@@ -420,6 +436,7 @@ loadResult: ${loadResult},
 nameController: ${nameController},
 amountController: ${amountController},
 qtdStockController: ${qtdStockController},
+rateController: ${rateController},
 defaultCoin: ${defaultCoin},
 account: ${account},
 fatherAccount: ${fatherAccount},

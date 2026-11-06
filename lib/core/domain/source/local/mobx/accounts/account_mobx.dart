@@ -144,6 +144,9 @@ abstract class _AccountMobx with Store {
   @observable
   MoneyMaskedTextController qtdStockController = Session.fieldsFormatter.qtdStockController(0);
 
+  @observable
+  MoneyMaskedTextController rateController = Session.fieldsFormatter.percentageController(0);
+
   ObservableList<TypeAccountEntity> typeAccountList = ObservableList();
 
   @observable
@@ -198,6 +201,7 @@ abstract class _AccountMobx with Store {
     setDefaultCoin(coin);
     amountController.updateValue(Session.coinFormatter.intToDouble(account.amountInCents));
     qtdStockController.updateValue(account.qtdStock);
+    rateController.updateValue(Session.coinFormatter.intToDouble(account.rate));
     isBlocked = account.isBlocked;
     isUpdating = true;
   }
@@ -230,7 +234,7 @@ abstract class _AccountMobx with Store {
       list[typeAccountIndex] = typeAccount;
     }
 
-    account = account.copyWith(isInvestmentAccount: typeAccount.isInvestmentAccount);
+    account = account.copyWith(isInvestmentAccount: typeAccount.isInvestmentAccount, hasRate: typeAccount.hasRate, hasQtdStock: typeAccount.hasQtdStock);
 
     typeAccountList.clear();
     typeAccountList.addAll(list);
@@ -270,6 +274,7 @@ abstract class _AccountMobx with Store {
   void clearFields() {
     nameController.clear();
     qtdStockController.updateValue(0);
+    rateController.updateValue(0);
     setDefaultCoin(_userCoin());
     amountController.updateValue(0);
     account = const AccountEntity.empty();
@@ -374,6 +379,7 @@ abstract class _AccountMobx with Store {
       typeAccounts.first,
       isDefaultAccount: isRegister,
       qtdStock: qtdStockController.numberValue,
+      rate: rateController.numberValue,
       father: fatherAccount.id,
     );
 

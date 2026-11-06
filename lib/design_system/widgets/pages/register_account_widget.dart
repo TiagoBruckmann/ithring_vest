@@ -457,17 +457,47 @@ class _RegisterAccountWidgetState extends State<RegisterAccountWidget> {
               ],
             ),
 
+            Visibility(
+              visible: !accountMobx.isUpdating,
+              child: Column(
+                children: [
+
+                  Padding(
+                    padding: const EdgeInsets.symmetric( horizontal: 14, vertical: 12 ),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        FlutterI18n.translate(context, "pages.login.register_account.type_account"),
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  Observer(
+                    builder: ( builder ) {
+
+                      return buildTypeAccountGrid();
+
+                    },
+                  ),
+
+                ],
+              ),
+            ),
+
             Observer(
               builder: (context) {
 
                 return Visibility(
-                  visible: accountMobx.account.isInvestmentAccount,
+                  visible: accountMobx.account.isInvestmentAccount && accountMobx.account.hasQtdStock,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
 
                       Padding(
-                        padding: const EdgeInsets.only( left: 12, bottom: 5 ),
+                        padding: const EdgeInsets.only( left: 12, top: 10, bottom: 5 ),
                         child: Text(
                           FlutterI18n.translate(context, "fields.qtd_stock.label"),
                           style: theme.textTheme.titleMedium?.copyWith(
@@ -511,37 +541,64 @@ class _RegisterAccountWidgetState extends State<RegisterAccountWidget> {
                   ),
                 );
 
-              }
+              },
             ),
 
-            Visibility(
-              visible: !accountMobx.isUpdating,
-              child: Column(
-                children: [
+            Observer(
+              builder: (context) {
 
-                  Padding(
-                    padding: const EdgeInsets.symmetric( horizontal: 14, vertical: 12 ),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        FlutterI18n.translate(context, "pages.login.register_account.type_account"),
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
+                return Visibility(
+                  visible: accountMobx.account.hasRate,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+
+                      Padding(
+                        padding: const EdgeInsets.only( left: 12, top: 10, bottom: 5 ),
+                        child: Text(
+                          FlutterI18n.translate(context, "fields.rate.label"),
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
-                    ),
+
+                      Observer(
+                        builder: (context) {
+
+                          return TextFormField(
+                            controller: accountMobx.rateController,
+                            keyboardType: TextInputType.number,
+                            textInputAction: TextInputAction.done,
+                            decoration: InputDecoration(
+                              hintText: accountMobx.rateController.text,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              errorBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: theme.inputDecorationTheme.errorBorder!.borderSide,
+                              ),
+                              focusedErrorBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                          );
+
+                        },
+                      ),
+
+                    ],
                   ),
+                );
 
-                  Observer(
-                    builder: ( builder ) {
-
-                      return buildTypeAccountGrid();
-
-                    },
-                  ),
-
-                ],
-              ),
+              },
             ),
 
             Observer(

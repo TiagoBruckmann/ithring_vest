@@ -252,6 +252,9 @@
     "qtd_stock": {
       "label": "Number of shares"
     },
+    "rate": {
+      "label": "Interest rate (Annual)"
+    },
     "card_name": {
       "label": "Card name",
       "hint": "IthringVest"
@@ -321,7 +324,9 @@
     "bdr": "BDR",
     "fii": "REITs (FIIs)",
     "treasury_bonds": "Treasury bonds",
-    "crypto": "Crypto",
+    "ethereum": "Ethereum",
+    "usdc": "USDC",
+    "bitcoin": "Bitcoin",
     "emergency_reserve": "Emergency reserve",
     "retirement": "Retirement"
   },
