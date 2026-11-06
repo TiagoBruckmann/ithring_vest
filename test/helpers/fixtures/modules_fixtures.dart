@@ -51,6 +51,8 @@ AccountEntity sampleAccount({
     isBlocked: false,
     isInvestmentAccount: isInvestmentAccount,
     qtdStock: qtdStock,
+    hasRate: false,
+    hasQtdStock: false,
     icon: hasIcon ? ( icon ?? materialIcon(Icons.account_balance, color: 0xFF8A05BE) ) : null,
     coinAcronym: coin.acronym,
     coinSymbol: coin.symbol,

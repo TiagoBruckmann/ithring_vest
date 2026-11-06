@@ -258,7 +258,7 @@ void main() {
     test( 'should use the user currency when the account has no currency fields', () async {
       // Arrange
       when(() => cardUseCase.createCard(any(), user: any(named: "user"))).thenAnswer((_) async => left(ServerFailure("toast.error.server")));
-      store.selectAccount(AccountEntity(id: "legacy", name: "Legacy", typeAccount: "", amount: "R\$ 0,00", oldBalance: "R\$ 0,00", isDefault: false, isBlocked: false, isInvestmentAccount: false, qtdStock: 0));
+      store.selectAccount(AccountEntity(id: "legacy", name: "Legacy", typeAccount: "", amount: "R\$ 0,00", oldBalance: "R\$ 0,00", isDefault: false, isBlocked: false, isInvestmentAccount: false, qtdStock: 0, hasRate: false, hasQtdStock: false));
 
       // Act
       await store.validateAndRegisterCard(false);

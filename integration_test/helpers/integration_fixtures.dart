@@ -75,6 +75,8 @@ AccountEntity buildAccount({
     isBlocked: false,
     isInvestmentAccount: false,
     qtdStock: 0,
+    hasRate: false,
+    hasQtdStock: false,
     coinAcronym: coin.acronym,
     coinSymbol: coin.symbol,
     thousandSeparator: coin.thousandSeparator,

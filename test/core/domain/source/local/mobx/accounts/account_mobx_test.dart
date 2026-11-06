@@ -284,7 +284,7 @@ void main() {
       when(() => coinUseCase.getCoins()).thenAnswer((_) async => right([brl, usd]));
       when(() => typeAccountUseCase.getAllTypeAccounts()).thenAnswer((_) async => right([]));
       when(() => accountUseCase.getUserAccounts()).thenAnswer((_) async => right([]));
-      final legacy = AccountEntity(id: "legacy", name: "Legacy", typeAccount: "", amount: "0", oldBalance: "0", isDefault: false, isBlocked: false, isInvestmentAccount: false, qtdStock: 0);
+      final legacy = AccountEntity(id: "legacy", name: "Legacy", typeAccount: "", amount: "0", oldBalance: "0", isDefault: false, isBlocked: false, isInvestmentAccount: false, qtdStock: 0, hasRate: false, hasQtdStock: false);
 
       // Act
       await store.setAccountData(accountToUpd: legacy);

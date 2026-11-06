@@ -234,5 +234,49 @@ void main() {
 
       await finishFlow(tester);
     } );
+
+    testWidgets( 'should load the default type accounts when the app is reopened at the account step', ( tester ) async {
+      // Arrange
+      app.signIn(buildUser(stepMissing: "accounts", isRegisterFinished: false));
+
+      // Act
+      await pumpIthringVestApp(tester);
+
+      // Assert
+      expect(find.text(tr("pages.login.register_account.welcome")), findsOneWidget);
+      expect(find.text(tr("default_type_account.checking_account")), findsOneWidget);
+      verify(() => app.typeAccountUseCase.getUserRegisterTypeAccounts()).called(1);
+
+      // Act: the account can be created and the register moves on
+      await createMainAccount(tester);
+
+      // Assert
+      final account = verify(() => app.accountUseCase.createUserAccount(captureAny(), user: any(named: "user"))).captured.single as AccountEntity;
+      expect(account.name, "Itau");
+
+      await finishFlow(tester);
+    } );
+
+    testWidgets( 'should link the card to the main account when the app is reopened at the card step', ( tester ) async {
+      // Arrange
+      app
+        ..signIn(buildUser(stepMissing: "creditCard", isRegisterFinished: false))
+        ..accounts = [buildAccount(id: "main", name: "Itau", isDefault: true)];
+      await pumpIthringVestApp(tester);
+      expect(find.text(tr("pages.login.register_card.welcome")), findsOneWidget);
+
+      // Act
+      await tester.enterText(find.byType(TextFormField).at(0), "Visa Gold");
+      await tester.enterText(find.byType(TextFormField).at(1), "150000");
+      await tester.pumpAndSettle();
+      await tapVisible(tester, find.widgetWithText(ElevatedButton, tr("pages.login.register_card.btn")));
+
+      // Assert
+      expect(find.text(tr("pages.dashboard.total_patrimony")), findsOneWidget);
+      final card = verify(() => app.cardUseCase.createCard(captureAny(), user: any(named: "user"))).captured.single as CardEntity;
+      expect(card.accountId, "main");
+
+      await finishFlow(tester);
+    } );
   } );
 }
