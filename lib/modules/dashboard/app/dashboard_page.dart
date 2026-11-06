@@ -148,18 +148,20 @@ class _DashboardPageState extends State<DashboardPage> {
                       if ( otherPatrimony.isNotEmpty )
                         Padding(
                           padding: const EdgeInsets.only( top: 4 ),
-                          child: Wrap(
-                            spacing: 12,
-                            runSpacing: 4,
-                            children: [
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              spacing: 12,
+                              children: [
 
-                              for ( final item in otherPatrimony )
-                                Text(
-                                  "${item.coinAcronym}: ${_value(item.formattedAmount)}",
-                                  style: theme.textTheme.labelLarge,
-                                ),
+                                for ( final item in otherPatrimony )
+                                  Text(
+                                    "${item.coinAcronym}: ${_value(item.formattedAmount)}",
+                                    style: theme.textTheme.labelLarge,
+                                  ),
 
-                            ],
+                              ],
+                            ),
                           ),
                         ),
 

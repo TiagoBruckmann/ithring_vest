@@ -204,7 +204,7 @@
       "categories": "Selecione pelo menos uma categoria essencial e uma receita",
       "invalid_dates": "O dia de fechamento precisa ser antes do dia de vencimento do cartão.",
       "general": "Algo deu errado. Tente novamente.",
-      "server": "Não foi possível falar com o servidor. Verifique sua conexão e tente novamente.",
+      "server": "Não foi possível efetuar essa operação. Tente novamente mais tarde.",
       "not_available": "Esta opção ainda não está disponível.",
       "account_with_balance": "Não é possível excluir uma conta com saldo. Zere o saldo antes de excluir.",
       "account_with_children": "Não é possível excluir uma conta que possui subcontas. Exclua ou mova as subcontas antes.",

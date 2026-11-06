@@ -186,8 +186,6 @@ class AccountEntity extends Equatable {
   Map<String, dynamic> updateJson() {
     return {
       "id": id,
-      "name": name,
-      "father": father,
       "amount": amountInCents,
       "is_blocked": isBlocked,
       "qtd_stock": qtdStock,

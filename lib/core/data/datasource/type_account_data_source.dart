@@ -40,7 +40,6 @@ class TypeAccountDataSourceImpl implements TypeAccountDataSource {
     try {
 
       final snapshot = await db.collection("default_type_accounts")
-        .where("show_in_user_register", isEqualTo: false)
         .get();
 
       return snapshot.docs

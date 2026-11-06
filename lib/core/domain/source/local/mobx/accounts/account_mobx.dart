@@ -403,7 +403,6 @@ abstract class _AccountMobx with Store {
     _setIsLoading(true);
 
     final updatedAccount = account.copyWith(
-      name: nameController.text.trim(),
       amount: Session.coinFormatter.maskToInt(
         amountController.text,
         thousandSeparator: defaultCoin.thousandSeparator,
@@ -411,6 +410,7 @@ abstract class _AccountMobx with Store {
       ),
       isBlocked: isBlocked,
       qtdStock: qtdStockController.numberValue,
+      rate: Session.coinFormatter.doubleToInt(rateController.numberValue),
     );
 
     final response = await _accountUseCase.updateUserAccount(updatedAccount);

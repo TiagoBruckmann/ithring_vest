@@ -33,7 +33,7 @@ class _CreateUpdAccountPageState extends State<CreateUpdAccountPage> {
         title: "modal.delete_account.title",
         body: Text(
           FlutterI18n.translate(context, "modal.delete_account.subtitle"),
-          style: Theme.of(context).textTheme.titleMedium,
+          style: Theme.of(context).textTheme.titleSmall,
         ),
         confirmFunction: () => _accountMobx.deleteAccount(widget.account),
       ),
