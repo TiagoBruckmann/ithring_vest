@@ -113,6 +113,10 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
   o usuário vê uma mensagem pedindo para ativar a conta primeiro. O cartão bloqueado continua editável.
 - Limite de categoria é **mensal**; **não gera alertas**, mas altera as mensagens da saúde financeira.
 - Categorias de gasto: essenciais e não essenciais. Os documentos ficam por mês (`categories/{yyyy-MM}`), usando o mês **local** do usuário.
+- **Listagem de categorias** (item "Categorias" da bottom bar): filtros Todas / Essenciais / Não essenciais / Receitas e
+  busca local pelo nome traduzido. O percentual usado (gasto ÷ limite) é **calculado em tempo de execução**
+  (`CategoryEntity.usedPercentage`); o campo `percentage` gravado não é exibido. Limite 0 mostra 0%; acima de 100%
+  mostra o valor real e a barra fica cheia. Card "Saúde Financeira" e "Nova categoria" ainda são "em breve".
 
 ## 7. Saúde financeira
 
@@ -162,7 +166,7 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 ## 10. Estado atual
 
 - Coleção padrão `payment_methods` já existe no liquibase, mas ainda não é usada pelo app. _(em aberto: regra de uso)_
-- Nenhum módulo está pronto de fato. Módulos existentes: `auth`, `dashboard`, `wallet`.
+- Nenhum módulo está pronto de fato. Módulos existentes: `auth`, `dashboard`, `wallet`, `categories` (só a listagem).
 - Ainda não implementados: Lançamentos, cotação Brapi, login com Google, OneSignal, tela de detalhes da saúde financeira e últimas transações (exibidas como "em breve").
 - Testes: meta de **100% de cobertura** de linhas em `lib/` (exceto arquivos gerados, `firebase_options.dart` e `main.dart`), com testes unitários, de widget, golden (light e dark) e de integração (`integration_test/`, UseCases mockados). Pacotes: `mocktail`, `bloc_test`, `fake_cloud_firestore`, `firebase_auth_mocks`, `firebase_core_platform_interface` e `integration_test`.
 - Fluxo de branches: a branch padrão é a `dev`; cada desenvolvimento é feito numa branch nova a partir dela, com PR para a `dev`. A `master` recebe só os merges de release.
@@ -173,5 +177,5 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 ## 11. Referências visuais
 
 Mockups (tema escuro) em `docs/mockups/`:
-`login_dark.png`, `dashboard_dark.png`, `carteira_dark.png`, `lançamentos_dark.png`.
+`login_dark.png`, `dashboard_dark.png`, `carteira_dark.png`, `lançamentos_dark.png`, `categories.png`.
 Ao gerar telas, siga a seção 9 do `AGENTS.md`.
