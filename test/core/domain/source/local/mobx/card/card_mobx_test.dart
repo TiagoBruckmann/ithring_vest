@@ -103,8 +103,38 @@ void main() {
 
       // Assert
       expect(store.selectedAccount.id, "main");
-      expect(store.accountList.map((account) => account.id), containsAll(["main", "child", "other"]));
+      expect(store.accountList.map((account) => account.id), unorderedEquals(["main", "other"]));
       expect(store.isUpdating, isFalse);
+    } );
+
+    test( 'should not select a child default account for a new card', () async {
+      // Arrange
+      stubAccounts([
+        buildAccount(id: "main", amount: 999999),
+        buildAccount(id: "child", father: "main", isDefault: true),
+      ]);
+
+      // Act
+      await store.setCardData();
+
+      // Assert
+      expect(store.selectedAccount.id, "main");
+      expect(store.accountList.map((account) => account.id), ["main"]);
+    } );
+
+    test( 'should keep the child account linked to the card to update', () async {
+      // Arrange
+      stubAccounts([
+        buildAccount(id: "main", isDefault: true),
+        buildAccount(id: "child", father: "main"),
+      ]);
+
+      // Act
+      await store.setCardData(value: buildCard(accountId: "child"));
+
+      // Assert
+      expect(store.selectedAccount.id, "child");
+      expect(store.accountList.map((account) => account.id), ["main"]);
     } );
 
     test( 'should select the first account for a new card when there is no default account', () async {
