@@ -50,6 +50,16 @@ class CategoryEntity extends Equatable {
 
   bool get hasOwnCoin => ( coinAcronym ?? "" ).trim().isNotEmpty;
 
+  /// Used percentage of the monthly limit, multiplied by 100 (same scale as
+  /// [CoinFormatter.intToPercentage]). Calculated at runtime: the persisted `percentage` is legacy.
+  int get usedPercentage {
+    if ( valueLimit <= 0 ) {
+      return 0;
+    }
+
+    return ( valueSpent * 10000 ) ~/ valueLimit;
+  }
+
   /// Currency fields to persist. Categories without their own currency (default categories)
   /// are saved with the user's currency.
   Map<String, dynamic> _coinJson() {
