@@ -123,9 +123,10 @@ abstract class _CardMobx with Store {
   @observable
   bool isCardActive = true;
 
-  /// Any account (father or child) can be linked to a card.
+  /// Only root accounts (fathers and independent ones) can be linked to a new card:
+  /// the card belongs to the father account, never to its children.
   @computed
-  List<AccountEntity> get accountList => _accountMobx.allAccounts;
+  List<AccountEntity> get accountList => _accountMobx.accountList.toList();
 
   @action
   Future<void> setCardData({ CardEntity? value }) async {
@@ -133,7 +134,8 @@ abstract class _CardMobx with Store {
       await _accountMobx.getAccounts();
     }
 
-    final accounts = accountList;
+    // A card being updated keeps its linked account, even if it is a child account.
+    final accounts = ( value == null ) ? accountList : _accountMobx.allAccounts;
     final accountId = value?.accountId ?? _accountMobx.defaultAccount?.id ?? "";
     final index = accounts.indexWhere((account) => account.id == accountId);
 
