@@ -30,7 +30,7 @@ void main() {
       // Assert
       expect(copy, type);
       expect(copy.icon, testIcon);
-      expect(copy.rate, 1.5);
+      expect(copy.rate, 150);
     } );
 
     test( 'should change selection and investment flag', () {

@@ -9,7 +9,7 @@ import 'package:ithring_vest/core/domain/failures/failure.dart';
 abstract class AccountRepo {
   Future<Either<Failure, List<AccountEntity>>> getUserAccounts( bool isBlockedFilter );
   Future<Either<Failure, AccountEntity>> createUserAccount( AccountEntity account, { Map<String, dynamic>? userStatus } );
-  Future<Either<Failure, void>> updateUserAccount( AccountEntity account );
+  Future<Either<Failure, void>> updateUserAccount( AccountEntity account, { List<Map<String, dynamic>> childrenToBlock = const [], List<Map<String, dynamic>> cardsToBlock = const [] } );
   Future<Either<Failure, void>> deleteUserAccount( String accountId );
 }
 
@@ -40,10 +40,10 @@ class AccountRepoImpl implements AccountRepo {
   }
 
   @override
-  Future<Either<Failure, void>> updateUserAccount( AccountEntity account ) async {
+  Future<Either<Failure, void>> updateUserAccount( AccountEntity account, { List<Map<String, dynamic>> childrenToBlock = const [], List<Map<String, dynamic>> cardsToBlock = const [] } ) async {
     try {
       final accountModel = AccountModel.fromEntity(account);
-      await _dataSource.updateUserAccount(accountModel);
+      await _dataSource.updateUserAccount(accountModel, childrenToBlock: childrenToBlock, cardsToBlock: cardsToBlock);
       return right(null);
     } catch (e) {
       return left(ExceptionMapper.toFailure(e));

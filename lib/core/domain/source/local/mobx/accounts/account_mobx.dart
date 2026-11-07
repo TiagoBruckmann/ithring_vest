@@ -109,6 +109,71 @@ abstract class _AccountMobx with Store {
     isLoaded = true;
   }
 
+  /// ***********************
+  /// CONTAS INATIVAS
+  /// ***********************
+
+  /// Inactive accounts are kept apart, so they never enter the aggregators, the patrimony or
+  /// the financial health.
+  ObservableList<AccountEntity> inactiveAccountList = ObservableList();
+
+  @observable
+  bool isInactiveLoaded = false;
+
+  /// Wallet filter: false shows the active accounts, true the inactive ones.
+  @observable
+  bool showInactive = false;
+
+  @computed
+  List<AccountEntity> get visibleAccounts => ( showInactive ) ? inactiveAccountList : accountList;
+
+  @computed
+  List<AccountEntity> get allInactiveAccounts => _aggregator.flatten(inactiveAccountList);
+
+  @action
+  Future<void> getInactiveAccounts({ bool forceRefresh = false }) async {
+    if ( isInactiveLoaded && !forceRefresh ) {
+      return;
+    }
+
+    final response = await _accountUseCase.getUserAccounts(isBlockedFilter: true);
+    _applyInactiveAccounts(response.fold(
+      ( failure ) {
+        loadResult = StoreFailure(failure.message);
+        return null;
+      },
+      ( accounts ) => accounts,
+    ));
+  }
+
+  @action
+  void _applyInactiveAccounts( List<AccountEntity>? accounts ) {
+    if ( accounts == null ) {
+      return;
+    }
+
+    inactiveAccountList
+      ..clear()
+      ..addAll(accounts);
+    isInactiveLoaded = true;
+  }
+
+  @action
+  Future<void> setShowInactive( bool value ) async {
+    showInactive = value;
+    if ( value ) {
+      await getInactiveAccounts();
+    }
+  }
+
+  /// An account may move between the active and inactive lists after being saved.
+  Future<void> _refreshAccounts() async {
+    await getAccounts(forceRefresh: true);
+    if ( isInactiveLoaded ) {
+      await getInactiveAccounts(forceRefresh: true);
+    }
+  }
+
   @action
   Future<void> deleteAccount( AccountEntity? account ) async {
     if ( account == null ) {
@@ -124,7 +189,7 @@ abstract class _AccountMobx with Store {
       },
       ( _ ) async {
         clearFields();
-        await getAccounts(forceRefresh: true);
+        await _refreshAccounts();
         result = const StoreSuccess("toast.success.account_deleted");
       },
     );
@@ -143,6 +208,9 @@ abstract class _AccountMobx with Store {
 
   @observable
   MoneyMaskedTextController qtdStockController = Session.fieldsFormatter.qtdStockController(0);
+
+  @observable
+  MoneyMaskedTextController rateController = Session.fieldsFormatter.percentageController(0);
 
   ObservableList<TypeAccountEntity> typeAccountList = ObservableList();
 
@@ -198,9 +266,13 @@ abstract class _AccountMobx with Store {
     setDefaultCoin(coin);
     amountController.updateValue(Session.coinFormatter.intToDouble(account.amountInCents));
     qtdStockController.updateValue(account.qtdStock);
+    rateController.updateValue(Session.coinFormatter.intToDouble(account.rate));
     isBlocked = account.isBlocked;
     isUpdating = true;
   }
+
+  @action
+  void setIsBlocked({ bool? value }) => isBlocked = value ?? !isBlocked;
 
   /// [accountId] empty (or [account] empty) makes the new account independent.
   @action
@@ -230,7 +302,7 @@ abstract class _AccountMobx with Store {
       list[typeAccountIndex] = typeAccount;
     }
 
-    account = account.copyWith(isInvestmentAccount: typeAccount.isInvestmentAccount);
+    account = account.copyWith(isInvestmentAccount: typeAccount.isInvestmentAccount, hasRate: typeAccount.hasRate, hasQtdStock: typeAccount.hasQtdStock);
 
     typeAccountList.clear();
     typeAccountList.addAll(list);
@@ -270,6 +342,7 @@ abstract class _AccountMobx with Store {
   void clearFields() {
     nameController.clear();
     qtdStockController.updateValue(0);
+    rateController.updateValue(0);
     setDefaultCoin(_userCoin());
     amountController.updateValue(0);
     account = const AccountEntity.empty();
@@ -293,9 +366,12 @@ abstract class _AccountMobx with Store {
   void reset() {
     clearFields();
     accountList.clear();
+    inactiveAccountList.clear();
     typeAccountList.clear();
     coins.clear();
     isLoaded = false;
+    isInactiveLoaded = false;
+    showInactive = false;
     isLoading = false;
     result = null;
     loadResult = null;
@@ -374,6 +450,7 @@ abstract class _AccountMobx with Store {
       typeAccounts.first,
       isDefaultAccount: isRegister,
       qtdStock: qtdStockController.numberValue,
+      rate: rateController.numberValue,
       father: fatherAccount.id,
     );
 
@@ -385,7 +462,7 @@ abstract class _AccountMobx with Store {
       },
       ( _ ) async {
         clearFields();
-        await getAccounts(forceRefresh: true);
+        await _refreshAccounts();
         result = StoreSuccess(isRegister ? "toast.success.account_created_register_user" : "toast.success.account_created");
       },
     );
@@ -397,7 +474,6 @@ abstract class _AccountMobx with Store {
     _setIsLoading(true);
 
     final updatedAccount = account.copyWith(
-      name: nameController.text.trim(),
       amount: Session.coinFormatter.maskToInt(
         amountController.text,
         thousandSeparator: defaultCoin.thousandSeparator,
@@ -405,6 +481,7 @@ abstract class _AccountMobx with Store {
       ),
       isBlocked: isBlocked,
       qtdStock: qtdStockController.numberValue,
+      rate: Session.coinFormatter.doubleToInt(rateController.numberValue),
     );
 
     final response = await _accountUseCase.updateUserAccount(updatedAccount);
@@ -415,7 +492,7 @@ abstract class _AccountMobx with Store {
       },
       ( _ ) async {
         clearFields();
-        await getAccounts(forceRefresh: true);
+        await _refreshAccounts();
         result = const StoreSuccess("toast.success.account_updated");
       },
     );

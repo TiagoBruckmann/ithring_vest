@@ -9,6 +9,7 @@ abstract class CardDataSource {
   Future<List<CardModel>> getCards();
   Future<void> createCard( CardModel card, { Map<String, dynamic>? userStatus } );
   Future<void> updateCard( Map<String, dynamic> card );
+  Future<void> deleteCard( String cardId );
 }
 
 @Injectable(as: CardDataSource)
@@ -82,6 +83,23 @@ class CardDataSourceImpl extends CardDataSource {
       throw ServerExceptions(e.message ?? e.toString());
     } catch (e, st) {
       Session.crash.onError("updateCard_error", error: e, stackTrace: st);
+      throw GeneralException(e.toString());
+    }
+  }
+
+  @override
+  Future<void> deleteCard( String cardId ) async {
+    try {
+      final userId = utils.validateUser(moduleName);
+      await _cards(userId).doc(cardId).delete();
+
+    } on UnauthorizedException {
+      rethrow;
+    } on FirebaseException catch (e, st) {
+      Session.crash.onError("deleteCard_FirebaseException", error: e, stackTrace: st);
+      throw ServerExceptions(e.message ?? e.toString());
+    } catch (e, st) {
+      Session.crash.onError("deleteCard_error", error: e, stackTrace: st);
       throw GeneralException(e.toString());
     }
   }

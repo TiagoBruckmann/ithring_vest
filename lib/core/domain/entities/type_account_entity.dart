@@ -4,21 +4,23 @@ import 'package:ithring_vest/core/domain/entities/icon_entity.dart';
 class TypeAccountEntity extends Equatable {
 
   final String id, name;
-  final bool isSelected, isInvestmentAccount;
+  final bool isSelected, isInvestmentAccount, hasRate, hasQtdStock;
   final int decimalPlaces;
   final IconEntity? icon;
-  final double? rate;
+  final int? rate;
 
   const TypeAccountEntity({
-    required this.id, required this.name, required this.decimalPlaces, this.isSelected = false, this.isInvestmentAccount = false,
-    this.icon, this.rate,
+    required this.id, required this.name, required this.decimalPlaces,
+    this.isSelected = false, this.isInvestmentAccount = false,
+    this.hasRate = false, this.hasQtdStock = false, this.icon, this.rate,
   });
 
-  const TypeAccountEntity.empty() : id = "", name = "", decimalPlaces = 2, isSelected = false, isInvestmentAccount = false, icon = null, rate = null;
+  const TypeAccountEntity.empty() : id = "", name = "", decimalPlaces = 2, isSelected = false, isInvestmentAccount = false, hasRate = false, hasQtdStock = false, icon = null, rate = null;
 
   TypeAccountEntity copyWith({
     bool? isSelected,
     bool? isInvestmentAccount,
+    int? rate,
   }) {
     return TypeAccountEntity(
       id: id,
@@ -27,7 +29,9 @@ class TypeAccountEntity extends Equatable {
       isSelected: isSelected ?? this.isSelected,
       isInvestmentAccount: isInvestmentAccount ?? this.isInvestmentAccount,
       icon: icon,
-      rate: rate,
+      hasRate: hasRate,
+      hasQtdStock: hasQtdStock,
+      rate: rate ?? this.rate,
     );
   }
 
@@ -41,6 +45,8 @@ class TypeAccountEntity extends Equatable {
     isSelected,
     isInvestmentAccount,
     decimalPlaces,
+    hasRate,
+    hasQtdStock,
     rate,
   ];
 

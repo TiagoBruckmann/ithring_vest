@@ -73,6 +73,28 @@ abstract class _CardMobx with Store {
   @action
   void _setIsLoading( bool value ) => isLoading = value;
 
+  @action
+  Future<void> deleteCard( CardEntity? card ) async {
+    if ( card == null ) {
+      return;
+    }
+
+    _setIsLoading(true);
+    final response = await _cardUseCase.deleteCard(card);
+
+    await response.fold(
+      ( failure ) async {
+        result = StoreFailure(failure.message);
+      },
+      ( _ ) async {
+        clearFields();
+        await getCards(forceRefresh: true);
+        result = const StoreSuccess("toast.success.card_deleted");
+      },
+    );
+    _setIsLoading(false);
+  }
+
   /// ***********************
   /// CRIAÇÃO DO CARTÃO
   /// ***********************
@@ -101,9 +123,10 @@ abstract class _CardMobx with Store {
   @observable
   bool isCardActive = true;
 
-  /// Any account (father or child) can be linked to a card.
+  /// Only root accounts (fathers and independent ones) can be linked to a new card:
+  /// the card belongs to the father account, never to its children.
   @computed
-  List<AccountEntity> get accountList => _accountMobx.allAccounts;
+  List<AccountEntity> get accountList => _accountMobx.accountList.toList();
 
   @action
   Future<void> setCardData({ CardEntity? value }) async {
@@ -111,12 +134,16 @@ abstract class _CardMobx with Store {
       await _accountMobx.getAccounts();
     }
 
-    final accounts = accountList;
+    // A card being updated keeps its linked account, even if it is a child account.
+    final accounts = ( value == null ) ? accountList : _accountMobx.allAccounts;
     final accountId = value?.accountId ?? _accountMobx.defaultAccount?.id ?? "";
     final index = accounts.indexWhere((account) => account.id == accountId);
 
     if ( !index.isNegative ) {
       selectAccount(accounts[index]);
+    } else if ( value != null ) {
+      // The card may be linked to an inactive account: never link it silently to another one.
+      await _selectInactiveAccount(accountId);
     } else if ( accounts.isNotEmpty ) {
       selectAccount(accounts.first);
     }
@@ -132,6 +159,16 @@ abstract class _CardMobx with Store {
     dueDate = value.dueDate;
     setIsActiveCard(value: value.isActive);
     isUpdating = true;
+  }
+
+  Future<void> _selectInactiveAccount( String accountId ) async {
+    await _accountMobx.getInactiveAccounts();
+
+    final inactiveAccounts = _accountMobx.allInactiveAccounts;
+    final index = inactiveAccounts.indexWhere((account) => account.id == accountId);
+    if ( !index.isNegative ) {
+      selectAccount(inactiveAccounts[index]);
+    }
   }
 
   @action
@@ -195,7 +232,7 @@ abstract class _CardMobx with Store {
     _setIsLoading(true);
 
     final response = ( isUpdating )
-        ? await _cardUseCase.updateCard(newCard)
+        ? await _cardUseCase.updateCard(newCard, isAccountBlocked: selectedAccount.isBlocked)
         : ( await _cardUseCase.createCard(newCard, user: Session.user) ).map((_) {});
 
     await response.fold(

@@ -12,6 +12,7 @@ AccountEntity buildAccount({
   CoinEntity coin = brl,
   bool isInvestmentAccount = false,
   bool isDefault = false,
+  bool isBlocked = false,
   String typeAccount = "default_type_account.checking_account",
 }) {
   return AccountEntity(
@@ -22,9 +23,11 @@ AccountEntity buildAccount({
     amount: Session.coinFormatter.intToCoin(amount, leftSymbol: coin.symbol, thousandSeparator: coin.thousandSeparator, decimalSeparator: coin.decimalSeparator, decimalPlaces: coin.decimalPlaces),
     oldBalance: Session.coinFormatter.intToCoin(0, leftSymbol: coin.symbol, thousandSeparator: coin.thousandSeparator, decimalSeparator: coin.decimalSeparator, decimalPlaces: coin.decimalPlaces),
     isDefault: isDefault,
-    isBlocked: false,
+    isBlocked: isBlocked,
     isInvestmentAccount: isInvestmentAccount,
     qtdStock: 0,
+    hasRate: false,
+    hasQtdStock: false,
     coinAcronym: coin.acronym,
     coinSymbol: coin.symbol,
     thousandSeparator: coin.thousandSeparator,

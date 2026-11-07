@@ -13,6 +13,8 @@ void main() {
     "amount": 100050,
     "old_balance": 0,
     "qtd_stock": 0,
+    "has_rate": false,
+    "has_qtd_stock": false,
     "icon": 0xe0b2,
     "icon_font_family": "MaterialIcons",
     "icon_color": 0xFF00FF00,

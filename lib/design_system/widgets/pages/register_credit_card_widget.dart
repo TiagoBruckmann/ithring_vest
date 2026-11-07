@@ -6,6 +6,7 @@ import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/card/card_mobx.dart';
 import 'package:ithring_vest/design_system/widgets/default_button.dart';
 import 'package:ithring_vest/design_system/widgets/register_header_widget.dart';
+import 'package:ithring_vest/design_system/widgets/status_switch_tile_widget.dart';
 import 'package:ithring_vest/design_system/widgets/store_result_listener.dart';
 import 'package:ithring_vest/design_system/widgets/toast_widget.dart';
 import 'package:ithring_vest/session.dart';
@@ -26,26 +27,26 @@ class RegisterCreditCardWidget extends StatefulWidget {
 
 class _RegisterCreditCardWidgetState extends State<RegisterCreditCardWidget> {
 
+  final _cardMobx = getIt<CardMobx>();
   final _formKey = GlobalKey<FormState>();
 
   bool get isRegister => widget.isRegister;
 
-  void _submit( CardMobx cardMobx ) {
+  void _submit() {
     if ( !( _formKey.currentState?.validate() ?? false ) ) {
       return showError("toast.error.invalid_fields_red_validations");
     }
 
-    cardMobx.validateAndRegisterCard(isRegister);
+    _cardMobx.validateAndRegisterCard(isRegister);
   }
 
   @override
   Widget build(BuildContext context) {
 
-    final cardMobx = getIt<CardMobx>();
     final theme = Theme.of(context);
 
     return StoreResultListener(
-      select: () => cardMobx.result,
+      select: () => _cardMobx.result,
       onSuccess: ( _ ) => widget.onSaved?.call(),
       child: Observer(
       builder: (builder) {
@@ -98,65 +99,37 @@ class _RegisterCreditCardWidgetState extends State<RegisterCreditCardWidget> {
                   ),
                 ),
 
-                Visibility(
-                  visible: !isRegister,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+                Observer(
+                  builder: (context) {
 
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB( 12, 12, 0, 5 ),
-                        child: Text(
-                          FlutterI18n.translate(context, "pages.wallet.credit_card.status_card"),
-                          style: theme.textTheme.titleLarge,
-                        ),
-                      ),
+                    return Visibility(
+                      visible: _cardMobx.isUpdating,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
 
-                      Container(
-                        decoration: BoxDecoration(
-                          color: Colors.transparent,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: ( cardMobx.isCardActive )
-                              ? theme.primaryColor
-                              : theme.colorScheme.error,
-                          ),
-                        ),
-                        child: ListTile(
-                          titleAlignment: ListTileTitleAlignment.top,
-                          leading: Padding(
-                            padding: const EdgeInsets.only( top: 5 ),
-                            child: Icon(
-                              ( cardMobx.isCardActive )
-                              ? Icons.check_circle
-                              : Icons.lock_open_outlined,
-                              color: ( cardMobx.isCardActive )
-                              ? theme.primaryColor
-                              : theme.colorScheme.error,
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB( 12, 12, 0, 5 ),
+                            child: Text(
+                              FlutterI18n.translate(context, "pages.wallet.credit_card.status_card"),
+                              style: theme.textTheme.titleLarge,
                             ),
                           ),
-                          title: Text(
-                            FlutterI18n.translate(context, "pages.wallet.credit_card.${ cardMobx.isCardActive ? "unblocked_card_title" : "blocked_card_title" }"),
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              color: ( cardMobx.isCardActive )
-                                ? theme.colorScheme.onPrimary
-                                : theme.colorScheme.error,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          subtitle: Text(
-                            FlutterI18n.translate(context, "pages.wallet.credit_card.${ cardMobx.isCardActive ? "unblocked_card_subtitle" : "blocked_card_subtitle" }"),
-                            style: theme.textTheme.bodyMedium,
-                          ),
-                          trailing: Switch(
-                            value: cardMobx.isCardActive,
-                            onChanged: (value) => cardMobx.setIsActiveCard(),
-                          ),
-                        ),
-                      ),
 
-                    ],
-                  ),
+                          StatusSwitchTileWidget(
+                            isActive: _cardMobx.isCardActive,
+                            activeTitle: "pages.wallet.credit_card.unblocked_card_title",
+                            activeSubtitle: "pages.wallet.credit_card.unblocked_card_subtitle",
+                            inactiveTitle: "pages.wallet.credit_card.blocked_card_title",
+                            inactiveSubtitle: "pages.wallet.credit_card.blocked_card_subtitle",
+                            onChanged: (value) => _cardMobx.setIsActiveCard(value: value),
+                          ),
+
+                        ],
+                      ),
+                    );
+
+                  },
                 ),
 
                 Padding(
@@ -170,11 +143,12 @@ class _RegisterCreditCardWidgetState extends State<RegisterCreditCardWidget> {
                 ),
 
                 TextFormField(
-                  controller: cardMobx.nameController,
+                  controller: _cardMobx.nameController,
                   keyboardType: TextInputType.text,
                   textInputAction: TextInputAction.next,
                   textCapitalization: TextCapitalization.words,
                   validator: (value) => Session.fieldsValidation.validateCardName(value ?? ""),
+                  enabled: !_cardMobx.isUpdating,
                   decoration: InputDecoration(
                     hintText: FlutterI18n.translate(context, "fields.card_name.hint"),
                     border: OutlineInputBorder(
@@ -207,16 +181,16 @@ class _RegisterCreditCardWidgetState extends State<RegisterCreditCardWidget> {
                 ),
 
                 TextFormField(
-                  controller: cardMobx.limitController,
+                  controller: _cardMobx.limitController,
                   keyboardType: TextInputType.number,
                   textInputAction: TextInputAction.done,
                   validator: (value) => Session.fieldsValidation.validateValueCreditCardLimit(
                     value ?? "",
-                    thousandSeparator: cardMobx.selectedAccount.thousandSeparator,
-                    decimalSeparator: cardMobx.selectedAccount.decimalSeparator,
+                    thousandSeparator: _cardMobx.selectedAccount.thousandSeparator,
+                    decimalSeparator: _cardMobx.selectedAccount.decimalSeparator,
                   ),
                   decoration: InputDecoration(
-                    hintText: cardMobx.limitController.text,
+                    hintText: _cardMobx.limitController.text,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
                     ),
@@ -256,8 +230,8 @@ class _RegisterCreditCardWidgetState extends State<RegisterCreditCardWidget> {
                           ),
 
                           PopupMenuButton<int>(
-                            initialValue: cardMobx.closedDate,
-                            onSelected: cardMobx.selectClosedDate,
+                            initialValue: _cardMobx.closedDate,
+                            onSelected: _cardMobx.selectClosedDate,
                             child: Card(
                               elevation: 0,
                               color: theme.inputDecorationTheme.fillColor,
@@ -272,7 +246,7 @@ class _RegisterCreditCardWidgetState extends State<RegisterCreditCardWidget> {
                                   children: [
 
                                     Text(
-                                      cardMobx.closedDate.toString(),
+                                      _cardMobx.closedDate.toString(),
                                       style: const TextStyle(fontWeight: FontWeight.w600),
                                     ),
 
@@ -288,7 +262,7 @@ class _RegisterCreditCardWidgetState extends State<RegisterCreditCardWidget> {
                             ),
                             itemBuilder: (builder) {
 
-                              return cardMobx.getDaysList().map(( day ) {
+                              return _cardMobx.getDaysList().map(( day ) {
                                 return PopupMenuItem<int>(
                                   value: day,
                                   child: Text(
@@ -320,8 +294,8 @@ class _RegisterCreditCardWidgetState extends State<RegisterCreditCardWidget> {
                           ),
 
                           PopupMenuButton<int>(
-                            initialValue: cardMobx.dueDate,
-                            onSelected: cardMobx.selectDueDate,
+                            initialValue: _cardMobx.dueDate,
+                            onSelected: _cardMobx.selectDueDate,
                             child: Card(
                               elevation: 0,
                               color: theme.inputDecorationTheme.fillColor,
@@ -336,7 +310,7 @@ class _RegisterCreditCardWidgetState extends State<RegisterCreditCardWidget> {
                                   children: [
 
                                     Text(
-                                      cardMobx.dueDate.toString(),
+                                      _cardMobx.dueDate.toString(),
                                       style: const TextStyle(fontWeight: FontWeight.w600),
                                     ),
 
@@ -352,7 +326,7 @@ class _RegisterCreditCardWidgetState extends State<RegisterCreditCardWidget> {
                             ),
                             itemBuilder: (builder) {
 
-                              return cardMobx.getDaysList().map(( day ) {
+                              return _cardMobx.getDaysList().map(( day ) {
                                 return PopupMenuItem<int>(
                                   value: day,
                                   child: Text(
@@ -382,9 +356,9 @@ class _RegisterCreditCardWidgetState extends State<RegisterCreditCardWidget> {
                 ),
 
                 PopupMenuButton<AccountEntity>(
-                  enabled: cardMobx.accountList.isNotEmpty && !cardMobx.isUpdating,
-                  initialValue: cardMobx.selectedAccount,
-                  onSelected: cardMobx.selectAccount,
+                  enabled: _cardMobx.accountList.isNotEmpty && !_cardMobx.isUpdating,
+                  initialValue: _cardMobx.selectedAccount,
+                  onSelected: _cardMobx.selectAccount,
                   child: Card(
                     elevation: 0,
                     color: theme.inputDecorationTheme.fillColor,
@@ -399,7 +373,7 @@ class _RegisterCreditCardWidgetState extends State<RegisterCreditCardWidget> {
                         children: [
 
                           Text(
-                            FlutterI18n.translate(context, cardMobx.selectedAccount.name),
+                            FlutterI18n.translate(context, _cardMobx.selectedAccount.name),
                             style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
 
@@ -415,7 +389,7 @@ class _RegisterCreditCardWidgetState extends State<RegisterCreditCardWidget> {
                   ),
                   itemBuilder: (builder) {
 
-                    return cardMobx.accountList.map((account) {
+                    return _cardMobx.accountList.map((account) {
                       return PopupMenuItem<AccountEntity>(
                         value: account,
                         child: Text(
@@ -428,7 +402,7 @@ class _RegisterCreditCardWidgetState extends State<RegisterCreditCardWidget> {
                 ),
 
                 DefaultButton(
-                  function: () => _submit(cardMobx),
+                  function: _submit,
                   text: "pages.login.register_card.btn",
                 ),
 

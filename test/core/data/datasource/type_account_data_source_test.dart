@@ -51,12 +51,12 @@ void main() {
   } );
 
   group( 'TypeAccountDataSourceImpl.getAllTypeAccounts', () {
-    test( 'should return only the types hidden from the user register', () async {
+    test( 'should return every type, including the ones shown in the user register', () async {
       // Act
       final result = await dataSource.getAllTypeAccounts();
 
       // Assert
-      expect(result.map((type) => type.id), ["bitcoin"]);
+      expect(result.map((type) => type.id), unorderedEquals(["checking", "bitcoin"]));
     } );
 
     test( 'should throw ServerExceptions when Firestore fails', () async {

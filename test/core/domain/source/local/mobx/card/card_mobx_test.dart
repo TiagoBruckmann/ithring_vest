@@ -103,19 +103,74 @@ void main() {
 
       // Assert
       expect(store.selectedAccount.id, "main");
-      expect(store.accountList.map((account) => account.id), containsAll(["main", "child", "other"]));
+      expect(store.accountList.map((account) => account.id), unorderedEquals(["main", "other"]));
       expect(store.isUpdating, isFalse);
     } );
 
-    test( 'should select the first account when the linked one is not found', () async {
+    test( 'should not select a child default account for a new card', () async {
+      // Arrange
+      stubAccounts([
+        buildAccount(id: "main", amount: 999999),
+        buildAccount(id: "child", father: "main", isDefault: true),
+      ]);
+
+      // Act
+      await store.setCardData();
+
+      // Assert
+      expect(store.selectedAccount.id, "main");
+      expect(store.accountList.map((account) => account.id), ["main"]);
+    } );
+
+    test( 'should keep the child account linked to the card to update', () async {
+      // Arrange
+      stubAccounts([
+        buildAccount(id: "main", isDefault: true),
+        buildAccount(id: "child", father: "main"),
+      ]);
+
+      // Act
+      await store.setCardData(value: buildCard(accountId: "child"));
+
+      // Assert
+      expect(store.selectedAccount.id, "child");
+      expect(store.accountList.map((account) => account.id), ["main"]);
+    } );
+
+    test( 'should select the first account for a new card when there is no default account', () async {
       // Arrange
       stubAccounts([buildAccount(id: "first", amount: 100)]);
+
+      // Act
+      await store.setCardData();
+
+      // Assert
+      expect(store.selectedAccount.id, "first");
+    } );
+
+    test( 'should keep the inactive account linked to the card to update', () async {
+      // Arrange
+      stubAccounts([buildAccount(id: "first", amount: 100)]);
+      when(() => accountUseCase.getUserAccounts(isBlockedFilter: true)).thenAnswer((_) async => right([buildAccount(id: "inactive", isBlocked: true)]));
+
+      // Act
+      await store.setCardData(value: buildCard(accountId: "inactive", isActive: false));
+
+      // Assert
+      expect(store.selectedAccount.id, "inactive");
+      expect(store.isUpdating, isTrue);
+    } );
+
+    test( 'should never link the card to another account when its account is not found', () async {
+      // Arrange
+      stubAccounts([buildAccount(id: "first", amount: 100)]);
+      when(() => accountUseCase.getUserAccounts(isBlockedFilter: true)).thenAnswer((_) async => right([]));
 
       // Act
       await store.setCardData(value: buildCard(accountId: "deleted"));
 
       // Assert
-      expect(store.selectedAccount.id, "first");
+      expect(store.selectedAccount.id, isEmpty);
     } );
 
     test( 'should fill the form with the card to update, in the linked account currency', () async {
@@ -258,7 +313,7 @@ void main() {
     test( 'should use the user currency when the account has no currency fields', () async {
       // Arrange
       when(() => cardUseCase.createCard(any(), user: any(named: "user"))).thenAnswer((_) async => left(ServerFailure("toast.error.server")));
-      store.selectAccount(AccountEntity(id: "legacy", name: "Legacy", typeAccount: "", amount: "R\$ 0,00", oldBalance: "R\$ 0,00", isDefault: false, isBlocked: false, isInvestmentAccount: false, qtdStock: 0));
+      store.selectAccount(AccountEntity(id: "legacy", name: "Legacy", typeAccount: "", amount: "R\$ 0,00", oldBalance: "R\$ 0,00", isDefault: false, isBlocked: false, isInvestmentAccount: false, qtdStock: 0, hasRate: false, hasQtdStock: false));
 
       // Act
       await store.validateAndRegisterCard(false);
@@ -295,6 +350,25 @@ void main() {
       verifyNever(() => cardUseCase.createCard(any(), user: any(named: "user")));
     } );
 
+    test( 'should tell the use case when the linked account is inactive', () async {
+      // Arrange
+      stubAccounts([buildAccount(id: "first")]);
+      when(() => accountUseCase.getUserAccounts(isBlockedFilter: true)).thenAnswer((_) async => right([buildAccount(id: "inactive", isBlocked: true)]));
+      when(() => cardUseCase.updateCard(any(), isAccountBlocked: true)).thenAnswer((_) async => left(BusinessRuleFailure("toast.error.card_inactive_account")));
+      await store.setCardData(value: buildCard(accountId: "inactive", isActive: false));
+      store.setIsActiveCard(value: true);
+
+      // Act
+      await store.validateAndRegisterCard(false);
+
+      // Assert
+      final updated = verify(() => cardUseCase.updateCard(captureAny(), isAccountBlocked: true)).captured.single as CardEntity;
+      expect(updated.isActive, isTrue);
+      expect(updated.accountId, "inactive");
+      expect(( store.result as StoreFailure ).message, "toast.error.card_inactive_account");
+      expect(store.isUpdating, isTrue);
+    } );
+
     test( 'should expose the update failure and keep the form', () async {
       // Arrange
       stubAccounts([buildAccount()]);
@@ -308,6 +382,51 @@ void main() {
       expect(( store.result as StoreFailure ).message, "toast.error.invalid_dates");
       expect(store.isUpdating, isTrue);
       expect(store.card.id, "card");
+    } );
+  } );
+
+  group( 'CardMobx.deleteCard', () {
+    test( 'should do nothing without a card', () async {
+      // Act
+      await store.deleteCard(null);
+
+      // Assert
+      verifyNever(() => cardUseCase.deleteCard(any()));
+      expect(store.result, isNull);
+    } );
+
+    test( 'should delete, clear the form and reload the cards', () async {
+      // Arrange
+      stubAccounts([buildAccount()]);
+      when(() => cardUseCase.deleteCard(any())).thenAnswer((_) async => right(null));
+      when(() => cardUseCase.getCards()).thenAnswer((_) async => right([]));
+      await store.setCardData(value: buildCard(valueSpent: 0));
+
+      // Act
+      await store.deleteCard(store.card);
+
+      // Assert
+      verify(() => cardUseCase.deleteCard(buildCard(valueSpent: 0))).called(1);
+      verify(() => cardUseCase.getCards()).called(1);
+      expect(( store.result as StoreSuccess ).message, "toast.success.card_deleted");
+      expect(store.isUpdating, isFalse);
+      expect(store.isLoading, isFalse);
+    } );
+
+    test( 'should expose the business rule failure and keep the form', () async {
+      // Arrange
+      stubAccounts([buildAccount()]);
+      when(() => cardUseCase.deleteCard(any())).thenAnswer((_) async => left(BusinessRuleFailure("toast.error.card_with_expense")));
+      await store.setCardData(value: buildCard());
+
+      // Act
+      await store.deleteCard(store.card);
+
+      // Assert
+      expect(( store.result as StoreFailure ).message, "toast.error.card_with_expense");
+      expect(store.isUpdating, isTrue);
+      expect(store.isLoading, isFalse);
+      verifyNever(() => cardUseCase.getCards());
     } );
   } );
 

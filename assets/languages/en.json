@@ -168,7 +168,16 @@
         "exchange_rate": "Current rate: ",
         "no_quotation": "Rate coming soon",
         "register_account": "Add account",
-        "upd_account": "Update account"
+        "upd_account": "Update account",
+        "status_account": "Account status",
+        "active_account_title": "Active account",
+        "active_account_subtitle": "The account is shown in the wallet and counts in your patrimony and calculations.",
+        "inactive_account_title": "Inactive account",
+        "inactive_account_subtitle": "The account stays out of your patrimony and calculations. Active cards without spending linked to it will be blocked.",
+        "filter": "Filter accounts",
+        "active_accounts": "Active accounts",
+        "inactive_accounts": "Inactive accounts",
+        "empty_inactive": "You have no inactive accounts."
       }
     }
   },
@@ -180,6 +189,10 @@
     "delete_account": {
       "title": "Delete account",
       "subtitle": "Do you really want to delete this account? This action cannot be undone."
+    },
+    "delete_card": {
+      "title": "Delete card",
+      "subtitle": "Do you really want to delete this card? This action cannot be undone."
     },
     "logout": {
       "title": "Sign out",
@@ -204,12 +217,15 @@
       "categories": "Select at least one essential category and one income category",
       "invalid_dates": "The closing day must be before the card's due day.",
       "general": "Something went wrong. Please try again.",
-      "server": "We couldn't reach the server. Check your connection and try again.",
+      "server": "We couldn't complete this operation. Please try again later.",
       "not_available": "This option is not available yet.",
       "account_with_balance": "An account with balance cannot be deleted. Bring the balance to zero first.",
       "account_with_children": "An account with sub-accounts cannot be deleted. Delete or move the sub-accounts first.",
       "account_with_cards": "An account with linked cards cannot be deleted. Link the cards to another account first.",
-      "account_father_itself": "An account cannot be its own parent account."
+      "account_father_itself": "An account cannot be its own parent account.",
+      "account_with_card_expense": "An account cannot be deactivated while it or one of its sub-accounts has an active card with spending. Pay off the card spending first.",
+      "card_with_expense": "A card with spending cannot be deleted. Pay off the spent amount first.",
+      "card_inactive_account": "A card linked to an inactive account cannot be activated. Activate the account first."
     },
     "success": {
       "user_created": "User created successfully! Follow the next steps to use the app.",
@@ -222,6 +238,7 @@
       "card_created": "Card added successfully! You can now use the app.",
       "account_deleted": "Account deleted successfully!",
       "card_updated": "Card updated successfully!",
+      "card_deleted": "Card deleted successfully!",
       "password_reset_sent": "If the e-mail is registered, you will receive a link to reset your password."
     }
   },
@@ -251,6 +268,9 @@
     },
     "qtd_stock": {
       "label": "Number of shares"
+    },
+    "rate": {
+      "label": "Interest rate (Annual)"
     },
     "card_name": {
       "label": "Card name",
@@ -321,7 +341,9 @@
     "bdr": "BDR",
     "fii": "REITs (FIIs)",
     "treasury_bonds": "Treasury bonds",
-    "crypto": "Crypto",
+    "ethereum": "Ethereum",
+    "usdc": "USDC",
+    "bitcoin": "Bitcoin",
     "emergency_reserve": "Emergency reserve",
     "retirement": "Retirement"
   },

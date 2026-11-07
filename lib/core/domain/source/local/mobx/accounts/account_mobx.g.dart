@@ -45,6 +45,21 @@ mixin _$AccountMobx on _AccountMobx, Store {
           Computed<List<AccountEntity>>(() => super.fatherOptions,
               name: '_AccountMobx.fatherOptions'))
       .value;
+  Computed<List<AccountEntity>>? _$visibleAccountsComputed;
+
+  @override
+  List<AccountEntity> get visibleAccounts => (_$visibleAccountsComputed ??=
+          Computed<List<AccountEntity>>(() => super.visibleAccounts,
+              name: '_AccountMobx.visibleAccounts'))
+      .value;
+  Computed<List<AccountEntity>>? _$allInactiveAccountsComputed;
+
+  @override
+  List<AccountEntity> get allInactiveAccounts =>
+      (_$allInactiveAccountsComputed ??= Computed<List<AccountEntity>>(
+              () => super.allInactiveAccounts,
+              name: '_AccountMobx.allInactiveAccounts'))
+          .value;
 
   late final _$isLoadedAtom =
       Atom(name: '_AccountMobx.isLoaded', context: context);
@@ -109,6 +124,38 @@ mixin _$AccountMobx on _AccountMobx, Store {
     });
   }
 
+  late final _$isInactiveLoadedAtom =
+      Atom(name: '_AccountMobx.isInactiveLoaded', context: context);
+
+  @override
+  bool get isInactiveLoaded {
+    _$isInactiveLoadedAtom.reportRead();
+    return super.isInactiveLoaded;
+  }
+
+  @override
+  set isInactiveLoaded(bool value) {
+    _$isInactiveLoadedAtom.reportWrite(value, super.isInactiveLoaded, () {
+      super.isInactiveLoaded = value;
+    });
+  }
+
+  late final _$showInactiveAtom =
+      Atom(name: '_AccountMobx.showInactive', context: context);
+
+  @override
+  bool get showInactive {
+    _$showInactiveAtom.reportRead();
+    return super.showInactive;
+  }
+
+  @override
+  set showInactive(bool value) {
+    _$showInactiveAtom.reportWrite(value, super.showInactive, () {
+      super.showInactive = value;
+    });
+  }
+
   late final _$nameControllerAtom =
       Atom(name: '_AccountMobx.nameController', context: context);
 
@@ -154,6 +201,22 @@ mixin _$AccountMobx on _AccountMobx, Store {
   set qtdStockController(MoneyMaskedTextController value) {
     _$qtdStockControllerAtom.reportWrite(value, super.qtdStockController, () {
       super.qtdStockController = value;
+    });
+  }
+
+  late final _$rateControllerAtom =
+      Atom(name: '_AccountMobx.rateController', context: context);
+
+  @override
+  MoneyMaskedTextController get rateController {
+    _$rateControllerAtom.reportRead();
+    return super.rateController;
+  }
+
+  @override
+  set rateController(MoneyMaskedTextController value) {
+    _$rateControllerAtom.reportWrite(value, super.rateController, () {
+      super.rateController = value;
     });
   }
 
@@ -246,6 +309,23 @@ mixin _$AccountMobx on _AccountMobx, Store {
         .run(() => super.getAccounts(forceRefresh: forceRefresh));
   }
 
+  late final _$getInactiveAccountsAsyncAction =
+      AsyncAction('_AccountMobx.getInactiveAccounts', context: context);
+
+  @override
+  Future<void> getInactiveAccounts({bool forceRefresh = false}) {
+    return _$getInactiveAccountsAsyncAction
+        .run(() => super.getInactiveAccounts(forceRefresh: forceRefresh));
+  }
+
+  late final _$setShowInactiveAsyncAction =
+      AsyncAction('_AccountMobx.setShowInactive', context: context);
+
+  @override
+  Future<void> setShowInactive(bool value) {
+    return _$setShowInactiveAsyncAction.run(() => super.setShowInactive(value));
+  }
+
   late final _$deleteAccountAsyncAction =
       AsyncAction('_AccountMobx.deleteAccount', context: context);
 
@@ -328,6 +408,28 @@ mixin _$AccountMobx on _AccountMobx, Store {
         name: '_AccountMobx._applyAccounts');
     try {
       return super._applyAccounts(accounts);
+    } finally {
+      _$_AccountMobxActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
+  void _applyInactiveAccounts(List<AccountEntity>? accounts) {
+    final _$actionInfo = _$_AccountMobxActionController.startAction(
+        name: '_AccountMobx._applyInactiveAccounts');
+    try {
+      return super._applyInactiveAccounts(accounts);
+    } finally {
+      _$_AccountMobxActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
+  void setIsBlocked({bool? value}) {
+    final _$actionInfo = _$_AccountMobxActionController.startAction(
+        name: '_AccountMobx.setIsBlocked');
+    try {
+      return super.setIsBlocked(value: value);
     } finally {
       _$_AccountMobxActionController.endAction(_$actionInfo);
     }
@@ -417,9 +519,12 @@ isLoaded: ${isLoaded},
 isLoading: ${isLoading},
 result: ${result},
 loadResult: ${loadResult},
+isInactiveLoaded: ${isInactiveLoaded},
+showInactive: ${showInactive},
 nameController: ${nameController},
 amountController: ${amountController},
 qtdStockController: ${qtdStockController},
+rateController: ${rateController},
 defaultCoin: ${defaultCoin},
 account: ${account},
 fatherAccount: ${fatherAccount},
@@ -429,7 +534,9 @@ allAccounts: ${allAccounts},
 patrimony: ${patrimony},
 emergencyReserveAccount: ${emergencyReserveAccount},
 defaultAccount: ${defaultAccount},
-fatherOptions: ${fatherOptions}
+fatherOptions: ${fatherOptions},
+visibleAccounts: ${visibleAccounts},
+allInactiveAccounts: ${allInactiveAccounts}
     ''';
   }
 }

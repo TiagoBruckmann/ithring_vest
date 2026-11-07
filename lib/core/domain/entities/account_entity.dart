@@ -10,8 +10,8 @@ class AccountEntity extends Equatable {
   static const String emergencyReserveType = "default_type_account.emergency_reserve";
 
   final String id, name, typeAccount, amount, oldBalance, father;
-  final bool isDefault, isBlocked, isInvestmentAccount;
-  final int investmentAmount, childrenAmount, totalAmount, decimalPlaces;
+  final bool isDefault, isBlocked, isInvestmentAccount, hasRate, hasQtdStock;
+  final int investmentAmount, childrenAmount, totalAmount, decimalPlaces, rate;
   final double qtdStock;
   final IconEntity? icon;
   final String? coinAcronym, coinSymbol, thousandSeparator, decimalSeparator;
@@ -20,9 +20,11 @@ class AccountEntity extends Equatable {
   AccountEntity({
     required this.name, required this.typeAccount,
     required this.amount, required this.oldBalance, required this.isDefault,
-    required this.isBlocked, required this.isInvestmentAccount, required this.qtdStock, this.icon,
-    this.id = "", this.father = "", this.coinAcronym, this.coinSymbol, this.thousandSeparator,
-    this.decimalSeparator, this.investmentAmount = 0, this.childrenAmount = 0, this.totalAmount = 0, this.decimalPlaces = 2,
+    required this.isBlocked, required this.isInvestmentAccount,
+    required this.qtdStock, required this.hasRate, required this.hasQtdStock, this.icon, this.id = "",
+    this.father = "", this.coinAcronym, this.coinSymbol, this.thousandSeparator,
+    this.decimalSeparator, this.investmentAmount = 0, this.childrenAmount = 0,
+    this.totalAmount = 0, this.decimalPlaces = 2, this.rate = 0,
     List<AccountEntity>? investmentChildren, List<AccountEntity>? accountsChildren,
   })  : investmentChildren = investmentChildren ?? [],
         accountsChildren = accountsChildren ?? [];
@@ -48,9 +50,12 @@ class AccountEntity extends Equatable {
         investmentAmount = 0,
         childrenAmount = 0,
         totalAmount = 0,
-        decimalPlaces = 2;
+        decimalPlaces = 2,
+        rate = 0,
+        hasRate = false,
+        hasQtdStock = false;
 
-  factory AccountEntity.createAccount( String name, String amount, CoinEntity coin, TypeAccountEntity typeAccount, { bool isDefaultAccount = false, double qtdStock = 0, String father = "" }) {
+  factory AccountEntity.createAccount( String name, String amount, CoinEntity coin, TypeAccountEntity typeAccount, { bool isDefaultAccount = false, double qtdStock = 0, double rate = 0, String father = "" }) {
     return AccountEntity(
       name: name,
       typeAccount: typeAccount.name,
@@ -66,6 +71,9 @@ class AccountEntity extends Equatable {
       thousandSeparator: coin.thousandSeparator,
       decimalSeparator: coin.decimalSeparator,
       decimalPlaces: coin.decimalPlaces,
+      hasRate: typeAccount.hasRate,
+      hasQtdStock: typeAccount.hasQtdStock,
+      rate: Session.coinFormatter.doubleToInt(rate),
       father: father,
     );
   }
@@ -103,6 +111,9 @@ class AccountEntity extends Equatable {
     int? investmentAmount,
     int? childrenAmount,
     int? totalAmount,
+    bool? hasRate,
+    bool? hasQtdStock,
+    int? rate,
     List<AccountEntity>? investmentChildren,
     List<AccountEntity>? accountsChildren,
   }) {
@@ -138,6 +149,9 @@ class AccountEntity extends Equatable {
       totalAmount: totalAmount ?? this.totalAmount,
       investmentChildren: investmentChildren ?? this.investmentChildren,
       accountsChildren: accountsChildren ?? this.accountsChildren,
+      rate: rate ?? this.rate,
+      hasRate: hasRate ?? this.hasRate,
+      hasQtdStock: hasQtdStock ?? this.hasQtdStock,
     );
   }
 
@@ -162,6 +176,9 @@ class AccountEntity extends Equatable {
       "old_balance": oldBalanceInCents,
       "qtd_stock": qtdStock,
       "father": father,
+      "has_rate": hasRate,
+      "has_qtd_stock": hasQtdStock,
+      "rate": rate,
       "created_at": DateTime.now().toUtc().toIso8601String(),
     };
   }
@@ -169,11 +186,19 @@ class AccountEntity extends Equatable {
   Map<String, dynamic> updateJson() {
     return {
       "id": id,
-      "name": name,
-      "father": father,
       "amount": amountInCents,
       "is_blocked": isBlocked,
       "qtd_stock": qtdStock,
+      "rate": rate,
+      "updated_at": DateTime.now().toUtc().toIso8601String(),
+    };
+  }
+
+  /// Deactivates the account as a consequence of deactivating its father.
+  Map<String, dynamic> blockJson() {
+    return {
+      "id": id,
+      "is_blocked": true,
       "updated_at": DateTime.now().toUtc().toIso8601String(),
     };
   }
@@ -185,7 +210,7 @@ class AccountEntity extends Equatable {
   List<Object?> get props => [
     id, name, typeAccount, amount, oldBalance, father, isDefault, isBlocked, isInvestmentAccount, qtdStock,
     icon, coinAcronym, coinSymbol, thousandSeparator, decimalSeparator, investmentAmount, childrenAmount, totalAmount, decimalPlaces,
-    investmentChildren, accountsChildren,
+    investmentChildren, accountsChildren, rate, hasRate, hasQtdStock,
   ];
 
 }

@@ -46,9 +46,41 @@ class _WalletPageState extends State<WalletPage> {
       child: Observer(
       builder: (context) {
 
+        final accounts = _accountMobx.visibleAccounts;
+        final isLoadingInactive = _accountMobx.showInactive && !_accountMobx.isInactiveLoaded;
+
         return VerifyConnectionWidget(
           keyAppBar: "pages.wallet.app_bar",
           fabFunction: () => Session.navigation.push(WalletPath().addAccount),
+          actionWidgets: [
+
+            PopupMenuButton<bool>(
+              tooltip: FlutterI18n.translate(context, "pages.wallet.accounts.filter"),
+              initialValue: _accountMobx.showInactive,
+              onSelected: _accountMobx.setShowInactive,
+              icon: const Icon(Icons.filter_list),
+              itemBuilder: (context) => [
+
+                CheckedPopupMenuItem<bool>(
+                  value: false,
+                  checked: !_accountMobx.showInactive,
+                  child: Text(
+                    FlutterI18n.translate(context, "pages.wallet.accounts.active_accounts"),
+                  ),
+                ),
+
+                CheckedPopupMenuItem<bool>(
+                  value: true,
+                  checked: _accountMobx.showInactive,
+                  child: Text(
+                    FlutterI18n.translate(context, "pages.wallet.accounts.inactive_accounts"),
+                  ),
+                ),
+
+              ],
+            ),
+
+          ],
           bottomNavigationBar: BottomNavigationBarWidget(
             selectedIndex: 3,
           ),
@@ -97,13 +129,34 @@ class _WalletPageState extends State<WalletPage> {
                 Padding(
                   padding: const EdgeInsets.only( top: 8, bottom: 5),
                   child: WalletSectionTitleWidget(
-                    title: "pages.wallet.accounts.title",
+                    title: ( _accountMobx.showInactive )
+                      ? "pages.wallet.accounts.inactive_accounts"
+                      : "pages.wallet.accounts.title",
                     featureName: "pages.wallet.accounts.title",
-                    qtdItems: _accountMobx.accountList.length,
+                    qtdItems: accounts.length,
                   ),
                 ),
 
-                for ( final account in _accountMobx.accountList )
+                if ( isLoadingInactive )
+                  const Padding(
+                    padding: EdgeInsets.symmetric( vertical: 16 ),
+                    child: Center(
+                      child: CircularProgressIndicator(),
+                    ),
+                  ),
+
+                if ( !isLoadingInactive && _accountMobx.showInactive && accounts.isEmpty )
+                  Padding(
+                    padding: const EdgeInsets.symmetric( vertical: 16 ),
+                    child: Center(
+                      child: Text(
+                        FlutterI18n.translate(context, "pages.wallet.accounts.empty_inactive"),
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                    ),
+                  ),
+
+                for ( final account in accounts )
                   Card(
                     margin: EdgeInsets.only( bottom: 5 ),
                     child: ExpansionTile(

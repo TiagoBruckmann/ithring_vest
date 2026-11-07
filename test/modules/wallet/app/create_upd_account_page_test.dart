@@ -136,6 +136,51 @@ void main() {
       await dismissToasts(tester);
     } );
 
+    testWidgets( 'should deactivate the account and reload the cards, which may have been blocked', ( tester ) async {
+      // Arrange
+      when(() => env.accountUseCase.updateUserAccount(any())).thenAnswer((_) async => right(null));
+      await openPage(tester, account: sampleAccount(id: "inter", name: "Inter", amount: 0));
+      clearInteractions(env.cardUseCase);
+
+      // Act
+      await tester.ensureVisible(find.byType(Switch));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byType(DefaultButton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(of: find.byType(DefaultButton), matching: find.byType(ElevatedButton)));
+      await tester.pumpAndSettle();
+
+      // Assert
+      final updated = verify(() => env.accountUseCase.updateUserAccount(captureAny())).captured.single as AccountEntity;
+      expect(updated.isBlocked, isTrue);
+      verify(() => env.cardUseCase.getCards()).called(1);
+      expect(find.text("home"), findsOneWidget);
+      await dismissToasts(tester);
+    } );
+
+    testWidgets( 'should keep the page and show the reason when the account cannot be deactivated', ( tester ) async {
+      // Arrange
+      when(() => env.accountUseCase.updateUserAccount(any())).thenAnswer((_) async => left(BusinessRuleFailure("toast.error.account_with_card_expense")));
+      await openPage(tester, account: sampleWalletAccounts().first);
+
+      // Act
+      await tester.ensureVisible(find.byType(Switch));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byType(DefaultButton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(of: find.byType(DefaultButton), matching: find.byType(ElevatedButton)));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.byType(CreateUpdAccountPage), findsOneWidget);
+      expect(find.text("Não é possível desativar uma conta quando ela ou uma subconta tem cartão ativo com gasto. Quite o gasto do cartão antes."), findsOneWidget);
+      await dismissToasts(tester);
+    } );
+
     testWidgets( 'should clear the form when the user goes back', ( tester ) async {
       // Arrange
       await openPage(tester, account: sampleWalletAccounts().first);

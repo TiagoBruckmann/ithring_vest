@@ -12,6 +12,7 @@ import 'package:ithring_vest/core/domain/usecases/account_aggregator.dart';
 import 'package:ithring_vest/design_system/widgets/default_button.dart';
 import 'package:ithring_vest/design_system/widgets/pages/register_account_widget.dart';
 import 'package:ithring_vest/design_system/widgets/register_header_widget.dart';
+import 'package:ithring_vest/design_system/widgets/status_switch_tile_widget.dart';
 import 'package:ithring_vest/session.dart';
 import 'package:mobx/mobx.dart' show runInAction;
 import 'package:mocktail/mocktail.dart';
@@ -30,11 +31,20 @@ const checkingType = TypeAccountEntity(
   icon: IconEntity( codePoint: 0xe047, fontFamily: 'MaterialIcons', color: 0xFF336699 ),
 );
 
+const fixedIncomeType = TypeAccountEntity(
+  id: 'cdi',
+  name: 'default_type_account.cdi',
+  decimalPlaces: 2,
+  isInvestmentAccount: true,
+  hasRate: true,
+);
+
 const investmentType = TypeAccountEntity(
   id: 'investment',
   name: 'default_type_account.stock',
   decimalPlaces: 8,
   isInvestmentAccount: true,
+  hasQtdStock: true,
 );
 
 void main() {
@@ -154,7 +164,56 @@ void main() {
       expect( fatherMenu(), findsNothing );
       expect( find.byType( GridView ), findsNothing );
       expect( tester.widget<PopupMenuButton<CoinEntity>>( coinMenu() ).enabled, isFalse );
+      expect( tester.widget<TextFormField>( textFields().first ).enabled, isFalse );
       expect( buttonText( tester ), 'pages.wallet.accounts.upd_account' );
+    } );
+
+    testWidgets( 'should not show the account status when creating an account', ( tester ) async {
+      // Arrange
+      seedStore();
+
+      // Act
+      await pumpForm( tester );
+
+      // Assert
+      expect( find.byType( StatusSwitchTileWidget ), findsNothing );
+    } );
+
+    testWidgets( 'should show the active status when updating and deactivate the account with the switch', ( tester ) async {
+      // Arrange
+      seedStore();
+      runInAction( () => accountMobx.isUpdating = true );
+      await pumpForm( tester );
+
+      // Assert
+      expect( find.text( 'Status da conta' ), findsOneWidget );
+      expect( find.text( 'Conta ativa' ), findsOneWidget );
+      expect( tester.widget<Switch>( find.byType( Switch ) ).value, isTrue );
+
+      // Act
+      await tapVisible( tester, find.byType( Switch ) );
+
+      // Assert
+      expect( accountMobx.isBlocked, isTrue );
+      expect( find.text( 'Conta inativa' ), findsOneWidget );
+      expect( tester.widget<Switch>( find.byType( Switch ) ).value, isFalse );
+    } );
+
+    testWidgets( 'should reactivate an inactive account with the switch', ( tester ) async {
+      // Arrange
+      seedStore();
+      runInAction( () {
+        accountMobx.isUpdating = true;
+        accountMobx.isBlocked = true;
+      } );
+      await pumpForm( tester );
+
+      // Act
+      await tapVisible( tester, find.byType( Switch ) );
+
+      // Assert
+      expect( accountMobx.isBlocked, isFalse );
+      expect( find.text( 'Conta ativa' ), findsOneWidget );
     } );
   } );
 
@@ -216,6 +275,22 @@ void main() {
       expect( accountMobx.typeAccountList.first.isSelected, isTrue );
       expect( accountMobx.typeAccountList.last.isSelected, isFalse );
       expect( textFields(), findsNWidgets( 2 ) );
+    } );
+  } );
+
+  group( 'RegisterAccountWidget rate', () {
+    testWidgets( 'should show the rate field only for types with rate', ( tester ) async {
+      // Arrange
+      seedStore( types: [checkingType, fixedIncomeType] );
+      await pumpForm( tester );
+
+      // Act
+      await tapVisible( tester, find.text( 'CDI' ) );
+
+      // Assert
+      expect( accountMobx.account.hasRate, isTrue );
+      expect( textFields(), findsNWidgets( 3 ) );
+      expect( tester.widget<TextField>( find.byType( TextField ).last ).controller, accountMobx.rateController );
     } );
   } );
 

@@ -63,6 +63,7 @@ AccountEntity buildAccount({
   bool isDefault = false,
   String father = "",
   String typeAccount = "default_type_account.checking_account",
+  bool isBlocked = false,
 }) {
   return AccountEntity(
     id: id,
@@ -72,9 +73,11 @@ AccountEntity buildAccount({
     amount: formatCoin(amount, coin: coin),
     oldBalance: formatCoin(0, coin: coin),
     isDefault: isDefault,
-    isBlocked: false,
+    isBlocked: isBlocked,
     isInvestmentAccount: false,
     qtdStock: 0,
+    hasRate: false,
+    hasQtdStock: false,
     coinAcronym: coin.acronym,
     coinSymbol: coin.symbol,
     thousandSeparator: coin.thousandSeparator,
@@ -86,7 +89,7 @@ AccountEntity buildAccount({
 /// Same organization returned by `AccountUseCase.getUserAccounts` (father -> children).
 List<AccountEntity> hierarchy( List<AccountEntity> accounts ) => const AccountAggregator().buildHierarchy(accounts);
 
-CardEntity buildCard({ required String id, required String name, required String accountId, int limit = 300000, int spent = 0 }) {
+CardEntity buildCard({ required String id, required String name, required String accountId, int limit = 300000, int spent = 0, bool isActive = true }) {
   return CardEntity(
     id: id,
     name: name,
@@ -102,6 +105,7 @@ CardEntity buildCard({ required String id, required String name, required String
     percentage: "0",
     closedDate: 3,
     dueDate: 10,
+    isActive: isActive,
   );
 }
 

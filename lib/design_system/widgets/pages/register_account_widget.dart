@@ -9,6 +9,7 @@ import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx
 import 'package:ithring_vest/design_system/widgets/app_icon_widget.dart';
 import 'package:ithring_vest/design_system/widgets/default_button.dart';
 import 'package:ithring_vest/design_system/widgets/register_header_widget.dart';
+import 'package:ithring_vest/design_system/widgets/status_switch_tile_widget.dart';
 import 'package:ithring_vest/design_system/widgets/store_result_listener.dart';
 import 'package:ithring_vest/design_system/widgets/toast_widget.dart';
 import 'package:ithring_vest/session.dart';
@@ -26,129 +27,131 @@ class RegisterAccountWidget extends StatefulWidget {
 
 class _RegisterAccountWidgetState extends State<RegisterAccountWidget> {
 
+  final _accountMobx = getIt<AccountMobx>();
   final _formKey = GlobalKey<FormState>();
 
   bool get isRegister => widget.isRegister;
 
-  void _submit( AccountMobx accountMobx ) {
+  Widget _buildTypeAccountGrid() {
+    if ( _accountMobx.typeAccountList.isEmpty ) {
+      return const SizedBox.shrink();
+    }
+
+    final theme = Theme.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: GridView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: _accountMobx.typeAccountList.length,
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 3,
+          crossAxisSpacing: 8,
+          mainAxisSpacing: 8,
+        ),
+        itemBuilder: (context, index) {
+
+          final typeAccount = _accountMobx.typeAccountList[index];
+          final borderColor = typeAccount.isSelected ? theme.primaryColor : theme.colorScheme.tertiary.withValues(alpha: 0.3);
+          final bgColor = typeAccount.isSelected ? theme.primaryColor.withValues(alpha:0.08) : theme.scaffoldBackgroundColor;
+
+          return GestureDetector(
+            onTap: () => _accountMobx.toggleTypeAccountSelection( typeAccount ),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  decoration: BoxDecoration(
+                    color: bgColor,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: borderColor, width: 2),
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+
+                      Padding(
+                        padding: const EdgeInsets.only( bottom: 10 ),
+                        child: SizedBox(
+                          height: 32,
+                          width: 32,
+                          child: Center(
+                            child: IconTheme(
+                              data: IconThemeData(
+                                color: ( typeAccount.isSelected )
+                                    ? theme.scaffoldBackgroundColor
+                                    : theme.colorScheme.secondary,
+                                size: 28,
+                              ),
+                              child: AppIconWidget(icon: typeAccount.icon),
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      Flexible(
+                        child: Text(
+                          FlutterI18n.translate(context, typeAccount.name),
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: ( typeAccount.isSelected )
+                                ? theme.colorScheme.onPrimary
+                                : theme.colorScheme.onSurface,
+                          ),
+                        ),
+                      ),
+
+                    ],
+                  ),
+                ),
+
+                if ( typeAccount.isSelected )
+                  Positioned(
+                    top: 6,
+                    right: 6,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: theme.primaryColor,
+                        shape: BoxShape.circle,
+                      ),
+                      padding: const EdgeInsets.all(4),
+                      child: Icon(
+                        Icons.check,
+                        size: 14,
+                        color: theme.colorScheme.onPrimary,
+                      ),
+                    ),
+                  ),
+
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+  
+  void _submit() {
     if ( !( _formKey.currentState?.validate() ?? false ) ) {
       return showError("toast.error.invalid_fields_red_validations");
     }
 
-    accountMobx.validateAndRegisterAccount(isRegister);
+    _accountMobx.validateAndRegisterAccount(isRegister);
   }
 
   @override
   Widget build(BuildContext context) {
 
-    final accountMobx = getIt<AccountMobx>();
     final theme = Theme.of(context);
 
-    Widget buildTypeAccountGrid() {
-      if ( accountMobx.typeAccountList.isEmpty ) {
-        return const SizedBox.shrink();
-      }
-
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        child: GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: accountMobx.typeAccountList.length,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 3,
-            crossAxisSpacing: 8,
-            mainAxisSpacing: 8,
-          ),
-          itemBuilder: (context, index) {
-
-            final typeAccount = accountMobx.typeAccountList[index];
-            final borderColor = typeAccount.isSelected ? theme.primaryColor : theme.colorScheme.tertiary.withValues(alpha: 0.3);
-            final bgColor = typeAccount.isSelected ? theme.primaryColor.withValues(alpha:0.08) : theme.scaffoldBackgroundColor;
-
-            return GestureDetector(
-              onTap: () => accountMobx.toggleTypeAccountSelection( typeAccount ),
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    decoration: BoxDecoration(
-                      color: bgColor,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: borderColor, width: 2),
-                    ),
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-
-                          Padding(
-                            padding: const EdgeInsets.only( bottom: 10 ),
-                            child: SizedBox(
-                              height: 32,
-                              width: 32,
-                              child: Center(
-                                child: IconTheme(
-                                  data: IconThemeData(
-                                    color: ( typeAccount.isSelected )
-                                        ? theme.scaffoldBackgroundColor
-                                        : theme.colorScheme.secondary,
-                                    size: 28,
-                                  ),
-                                  child: AppIconWidget(icon: typeAccount.icon),
-                                ),
-                              ),
-                            ),
-                          ),
-
-                        Flexible(
-                          child: Text(
-                            FlutterI18n.translate(context, typeAccount.name),
-                            textAlign: TextAlign.center,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: ( typeAccount.isSelected )
-                                  ? theme.colorScheme.onPrimary
-                                  : theme.colorScheme.onSurface,
-                            ),
-                          ),
-                        ),
-
-                      ],
-                    ),
-                  ),
-
-                  if ( typeAccount.isSelected )
-                    Positioned(
-                      top: 6,
-                      right: 6,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: theme.primaryColor,
-                          shape: BoxShape.circle,
-                        ),
-                        padding: const EdgeInsets.all(4),
-                        child: Icon(
-                          Icons.check,
-                          size: 14,
-                          color: theme.colorScheme.onPrimary,
-                        ),
-                      ),
-                    ),
-
-                ],
-              ),
-            );
-          },
-        ),
-      );
-    }
-    
     return StoreResultListener(
-      select: () => accountMobx.result,
+      select: () => _accountMobx.result,
       onSuccess: ( _ ) => widget.onSaved?.call(),
       child: SingleChildScrollView(
       child: Form(
@@ -166,8 +169,45 @@ class _RegisterAccountWidgetState extends State<RegisterAccountWidget> {
               ),
             ),
 
-            Visibility(
-              visible: !isRegister && !accountMobx.isUpdating,
+            Observer(
+              builder: (context) {
+
+                return Visibility(
+                  visible: !isRegister && _accountMobx.isUpdating,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB( 12, 0, 0, 5 ),
+                        child: Text(
+                          FlutterI18n.translate(context, "pages.wallet.accounts.status_account"),
+                          style: theme.textTheme.titleLarge,
+                        ),
+                      ),
+
+                      Padding(
+                        padding: const EdgeInsets.only( bottom: 12 ),
+                        child: StatusSwitchTileWidget(
+                          isActive: !_accountMobx.isBlocked,
+                          activeTitle: "pages.wallet.accounts.active_account_title",
+                          activeSubtitle: "pages.wallet.accounts.active_account_subtitle",
+                          inactiveTitle: "pages.wallet.accounts.inactive_account_title",
+                          inactiveSubtitle: "pages.wallet.accounts.inactive_account_subtitle",
+                          onChanged: (value) => _accountMobx.setIsBlocked(value: !value),
+                        ),
+                      ),
+
+                    ],
+                  ),
+                );
+
+              },
+            ),
+
+            Observer(
+              builder: (context) => Visibility(
+              visible: !isRegister && !_accountMobx.isUpdating,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -201,9 +241,10 @@ class _RegisterAccountWidgetState extends State<RegisterAccountWidget> {
                     builder: (context) {
 
                       return PopupMenuButton<AccountEntity>(
-                        initialValue: accountMobx.fatherAccount,
-                        onSelected: ( account ) => accountMobx.setFatherAccount(account.id, account: account),
+                        initialValue: _accountMobx.fatherAccount,
+                        onSelected: ( account ) => _accountMobx.setFatherAccount(account.id, account: account),
                         tooltip: FlutterI18n.translate(context, "fields.father_account.label"),
+                        enabled: !_accountMobx.isUpdating,
                         child: Card(
                           elevation: 0,
                           color: theme.inputDecorationTheme.fillColor,
@@ -216,7 +257,7 @@ class _RegisterAccountWidgetState extends State<RegisterAccountWidget> {
                           child: ListTile(
                             visualDensity: VisualDensity.compact,
                             leading: AppIconWidget(
-                              icon: accountMobx.fatherAccount.icon,
+                              icon: _accountMobx.fatherAccount.icon,
                               fallback: Icons.do_not_disturb_alt_outlined,
                             ),
                             title: Row(
@@ -224,7 +265,7 @@ class _RegisterAccountWidgetState extends State<RegisterAccountWidget> {
                               children: [
 
                                 Text(
-                                  FlutterI18n.translate(context, accountMobx.fatherAccount.name),
+                                  FlutterI18n.translate(context, _accountMobx.fatherAccount.name),
                                   style: const TextStyle(fontWeight: FontWeight.w600),
                                 ),
 
@@ -254,7 +295,7 @@ class _RegisterAccountWidgetState extends State<RegisterAccountWidget> {
                               ),
                             ),
 
-                            for ( final account in accountMobx.fatherOptions )
+                            for ( final account in _accountMobx.fatherOptions )
                               PopupMenuItem<AccountEntity>(
                                 value: account,
                                 child: ListTile(
@@ -290,6 +331,7 @@ class _RegisterAccountWidgetState extends State<RegisterAccountWidget> {
 
                 ],
               ),
+              ),
             ),
 
             Padding(
@@ -302,31 +344,38 @@ class _RegisterAccountWidgetState extends State<RegisterAccountWidget> {
               ),
             ),
 
-            TextFormField(
-              controller: accountMobx.nameController,
-              keyboardType: TextInputType.text,
-              textInputAction: TextInputAction.done,
-              textCapitalization: TextCapitalization.words,
-              validator: (value) => Session.fieldsValidation.validateNameAccount(value ?? ""),
-              decoration: InputDecoration(
-                hintText: FlutterI18n.translate(context, "fields.account_name.hint"),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                errorBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: theme.inputDecorationTheme.errorBorder!.borderSide,
-                ),
-                focusedErrorBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
+            Observer(
+              builder: (context) {
+
+                return TextFormField(
+                  controller: _accountMobx.nameController,
+                  keyboardType: TextInputType.text,
+                  textInputAction: TextInputAction.done,
+                  textCapitalization: TextCapitalization.words,
+                  validator: (value) => Session.fieldsValidation.validateNameAccount(value ?? ""),
+                  enabled: !_accountMobx.isUpdating,
+                  decoration: InputDecoration(
+                    hintText: FlutterI18n.translate(context, "fields.account_name.hint"),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    errorBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: theme.inputDecorationTheme.errorBorder!.borderSide,
+                    ),
+                    focusedErrorBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                );
+
+              },
             ),
 
             Padding(
@@ -350,9 +399,9 @@ class _RegisterAccountWidgetState extends State<RegisterAccountWidget> {
 
                       // The currency of an existing balance cannot be changed (it would need a conversion).
                       return PopupMenuButton<CoinEntity>(
-                        enabled: !accountMobx.isUpdating,
-                        initialValue: accountMobx.defaultCoin,
-                        onSelected: accountMobx.setDefaultCoin,
+                        enabled: !_accountMobx.isUpdating,
+                        initialValue: _accountMobx.defaultCoin,
+                        onSelected: _accountMobx.setDefaultCoin,
                         child: Card(
                           elevation: 0,
                           color: theme.inputDecorationTheme.fillColor,
@@ -367,7 +416,7 @@ class _RegisterAccountWidgetState extends State<RegisterAccountWidget> {
                               children: [
 
                                 Text(
-                                  "${accountMobx.defaultCoin.acronym} - ${FlutterI18n.translate(context, accountMobx.defaultCoin.name)}",
+                                  "${_accountMobx.defaultCoin.acronym} - ${FlutterI18n.translate(context, _accountMobx.defaultCoin.name)}",
                                   style: const TextStyle(fontWeight: FontWeight.w600),
                                 ),
 
@@ -383,7 +432,7 @@ class _RegisterAccountWidgetState extends State<RegisterAccountWidget> {
                         ),
                         itemBuilder: (builder) {
 
-                          return accountMobx.coins.map(( coin ) {
+                          return _accountMobx.coins.map(( coin ) {
                             return PopupMenuItem<CoinEntity>(
                               value: coin,
                               child: Text(
@@ -420,18 +469,18 @@ class _RegisterAccountWidgetState extends State<RegisterAccountWidget> {
                   builder: (context) {
 
                     return TextFormField(
-                      controller: accountMobx.amountController,
+                      controller: _accountMobx.amountController,
                       keyboardType: TextInputType.number,
                       validator: (value) => Session.fieldsValidation.validateAmount(
                         value ?? "",
-                        thousandSeparator: accountMobx.defaultCoin.thousandSeparator,
-                        decimalSeparator: accountMobx.defaultCoin.decimalSeparator,
+                        thousandSeparator: _accountMobx.defaultCoin.thousandSeparator,
+                        decimalSeparator: _accountMobx.defaultCoin.decimalSeparator,
                       ),
-                      textInputAction: ( accountMobx.account.isInvestmentAccount )
+                      textInputAction: ( _accountMobx.account.isInvestmentAccount )
                         ? TextInputAction.next
                         : TextInputAction.done,
                       decoration: InputDecoration(
-                        hintText: accountMobx.amountController.text,
+                        hintText: _accountMobx.amountController.text,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
                         ),
@@ -461,13 +510,49 @@ class _RegisterAccountWidgetState extends State<RegisterAccountWidget> {
               builder: (context) {
 
                 return Visibility(
-                  visible: accountMobx.account.isInvestmentAccount,
+                  visible: !_accountMobx.isUpdating,
+                  child: Column(
+                    children: [
+
+                      Padding(
+                        padding: const EdgeInsets.symmetric( horizontal: 14, vertical: 12 ),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            FlutterI18n.translate(context, "pages.login.register_account.type_account"),
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      Observer(
+                        builder: ( builder ) {
+
+                          return _buildTypeAccountGrid();
+
+                        },
+                      ),
+
+                    ],
+                  ),
+                );
+
+              }
+            ),
+
+            Observer(
+              builder: (context) {
+
+                return Visibility(
+                  visible: _accountMobx.account.isInvestmentAccount && _accountMobx.account.hasQtdStock,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
 
                       Padding(
-                        padding: const EdgeInsets.only( left: 12, bottom: 5 ),
+                        padding: const EdgeInsets.only( left: 12, top: 10, bottom: 5 ),
                         child: Text(
                           FlutterI18n.translate(context, "fields.qtd_stock.label"),
                           style: theme.textTheme.titleMedium?.copyWith(
@@ -480,11 +565,13 @@ class _RegisterAccountWidgetState extends State<RegisterAccountWidget> {
                         builder: (context) {
 
                           return TextFormField(
-                            controller: accountMobx.qtdStockController,
+                            controller: _accountMobx.qtdStockController,
                             keyboardType: TextInputType.number,
-                            textInputAction: TextInputAction.done,
+                            textInputAction: _accountMobx.account.hasRate
+                            ? TextInputAction.next
+                            : TextInputAction.done,
                             decoration: InputDecoration(
-                              hintText: accountMobx.qtdStockController.text,
+                              hintText: _accountMobx.qtdStockController.text,
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(10),
                               ),
@@ -511,47 +598,74 @@ class _RegisterAccountWidgetState extends State<RegisterAccountWidget> {
                   ),
                 );
 
-              }
+              },
             ),
 
-            Visibility(
-              visible: !accountMobx.isUpdating,
-              child: Column(
-                children: [
+            Observer(
+              builder: (context) {
 
-                  Padding(
-                    padding: const EdgeInsets.symmetric( horizontal: 14, vertical: 12 ),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        FlutterI18n.translate(context, "pages.login.register_account.type_account"),
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
+                return Visibility(
+                  visible: _accountMobx.account.hasRate,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+
+                      Padding(
+                        padding: const EdgeInsets.only( left: 12, top: 10, bottom: 5 ),
+                        child: Text(
+                          FlutterI18n.translate(context, "fields.rate.label"),
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
-                    ),
+
+                      Observer(
+                        builder: (context) {
+
+                          return TextFormField(
+                            controller: _accountMobx.rateController,
+                            keyboardType: TextInputType.number,
+                            textInputAction: TextInputAction.done,
+                            decoration: InputDecoration(
+                              hintText: _accountMobx.rateController.text,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              errorBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: theme.inputDecorationTheme.errorBorder!.borderSide,
+                              ),
+                              focusedErrorBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                          );
+
+                        },
+                      ),
+
+                    ],
                   ),
+                );
 
-                  Observer(
-                    builder: ( builder ) {
-
-                      return buildTypeAccountGrid();
-
-                    },
-                  ),
-
-                ],
-              ),
+              },
             ),
 
             Observer(
               builder: (context) {
 
                 return DefaultButton(
-                  function: () => _submit(accountMobx),
+                  function: _submit,
                   text: ( isRegister )
                   ? "shared.btn_continue"
-                  : "pages.wallet.accounts.${accountMobx.isUpdating ? "upd_account" : "register_account"}",
+                  : "pages.wallet.accounts.${_accountMobx.isUpdating ? "upd_account" : "register_account"}",
                 );
 
               },

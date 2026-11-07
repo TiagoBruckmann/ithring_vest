@@ -8,7 +8,7 @@ import 'package:ithring_vest/session.dart';
 abstract class AccountDataSource {
   Future<List<AccountModel>> getUserAccounts( bool isBlockedFilter );
   Future<void> createUserAccount( AccountModel model, { Map<String, dynamic>? userStatus } );
-  Future<void> updateUserAccount( AccountModel model );
+  Future<void> updateUserAccount( AccountModel model, { List<Map<String, dynamic>> childrenToBlock = const [], List<Map<String, dynamic>> cardsToBlock = const [] } );
   Future<void> deleteUserAccount( String accountId );
 }
 
@@ -73,11 +73,25 @@ class AccountDataSourceImpl implements AccountDataSource {
     }
   }
 
+  /// [childrenToBlock] (children of an account being deactivated) and [cardsToBlock] (cards linked
+  /// to the deactivated accounts) are updated in the same batch.
   @override
-  Future<void> updateUserAccount( AccountModel model ) async {
+  Future<void> updateUserAccount( AccountModel model, { List<Map<String, dynamic>> childrenToBlock = const [], List<Map<String, dynamic>> cardsToBlock = const [] } ) async {
     try {
       final userId = utils.validateUser(moduleName);
-      await _accounts(userId).doc(model.id).update(model.updateJson());
+
+      final WriteBatch batch = db.batch();
+      batch.update(_accounts(userId).doc(model.id), model.updateJson());
+
+      for ( final child in childrenToBlock ) {
+        batch.update(_accounts(userId).doc(child["id"] as String), child);
+      }
+
+      for ( final card in cardsToBlock ) {
+        batch.update(db.collection("cards").doc(userId).collection(userId).doc(card["id"] as String), card);
+      }
+
+      await batch.commit();
 
     } on UnauthorizedException {
       rethrow;

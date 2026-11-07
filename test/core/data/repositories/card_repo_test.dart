@@ -67,4 +67,23 @@ void main() {
       verify(() => dataSource.updateCard({"id": "visa", "is_active": false})).called(1);
     } );
   } );
+
+  group( 'CardRepoImpl.deleteCard', () {
+    test( 'should return Right when the card is deleted', () async {
+      when(() => dataSource.deleteCard(any())).thenAnswer((_) async {});
+
+      final result = await repo.deleteCard("visa");
+
+      expect(result.isRight(), isTrue);
+      verify(() => dataSource.deleteCard("visa")).called(1);
+    } );
+
+    test( 'should return ServerFailure when the data source fails', () async {
+      when(() => dataSource.deleteCard(any())).thenThrow(ServerExceptions("unavailable"));
+
+      final result = await repo.deleteCard("visa");
+
+      expect(result.getLeft().toNullable(), ServerFailure("toast.error.server"));
+    } );
+  } );
 }

@@ -30,12 +30,44 @@ class AccountUseCase {
     );
   }
 
+  /// Deactivating an account also deactivates its active children in the same write. The
+  /// operation is refused when the account or any of those children has an active card with a
+  /// spent value; the other active cards are blocked in the same write. Reactivating an account
+  /// never reactivates its children.
   Future<Either<Failure, void>> updateUserAccount( AccountEntity account ) async {
     if ( account.father.trim() == account.id.trim() && account.id.trim().isNotEmpty ) {
       return left(BusinessRuleFailure("toast.error.account_father_itself"));
     }
 
-    return _repo.updateUserAccount(account);
+    if ( !account.isBlocked ) {
+      return _repo.updateUserAccount(account);
+    }
+
+    final activeChildren = account.allChildren.where((child) => !child.isBlocked).toList();
+    final deactivatedIds = {
+      account.id.trim(),
+      for ( final child in activeChildren ) child.id.trim(),
+    };
+
+    final cardsResponse = await _cardRepo.getCards();
+    switch ( cardsResponse ) {
+      case Left(value: final failure):
+        return left(failure);
+      case Right(value: final cards):
+        final linkedActiveCards = cards
+            .where((card) => card.isActive && deactivatedIds.contains(card.accountId.trim()))
+            .toList();
+
+        if ( linkedActiveCards.any((card) => card.valueSpentInCents != 0) ) {
+          return left(BusinessRuleFailure("toast.error.account_with_card_expense"));
+        }
+
+        return _repo.updateUserAccount(
+          account,
+          childrenToBlock: activeChildren.map((child) => child.blockJson()).toList(),
+          cardsToBlock: linkedActiveCards.map((card) => card.blockJson()).toList(),
+        );
+    }
   }
 
   /// An account cannot be deleted while it has balance, children or linked credit cards.

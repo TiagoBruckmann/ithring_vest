@@ -156,6 +156,17 @@ void main() {
       expect(json.containsKey("user_id"), isFalse);
       expect(DateTime.parse(json["updated_at"] as String).isUtc, isTrue);
     } );
+
+    test( 'should only send the id and the blocked status when blocking the card', () {
+      // Act
+      final json = buildCard(id: "visa").blockJson();
+
+      // Assert
+      expect(json.keys, ["id", "is_active", "updated_at"]);
+      expect(json["id"], "visa");
+      expect(json["is_active"], isFalse);
+      expect(DateTime.parse(json["updated_at"] as String).isUtc, isTrue);
+    } );
   } );
 
   group( 'CardEntity equality', () {

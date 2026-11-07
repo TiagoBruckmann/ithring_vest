@@ -127,6 +127,33 @@ void main() {
       expect(doc.data()?["updated_at"], isA<String>());
     } );
 
+    test( 'should block the informed children and cards in the same batch', () async {
+      // Arrange
+      final accounts = db.collection("accounts").doc("uid").collection("uid");
+      final cards = db.collection("cards").doc("uid").collection("uid");
+      await accounts.doc("checking").set(accountJson(id: "checking", amount: 0));
+      await accounts.doc("child").set(accountJson(id: "child", amount: 5000));
+      await accounts.doc("other").set(accountJson(id: "other", amount: 0));
+      await cards.doc("visa").set(cardJson(id: "visa"));
+      await cards.doc("master").set(cardJson(id: "master"));
+
+      // Act
+      await dataSource.updateUserAccount(
+        AccountModel.fromJson(accountJson(id: "checking", amount: 0, isBlocked: true)),
+        childrenToBlock: [{"id": "child", "is_blocked": true}],
+        cardsToBlock: [{"id": "visa", "is_active": false}],
+      );
+
+      // Assert
+      expect(( await accounts.doc("checking").get() ).data()?["is_blocked"], isTrue);
+      expect(( await accounts.doc("child").get() ).data()?["is_blocked"], isTrue);
+      expect(( await accounts.doc("child").get() ).data()?["amount"], 5000);
+      expect(( await accounts.doc("other").get() ).data()?["is_blocked"], isFalse);
+      expect(( await cards.doc("visa").get() ).data()?["is_active"], isFalse);
+      expect(( await cards.doc("visa").get() ).data()?["value_limit"], 100000);
+      expect(( await cards.doc("master").get() ).data()?["is_active"], isTrue);
+    } );
+
     test( 'should rethrow UnauthorizedException when there is no signed in user', () async {
       await expectLater(unauthorized().updateUserAccount(model), throwsA(isA<UnauthorizedException>()));
     } );

@@ -1,7 +1,7 @@
 ---
-name: Flutter Code Reviewer
+name: flutter-code-reviewer
 description: Revisor de código Flutter/Dart do IthringVest. Analisa mudanças (diff, branch ou arquivos) e aponta problemas de arquitetura, correção financeira, segurança, estado, performance, testes e estilo do time. Somente leitura; não edita arquivos.
-tools: ['codebase', 'changes', 'problems', 'usages', 'search', 'findTestFiles']
+tools: Read, Grep, Glob, Bash
 ---
 
 # Flutter Code Reviewer — IthringVest

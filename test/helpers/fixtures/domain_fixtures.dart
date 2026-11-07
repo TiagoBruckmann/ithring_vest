@@ -83,6 +83,6 @@ TypeAccountEntity buildTypeAccount({
     isSelected: isSelected,
     isInvestmentAccount: isInvestmentAccount,
     icon: testIcon,
-    rate: 1.5,
+    rate: 150,
   );
 }

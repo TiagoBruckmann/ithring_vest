@@ -23,4 +23,12 @@ class FieldsFormatter {
     );
   }
 
+  MoneyMaskedTextController percentageController( double value, { String decimalSeparator = "." }) {
+    return MoneyMaskedTextController(
+      initialValue: value,
+      decimalSeparator: decimalSeparator,
+      rightSymbol: "%"
+    );
+  }
+
 }

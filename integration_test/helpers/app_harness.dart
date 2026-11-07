@@ -74,6 +74,7 @@ class AppHarness {
   /// What the mocked "backend" returns for the user accounts and cards; tests can change them
   /// (e.g. add the created account) and the stores read them on the next load.
   List<AccountEntity> accounts = [];
+  List<AccountEntity> inactiveAccounts = [];
   List<CardEntity> cards = [];
 
   UserMobx get userMobx => getIt<UserMobx>();
@@ -134,6 +135,7 @@ class AppHarness {
     when(categoryUseCase.getUserCategories).thenAnswer((_) async => right(userCategories()));
 
     when(accountUseCase.getUserAccounts).thenAnswer((_) async => right(hierarchy(accounts)));
+    when(() => accountUseCase.getUserAccounts(isBlockedFilter: true)).thenAnswer((_) async => right(hierarchy(inactiveAccounts)));
     when(cardUseCase.getCards).thenAnswer((_) async => right(List.of(cards)));
 
     // Pure rule (closing day before due day): keeps the real behavior.
