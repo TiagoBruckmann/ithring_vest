@@ -10,6 +10,7 @@ abstract class CardRepo {
   Future<Either<Failure, List<CardEntity>>> getCards();
   Future<Either<Failure, CardEntity>> createCard( CardEntity card, { Map<String, dynamic>? userStatus } );
   Future<Either<Failure, void>> updateCard( Map<String, dynamic> card );
+  Future<Either<Failure, void>> deleteCard( String cardId );
 }
 
 @Injectable(as: CardRepo)
@@ -42,6 +43,16 @@ class CardRepoImpl extends CardRepo {
   Future<Either<Failure, void>> updateCard( Map<String, dynamic> card ) async {
     try {
       await _dataSource.updateCard(card);
+      return right(null);
+    } catch (e) {
+      return left(ExceptionMapper.toFailure(e));
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> deleteCard( String cardId ) async {
+    try {
+      await _dataSource.deleteCard(cardId);
       return right(null);
     } catch (e) {
       return left(ExceptionMapper.toFailure(e));

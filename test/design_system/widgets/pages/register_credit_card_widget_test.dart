@@ -156,6 +156,7 @@ void main() {
 
       // Assert
       expect( tester.widget<PopupMenuButton<AccountEntity>>( accountMenu() ).enabled, isFalse );
+      expect( tester.widget<TextFormField>( textFields().first ).enabled, isFalse );
     } );
   } );
 

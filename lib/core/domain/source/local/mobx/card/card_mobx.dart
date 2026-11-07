@@ -73,6 +73,28 @@ abstract class _CardMobx with Store {
   @action
   void _setIsLoading( bool value ) => isLoading = value;
 
+  @action
+  Future<void> deleteCard( CardEntity? card ) async {
+    if ( card == null ) {
+      return;
+    }
+
+    _setIsLoading(true);
+    final response = await _cardUseCase.deleteCard(card);
+
+    await response.fold(
+      ( failure ) async {
+        result = StoreFailure(failure.message);
+      },
+      ( _ ) async {
+        clearFields();
+        await getCards(forceRefresh: true);
+        result = const StoreSuccess("toast.success.card_deleted");
+      },
+    );
+    _setIsLoading(false);
+  }
+
   /// ***********************
   /// CRIAÇÃO DO CARTÃO
   /// ***********************
@@ -117,6 +139,9 @@ abstract class _CardMobx with Store {
 
     if ( !index.isNegative ) {
       selectAccount(accounts[index]);
+    } else if ( value != null ) {
+      // The card may be linked to an inactive account: never link it silently to another one.
+      await _selectInactiveAccount(accountId);
     } else if ( accounts.isNotEmpty ) {
       selectAccount(accounts.first);
     }
@@ -132,6 +157,16 @@ abstract class _CardMobx with Store {
     dueDate = value.dueDate;
     setIsActiveCard(value: value.isActive);
     isUpdating = true;
+  }
+
+  Future<void> _selectInactiveAccount( String accountId ) async {
+    await _accountMobx.getInactiveAccounts();
+
+    final inactiveAccounts = _accountMobx.allInactiveAccounts;
+    final index = inactiveAccounts.indexWhere((account) => account.id == accountId);
+    if ( !index.isNegative ) {
+      selectAccount(inactiveAccounts[index]);
+    }
   }
 
   @action
@@ -195,7 +230,7 @@ abstract class _CardMobx with Store {
     _setIsLoading(true);
 
     final response = ( isUpdating )
-        ? await _cardUseCase.updateCard(newCard)
+        ? await _cardUseCase.updateCard(newCard, isAccountBlocked: selectedAccount.isBlocked)
         : ( await _cardUseCase.createCard(newCard, user: Session.user) ).map((_) {});
 
     await response.fold(

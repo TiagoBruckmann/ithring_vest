@@ -255,6 +255,91 @@ void main() {
       await finishFlow(tester);
     } );
 
+    testWidgets( 'should delete a card without spending and go back to the wallet', ( tester ) async {
+      // Arrange
+      when(() => app.cardUseCase.deleteCard(any())).thenAnswer((invocation) async {
+        final card = invocation.positionalArguments.first as CardEntity;
+        app.cards = app.cards.where((item) => item.id != card.id).toList();
+        return right(null);
+      });
+      await openWallet(tester);
+      await tapVisible(tester, find.text("Visa Gold"));
+
+      // Act
+      await tapVisible(tester, find.byIcon(Icons.delete_outline));
+      expect(find.text(tr("modal.delete_card.subtitle")), findsOneWidget);
+      await tapVisible(tester, find.text(tr("shared.btn_confirm")));
+
+      // Assert
+      expect(find.text(tr("pages.wallet.subtitle")), findsOneWidget);
+      expect(find.text("Visa Gold"), findsNothing);
+      expect(find.text(countLabel(0, "pages.wallet.credit_card.cards")), findsOneWidget);
+      expect(find.text(tr("toast.success.card_deleted")), findsOneWidget);
+      verify(() => app.cardUseCase.deleteCard(any())).called(1);
+
+      await finishFlow(tester);
+    } );
+
+    testWidgets( 'should not activate a card linked to an inactive account', ( tester ) async {
+      // Arrange: the blocked card belongs to an account that is only in the inactive list
+      app.inactiveAccounts = [buildAccount(id: "closed", name: "Closed", isBlocked: true)];
+      app.cards = [buildCard(id: "card", name: "Visa Gold", accountId: "closed", isActive: false)];
+      when(() => app.cardUseCase.updateCard(any(), isAccountBlocked: true)).thenAnswer((_) async => left(BusinessRuleFailure("toast.error.card_inactive_account")));
+      await openWallet(tester);
+      await tapVisible(tester, find.text("Visa Gold"));
+
+      // Act
+      await tapVisible(tester, find.byType(Switch));
+      await tapVisible(tester, saveCardButton());
+
+      // Assert: stays on the form, linked to the same account
+      final card = verify(() => app.cardUseCase.updateCard(captureAny(), isAccountBlocked: true)).captured.single as CardEntity;
+      expect(card.isActive, isTrue);
+      expect(card.accountId, "closed");
+      expect(find.text(tr("toast.error.card_inactive_account")), findsOneWidget);
+      expect(saveCardButton(), findsOneWidget);
+
+      await finishFlow(tester);
+    } );
+
+    testWidgets( 'should deactivate an account, block its card and show it only in the inactive filter', ( tester ) async {
+      // Arrange: "Nubank" (the last account, without balance) has an active card without spending
+      app.cards = [buildCard(id: "card", name: "Visa Gold", accountId: "savings")];
+      when(() => app.accountUseCase.updateUserAccount(any())).thenAnswer((invocation) async {
+        final account = invocation.positionalArguments.first as AccountEntity;
+        app.accounts = app.accounts.where((item) => item.id != account.id).toList();
+        app.inactiveAccounts = [buildAccount(id: account.id, name: account.name)];
+        app.cards = [buildCard(id: "card", name: "Visa Gold", accountId: "savings", isActive: false)];
+        return right(null);
+      });
+      await openWallet(tester);
+      await tapVisible(tester, find.byIcon(Icons.edit_outlined).last);
+
+      // Act
+      await tapVisible(tester, find.byType(Switch));
+      expect(find.text(tr("pages.wallet.accounts.inactive_account_title")), findsOneWidget);
+      await tapVisible(tester, find.widgetWithText(ElevatedButton, tr("pages.wallet.accounts.upd_account")));
+
+      // Assert: back to the wallet, out of the active accounts and with the cards reloaded
+      final updated = verify(() => app.accountUseCase.updateUserAccount(captureAny())).captured.single as AccountEntity;
+      expect(updated.isBlocked, isTrue);
+      expect(find.text(tr("toast.success.account_updated")), findsOneWidget);
+      expect(find.text(countLabel(1, "pages.wallet.accounts.title")), findsOneWidget);
+      verify(app.cardUseCase.getCards).called(2);
+      expect(app.cardMobx.cardsList.single.isActive, isFalse);
+
+      // Act
+      await tapVisible(tester, find.byIcon(Icons.filter_list));
+      await tapVisible(tester, find.widgetWithText(CheckedPopupMenuItem<bool>, tr("pages.wallet.accounts.inactive_accounts")));
+
+      // Assert
+      expect(updated.name, "Nubank");
+      expect(find.text("Nubank"), findsOneWidget);
+      expect(find.text("Itau"), findsNothing);
+
+      await finishFlow(tester);
+    } );
+
     testWidgets( 'should discard the form when going back and return home through the bottom bar', ( tester ) async {
       // Arrange
       await openWallet(tester);

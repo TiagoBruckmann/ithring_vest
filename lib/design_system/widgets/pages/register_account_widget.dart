@@ -9,6 +9,7 @@ import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx
 import 'package:ithring_vest/design_system/widgets/app_icon_widget.dart';
 import 'package:ithring_vest/design_system/widgets/default_button.dart';
 import 'package:ithring_vest/design_system/widgets/register_header_widget.dart';
+import 'package:ithring_vest/design_system/widgets/status_switch_tile_widget.dart';
 import 'package:ithring_vest/design_system/widgets/store_result_listener.dart';
 import 'package:ithring_vest/design_system/widgets/toast_widget.dart';
 import 'package:ithring_vest/session.dart';
@@ -168,7 +169,44 @@ class _RegisterAccountWidgetState extends State<RegisterAccountWidget> {
               ),
             ),
 
-            Visibility(
+            Observer(
+              builder: (context) {
+
+                return Visibility(
+                  visible: !isRegister && _accountMobx.isUpdating,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB( 12, 0, 0, 5 ),
+                        child: Text(
+                          FlutterI18n.translate(context, "pages.wallet.accounts.status_account"),
+                          style: theme.textTheme.titleLarge,
+                        ),
+                      ),
+
+                      Padding(
+                        padding: const EdgeInsets.only( bottom: 12 ),
+                        child: StatusSwitchTileWidget(
+                          isActive: !_accountMobx.isBlocked,
+                          activeTitle: "pages.wallet.accounts.active_account_title",
+                          activeSubtitle: "pages.wallet.accounts.active_account_subtitle",
+                          inactiveTitle: "pages.wallet.accounts.inactive_account_title",
+                          inactiveSubtitle: "pages.wallet.accounts.inactive_account_subtitle",
+                          onChanged: (value) => _accountMobx.setIsBlocked(value: !value),
+                        ),
+                      ),
+
+                    ],
+                  ),
+                );
+
+              },
+            ),
+
+            Observer(
+              builder: (context) => Visibility(
               visible: !isRegister && !_accountMobx.isUpdating,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -292,6 +330,7 @@ class _RegisterAccountWidgetState extends State<RegisterAccountWidget> {
                   ),
 
                 ],
+              ),
               ),
             ),
 

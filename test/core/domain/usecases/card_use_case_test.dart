@@ -13,7 +13,7 @@ void main() {
   late MockCardRepo repo;
   late CardUseCase useCase;
 
-  CardEntity buildCard({ int closedDate = 3, int dueDate = 10, String valueLimit = "R\$ 1.000,00", String valueSpent = "R\$ 250,00" }) {
+  CardEntity buildCard({ int closedDate = 3, int dueDate = 10, String valueLimit = "R\$ 1.000,00", String valueSpent = "R\$ 250,00", bool isActive = true }) {
     return CardEntity(
       name: "Card",
       accountId: "account",
@@ -28,6 +28,7 @@ void main() {
       closedDate: closedDate,
       dueDate: dueDate,
       decimalPlaces: 2,
+      isActive: isActive,
     );
   }
 
@@ -114,6 +115,28 @@ void main() {
       verifyNever(() => repo.updateCard(any()));
     } );
 
+    test( 'should not activate a card linked to an inactive account', () async {
+      // Act
+      final result = await useCase.updateCard(buildCard(), isAccountBlocked: true);
+
+      // Assert
+      expect(result.getLeft().toNullable(), BusinessRuleFailure("toast.error.card_inactive_account"));
+      verifyNever(() => repo.updateCard(any()));
+    } );
+
+    test( 'should keep a blocked card of an inactive account editable', () async {
+      // Arrange
+      when(() => repo.updateCard(any())).thenAnswer((_) async => right(null));
+
+      // Act
+      final result = await useCase.updateCard(buildCard(isActive: false), isAccountBlocked: true);
+
+      // Assert
+      expect(result.isRight(), isTrue);
+      final json = verify(() => repo.updateCard(captureAny())).captured.single as Map<String, dynamic>;
+      expect(json["is_active"], isFalse);
+    } );
+
     test( 'should update with the amounts in minor units and the recalculated percentage', () async {
       // Arrange
       when(() => repo.updateCard(any())).thenAnswer((_) async => right(null));
@@ -127,6 +150,56 @@ void main() {
       expect(json["value_limit"], 100000);
       expect(json["value_spent"], 25000);
       expect(json["percentage"], 2500);
+    } );
+  } );
+
+  group( 'CardUseCase.deleteCard', () {
+    test( 'should not delete a card with spending', () async {
+      // Act
+      final result = await useCase.deleteCard(buildCard(valueSpent: "R\$ 0,01"));
+
+      // Assert
+      expect(result.getLeft().toNullable(), BusinessRuleFailure("toast.error.card_with_expense"));
+      verifyNever(() => repo.deleteCard(any()));
+    } );
+
+    test( 'should delete a card without spending', () async {
+      // Arrange
+      final card = CardEntity(
+        id: "card",
+        name: "Card",
+        accountId: "account",
+        coinAcronym: "BRL",
+        coinSymbol: "R\$",
+        thousandSeparator: ".",
+        decimalSeparator: ",",
+        instatementAmount: "R\$ 0,00",
+        valueLimit: "R\$ 1.000,00",
+        valueSpent: "R\$ 0,00",
+        percentage: "0.00%",
+        closedDate: 3,
+        dueDate: 10,
+        decimalPlaces: 2,
+      );
+      when(() => repo.deleteCard("card")).thenAnswer((_) async => right(null));
+
+      // Act
+      final result = await useCase.deleteCard(card);
+
+      // Assert
+      expect(result.isRight(), isTrue);
+      verify(() => repo.deleteCard("card")).called(1);
+    } );
+
+    test( 'should return the repo failure', () async {
+      // Arrange
+      when(() => repo.deleteCard(any())).thenAnswer((_) async => left(ServerFailure("toast.error.server")));
+
+      // Act
+      final result = await useCase.deleteCard(buildCard(valueSpent: "R\$ 0,00"));
+
+      // Assert
+      expect(result.getLeft().toNullable(), ServerFailure("toast.error.server"));
     } );
   } );
 

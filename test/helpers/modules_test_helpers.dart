@@ -74,6 +74,7 @@ class ModulesTestEnv {
     Session.user = user ?? buildUser();
 
     when(accountUseCase.getUserAccounts).thenAnswer((_) async => right(<AccountEntity>[]));
+    when(() => accountUseCase.getUserAccounts(isBlockedFilter: true)).thenAnswer((_) async => right(<AccountEntity>[]));
     when(typeAccountUseCase.getAllTypeAccounts).thenAnswer((_) async => right(sampleTypeAccounts()));
     when(typeAccountUseCase.getUserRegisterTypeAccounts).thenAnswer((_) async => right(sampleTypeAccounts()));
     when(coinUseCase.getCoins).thenAnswer((_) async => right(sampleCoins));

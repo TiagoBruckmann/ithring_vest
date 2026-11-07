@@ -105,7 +105,9 @@ void main() {
     testWidgets( 'should show the details button when requested and accept taps', ( tester ) async {
       // Arrange
       stubHealth( const UserFinancialHealth( 'good', 0 ) );
-      await pumpApp( tester, const Scaffold( body: FinancialScoreWidget( showSeeDetailsBtn: true ) ) );
+      // Non const on purpose: the constructor line is only executed by a runtime instance (coverage).
+      const showDetails = true;
+      await pumpApp( tester, Scaffold( body: FinancialScoreWidget( key: UniqueKey(), showSeeDetailsBtn: showDetails ) ) );
 
       // Act
       await tester.tap( find.byType( OutlinedButton ) );

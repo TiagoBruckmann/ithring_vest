@@ -28,12 +28,26 @@ class CardUseCase {
     );
   }
 
-  Future<Either<Failure, void>> updateCard( CardEntity card ) async {
+  /// A card linked to an inactive account cannot be active (product rule).
+  Future<Either<Failure, void>> updateCard( CardEntity card, { bool isAccountBlocked = false } ) async {
     if ( !isValidDates(card) ) {
       return left(BusinessRuleFailure("toast.error.invalid_dates"));
     }
 
+    if ( card.isActive && isAccountBlocked ) {
+      return left(BusinessRuleFailure("toast.error.card_inactive_account"));
+    }
+
     return _repo.updateCard(card.updateAmountJson());
+  }
+
+  /// A card cannot be deleted while it has a spent value.
+  Future<Either<Failure, void>> deleteCard( CardEntity card ) async {
+    if ( card.valueSpentInCents != 0 ) {
+      return left(BusinessRuleFailure("toast.error.card_with_expense"));
+    }
+
+    return _repo.deleteCard(card.id);
   }
 
   bool isValidDates( CardEntity card ) => card.closedDate < card.dueDate;

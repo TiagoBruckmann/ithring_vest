@@ -215,6 +215,14 @@ mixin _$CardMobx on _CardMobx, Store {
         .run(() => super.getCards(forceRefresh: forceRefresh));
   }
 
+  late final _$deleteCardAsyncAction =
+      AsyncAction('_CardMobx.deleteCard', context: context);
+
+  @override
+  Future<void> deleteCard(CardEntity? card) {
+    return _$deleteCardAsyncAction.run(() => super.deleteCard(card));
+  }
+
   late final _$setCardDataAsyncAction =
       AsyncAction('_CardMobx.setCardData', context: context);
 

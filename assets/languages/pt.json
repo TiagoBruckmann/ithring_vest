@@ -168,7 +168,16 @@
         "exchange_rate": "Cotação atual: ",
         "register_account": "Cadastrar conta",
         "upd_account": "Atualizar conta",
-        "no_quotation": "Cotação em breve"
+        "no_quotation": "Cotação em breve",
+        "status_account": "Status da conta",
+        "active_account_title": "Conta ativa",
+        "active_account_subtitle": "A conta aparece na carteira e entra no seu patrimônio e nos cálculos.",
+        "inactive_account_title": "Conta inativa",
+        "inactive_account_subtitle": "A conta fica fora do seu patrimônio e dos cálculos. Cartões ativos sem gasto vinculados a ela serão bloqueados.",
+        "filter": "Filtrar contas",
+        "active_accounts": "Contas ativas",
+        "inactive_accounts": "Contas inativas",
+        "empty_inactive": "Você não tem contas inativas."
       }
     }
   },
@@ -180,6 +189,10 @@
     "delete_account": {
       "title": "Excluir conta",
       "subtitle": "Deseja realmente excluir esta conta? Essa ação não pode ser desfeita."
+    },
+    "delete_card": {
+      "title": "Excluir cartão",
+      "subtitle": "Deseja realmente excluir este cartão? Essa ação não pode ser desfeita."
     },
     "logout": {
       "title": "Sair da conta",
@@ -209,7 +222,11 @@
       "account_with_balance": "Não é possível excluir uma conta com saldo. Zere o saldo antes de excluir.",
       "account_with_children": "Não é possível excluir uma conta que possui subcontas. Exclua ou mova as subcontas antes.",
       "account_with_cards": "Não é possível excluir uma conta com cartões vinculados. Vincule os cartões a outra conta antes.",
-      "account_father_itself": "Uma conta não pode ser conta pai dela mesma."
+      "account_father_itself": "Uma conta não pode ser conta pai dela mesma.",
+      "account_with_active_children": "Não é possível desativar uma conta com subcontas ativas. Desative as subcontas antes.",
+      "account_with_card_expense": "Não é possível desativar uma conta com cartão ativo com gasto. Quite o gasto do cartão antes.",
+      "card_with_expense": "Não é possível excluir um cartão com gasto. Quite o valor gasto antes de excluir.",
+      "card_inactive_account": "Não é possível ativar um cartão vinculado a uma conta inativa. Ative a conta primeiro."
     },
     "success": {
       "user_created": "usuário criado com sucesso! Siga as próximas etapas para usar o app.",
@@ -222,6 +239,7 @@
       "card_created": "Cartão cadastrado com sucesso! Agora você pode utilizar o app normalmente.",
       "account_deleted": "Conta excluída com sucesso!",
       "card_updated": "Cartão atualizado com sucesso!",
+      "card_deleted": "Cartão excluído com sucesso!",
       "password_reset_sent": "Se o e-mail estiver cadastrado, você receberá um link para redefinir a senha."
     }
   },

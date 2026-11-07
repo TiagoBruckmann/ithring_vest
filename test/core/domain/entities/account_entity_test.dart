@@ -240,9 +240,9 @@ void main() {
       final json = account.updateJson();
 
       // Assert
-      expect(json.keys, ["id", "name", "father", "amount", "is_blocked", "qtd_stock", "updated_at"]);
+      // Name, father and currency cannot be changed after the account is created.
+      expect(json.keys, ["id", "amount", "is_blocked", "qtd_stock", "rate", "updated_at"]);
       expect(json["amount"], 500);
-      expect(json["father"], "father");
       expect(DateTime.parse(json["updated_at"] as String).isUtc, isTrue);
     } );
   } );

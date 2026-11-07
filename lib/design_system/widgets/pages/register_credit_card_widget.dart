@@ -6,6 +6,7 @@ import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/card/card_mobx.dart';
 import 'package:ithring_vest/design_system/widgets/default_button.dart';
 import 'package:ithring_vest/design_system/widgets/register_header_widget.dart';
+import 'package:ithring_vest/design_system/widgets/status_switch_tile_widget.dart';
 import 'package:ithring_vest/design_system/widgets/store_result_listener.dart';
 import 'package:ithring_vest/design_system/widgets/toast_widget.dart';
 import 'package:ithring_vest/session.dart';
@@ -112,47 +113,13 @@ class _RegisterCreditCardWidgetState extends State<RegisterCreditCardWidget> {
                         ),
                       ),
 
-                      Container(
-                        decoration: BoxDecoration(
-                          color: Colors.transparent,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: ( _cardMobx.isCardActive )
-                              ? theme.primaryColor
-                              : theme.colorScheme.error,
-                          ),
-                        ),
-                        child: ListTile(
-                          titleAlignment: ListTileTitleAlignment.top,
-                          leading: Padding(
-                            padding: const EdgeInsets.only( top: 5 ),
-                            child: Icon(
-                              ( _cardMobx.isCardActive )
-                              ? Icons.check_circle
-                              : Icons.lock_open_outlined,
-                              color: ( _cardMobx.isCardActive )
-                              ? theme.primaryColor
-                              : theme.colorScheme.error,
-                            ),
-                          ),
-                          title: Text(
-                            FlutterI18n.translate(context, "pages.wallet.credit_card.${ _cardMobx.isCardActive ? "unblocked_card_title" : "blocked_card_title" }"),
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              color: ( _cardMobx.isCardActive )
-                                ? theme.colorScheme.onPrimary
-                                : theme.colorScheme.error,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          subtitle: Text(
-                            FlutterI18n.translate(context, "pages.wallet.credit_card.${ _cardMobx.isCardActive ? "unblocked_card_subtitle" : "blocked_card_subtitle" }"),
-                            style: theme.textTheme.bodyMedium,
-                          ),
-                          trailing: Switch(
-                            value: _cardMobx.isCardActive,
-                            onChanged: (value) => _cardMobx.setIsActiveCard(),
-                          ),
-                        ),
+                      StatusSwitchTileWidget(
+                        isActive: _cardMobx.isCardActive,
+                        activeTitle: "pages.wallet.credit_card.unblocked_card_title",
+                        activeSubtitle: "pages.wallet.credit_card.unblocked_card_subtitle",
+                        inactiveTitle: "pages.wallet.credit_card.blocked_card_title",
+                        inactiveSubtitle: "pages.wallet.credit_card.blocked_card_subtitle",
+                        onChanged: (value) => _cardMobx.setIsActiveCard(value: value),
                       ),
 
                     ],
@@ -429,7 +396,7 @@ class _RegisterCreditCardWidgetState extends State<RegisterCreditCardWidget> {
                 ),
 
                 DefaultButton(
-                  function: () => _submit,
+                  function: _submit,
                   text: "pages.login.register_card.btn",
                 ),
 

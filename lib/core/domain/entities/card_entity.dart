@@ -104,6 +104,15 @@ class CardEntity extends Equatable {
     };
   }
 
+  /// Blocks the card as a consequence of deactivating its linked account.
+  Map<String, dynamic> blockJson() {
+    return {
+      "id": id,
+      "is_active": false,
+      "updated_at": DateTime.now().toUtc().toIso8601String(),
+    };
+  }
+
   @override
   String toString() => "CardEntity($id, $name)";
 

@@ -446,6 +446,106 @@ void main() {
     } );
   } );
 
+  group( 'AccountMobx inactive accounts', () {
+    List<AccountEntity> inactive() => [buildAccount(id: "old", amount: 700, isBlocked: true)];
+
+    test( 'should load the inactive accounts apart, out of the patrimony', () async {
+      // Arrange
+      when(() => accountUseCase.getUserAccounts()).thenAnswer((_) async => right(hierarchy()));
+      when(() => accountUseCase.getUserAccounts(isBlockedFilter: true)).thenAnswer((_) async => right(inactive()));
+      await store.getAccounts();
+
+      // Act
+      await store.getInactiveAccounts();
+      await store.getInactiveAccounts();
+
+      // Assert
+      verify(() => accountUseCase.getUserAccounts(isBlockedFilter: true)).called(1);
+      expect(store.isInactiveLoaded, isTrue);
+      expect(store.allInactiveAccounts.map((account) => account.id), ["old"]);
+      expect(store.patrimony.first.amount, 15000);
+      expect(store.allAccounts.map((account) => account.id), isNot(contains("old")));
+    } );
+
+    test( 'should expose the inactive load failure without touching the list', () async {
+      // Arrange
+      when(() => accountUseCase.getUserAccounts(isBlockedFilter: true)).thenAnswer((_) async => left(ServerFailure("toast.error.server")));
+
+      // Act
+      await store.getInactiveAccounts();
+
+      // Assert
+      expect(( store.loadResult as StoreFailure ).message, "toast.error.server");
+      expect(store.isInactiveLoaded, isFalse);
+      expect(store.inactiveAccountList, isEmpty);
+    } );
+
+    test( 'should switch the visible accounts with the filter and load the inactive ones once', () async {
+      // Arrange
+      when(() => accountUseCase.getUserAccounts()).thenAnswer((_) async => right(hierarchy()));
+      when(() => accountUseCase.getUserAccounts(isBlockedFilter: true)).thenAnswer((_) async => right(inactive()));
+      await store.getAccounts();
+
+      // Act / Assert
+      expect(store.visibleAccounts.map((account) => account.id), ["main", "usd"]);
+
+      await store.setShowInactive(true);
+      expect(store.showInactive, isTrue);
+      expect(store.visibleAccounts.map((account) => account.id), ["old"]);
+
+      await store.setShowInactive(false);
+      expect(store.visibleAccounts.map((account) => account.id), ["main", "usd"]);
+
+      await store.setShowInactive(true);
+      verify(() => accountUseCase.getUserAccounts(isBlockedFilter: true)).called(1);
+    } );
+
+    test( 'should reload both lists after saving when the inactive ones were loaded', () async {
+      // Arrange
+      when(() => accountUseCase.getUserAccounts()).thenAnswer((_) async => right([]));
+      when(() => accountUseCase.getUserAccounts(isBlockedFilter: true)).thenAnswer((_) async => right(inactive()));
+      when(() => accountUseCase.updateUserAccount(any())).thenAnswer((_) async => right(null));
+      await store.getInactiveAccounts();
+      store.account = buildAccount(id: "main");
+      store.isUpdating = true;
+      store.setIsBlocked(value: true);
+
+      // Act
+      await store.validateAndRegisterAccount(false);
+
+      // Assert
+      final updated = verify(() => accountUseCase.updateUserAccount(captureAny())).captured.single as AccountEntity;
+      expect(updated.isBlocked, isTrue);
+      verify(() => accountUseCase.getUserAccounts()).called(1);
+      verify(() => accountUseCase.getUserAccounts(isBlockedFilter: true)).called(2);
+      expect(store.isBlocked, isFalse);
+    } );
+
+    test( 'should toggle the blocked flag or set the informed value', () {
+      // Act / Assert
+      store.setIsBlocked();
+      expect(store.isBlocked, isTrue);
+      store.setIsBlocked();
+      expect(store.isBlocked, isFalse);
+      store.setIsBlocked(value: true);
+      expect(store.isBlocked, isTrue);
+    } );
+
+    test( 'should clear the inactive accounts and the filter on reset', () async {
+      // Arrange
+      when(() => accountUseCase.getUserAccounts(isBlockedFilter: true)).thenAnswer((_) async => right(inactive()));
+      await store.setShowInactive(true);
+
+      // Act
+      store.reset();
+
+      // Assert
+      expect(store.inactiveAccountList, isEmpty);
+      expect(store.isInactiveLoaded, isFalse);
+      expect(store.showInactive, isFalse);
+    } );
+  } );
+
   group( 'AccountMobx.deleteAccount without account', () {
     test( 'should do nothing when no account is informed', () async {
       // Act

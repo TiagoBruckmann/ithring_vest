@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ithring_vest/core/domain/entities/card_entity.dart';
+import 'package:ithring_vest/core/domain/failures/failure.dart';
 import 'package:ithring_vest/core/routes/paths/wallet_path.dart';
 import 'package:ithring_vest/design_system/widgets/default_button.dart';
 import 'package:ithring_vest/design_system/widgets/pages/register_credit_card_widget.dart';
@@ -38,6 +39,13 @@ void main() {
       ],
     );
     unawaited(Session.navigation.push(WalletPath().addCard, object: card));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> confirmDialog( WidgetTester tester, { bool confirm = true } ) async {
+    await tester.tap(find.byIcon(Icons.delete_outline));
+    await tester.pumpAndSettle();
+    await tester.tap(confirm ? find.byType(TextButton).last : find.byType(TextButton).first);
     await tester.pumpAndSettle();
   }
 
@@ -79,6 +87,57 @@ void main() {
       verify(() => env.cardUseCase.updateCard(any())).called(1);
       expect(find.text("home"), findsOneWidget);
       await dismissToasts(tester);
+    } );
+
+    testWidgets( 'should not show the delete button when creating', ( tester ) async {
+      // Arrange / Act
+      await openPage(tester);
+
+      // Assert
+      expect(find.byIcon(Icons.delete_outline), findsNothing);
+    } );
+
+    testWidgets( 'should delete the card and close the page when the deletion is confirmed', ( tester ) async {
+      // Arrange
+      final card = sampleCard(spent: 0);
+      when(() => env.cardUseCase.deleteCard(any())).thenAnswer((_) async => right(null));
+      await openPage(tester, card: card);
+
+      // Act
+      await confirmDialog(tester);
+
+      // Assert
+      verify(() => env.cardUseCase.deleteCard(card)).called(1);
+      expect(find.byType(CreateUpdCreditCardPage), findsNothing);
+      expect(find.text("home"), findsOneWidget);
+      await dismissToasts(tester);
+    } );
+
+    testWidgets( 'should keep the page and show the reason when the card has spending', ( tester ) async {
+      // Arrange
+      when(() => env.cardUseCase.deleteCard(any())).thenAnswer((_) async => left(BusinessRuleFailure("toast.error.card_with_expense")));
+      await openPage(tester, card: sampleCard());
+
+      // Act
+      await confirmDialog(tester);
+
+      // Assert
+      expect(find.byType(CreateUpdCreditCardPage), findsOneWidget);
+      expect(find.byIcon(Icons.error_outline), findsOneWidget);
+      expect(find.text("Não é possível excluir um cartão com gasto. Quite o valor gasto antes de excluir."), findsOneWidget);
+      await dismissToasts(tester);
+    } );
+
+    testWidgets( 'should not delete when the deletion dialog is cancelled', ( tester ) async {
+      // Arrange
+      await openPage(tester, card: sampleCard());
+
+      // Act
+      await confirmDialog(tester, confirm: false);
+
+      // Assert
+      verifyNever(() => env.cardUseCase.deleteCard(any()));
+      expect(find.byType(CreateUpdCreditCardPage), findsOneWidget);
     } );
 
     testWidgets( 'should clear the form when the user goes back', ( tester ) async {

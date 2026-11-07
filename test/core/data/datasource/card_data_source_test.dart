@@ -132,4 +132,30 @@ void main() {
       await expectLater(dataSource.updateCard({"is_active": false}), throwsA(isA<GeneralException>()));
     } );
   } );
+
+  group( 'CardDataSourceImpl.deleteCard', () {
+    test( 'should delete cards/{uid}/{uid}/{id}', () async {
+      // Arrange
+      final cards = db.collection("cards").doc("uid").collection("uid");
+      await cards.doc("visa").set(cardJson(id: "visa"));
+
+      // Act
+      await dataSource.deleteCard("visa");
+
+      // Assert
+      expect(( await cards.doc("visa").get() ).exists, isFalse);
+    } );
+
+    test( 'should rethrow UnauthorizedException when there is no signed in user', () async {
+      await expectLater(unauthorized().deleteCard("visa"), throwsA(isA<UnauthorizedException>()));
+    } );
+
+    test( 'should throw ServerExceptions when Firestore fails', () async {
+      await expectLater(failing(firestoreError()).deleteCard("visa"), throwsA(isA<ServerExceptions>()));
+    } );
+
+    test( 'should throw GeneralException on an unexpected error', () async {
+      await expectLater(failing(StateError("boom")).deleteCard("visa"), throwsA(isA<GeneralException>()));
+    } );
+  } );
 }

@@ -65,6 +65,18 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
   - cartões vinculados.
 
   O usuário vê uma mensagem com o motivo.
+- **Edição:** nome, moeda e conta pai ficam fixos depois da criação (campos desabilitados e fora do `updateJson`).
+- **Ativar/desativar** (`is_blocked`), só na edição (seção "Status da conta"):
+  - não é permitido desativar uma conta com **subcontas ativas**;
+  - não é permitido desativar uma conta com **cartão ativo com gasto** (`value_spent != 0`);
+  - os cartões ativos **sem gasto** são **bloqueados automaticamente** no mesmo `WriteBatch` da conta
+    (invariante: conta inativa não tem cartão ativo);
+  - reativar a conta **não** desbloqueia os cartões (o usuário desbloqueia cada um).
+
+  O usuário vê uma mensagem com o motivo.
+- **Contas inativas** nunca são carregadas junto com as ativas: agregador, patrimônio, reserva e saúde financeira
+  usam só as ativas. Na carteira, um filtro na AppBar alterna entre **Contas ativas** e **Contas inativas**
+  (as inativas são buscadas sob demanda, numa lista separada).
 - Textos de interface definidos para o cadastro (via `flutter_i18n`):
   - campo: "Conta pai (opcional)"
   - placeholder / opção: "Nenhuma — conta independente"
@@ -90,6 +102,13 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 - O cartão pode ser vinculado a qualquer conta (pai ou filha) e usa a moeda dela.
 - Percentual usado do cartão = gasto ÷ limite, recalculado a cada gravação.
 - Bloquear/desbloquear cartão é **controle interno** do app. **Não há integração com bancos.**
+- **Não é permitido excluir** um cartão com gasto (`value_spent != 0`); o usuário vê uma mensagem com o motivo.
+  A exclusão fica na edição do cartão, com confirmação.
+- O nome do cartão fica fixo depois da criação (campo desabilitado na edição).
+- Ao editar um cartão de conta inativa, a conta vinculada é buscada entre as inativas; o cartão **nunca** é
+  re-vinculado a outra conta sem ação do usuário.
+- **Não é permitido ativar** um cartão vinculado a uma conta inativa (validado no `CardUseCase.updateCard`);
+  o usuário vê uma mensagem pedindo para ativar a conta primeiro. O cartão bloqueado continua editável.
 - Limite de categoria é **mensal**; **não gera alertas**, mas altera as mensagens da saúde financeira.
 - Categorias de gasto: essenciais e não essenciais. Os documentos ficam por mês (`categories/{yyyy-MM}`), usando o mês **local** do usuário.
 
@@ -133,7 +152,7 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 ## 9. Infraestrutura
 
 - **Não há back-end próprio nem Cloud Functions.** Toda regra de negócio roda no app.
-- Firestore Rules existem para controle de acesso, mas ficam **só no console do Firebase** (não há arquivo no repositório). Regra sugerida para a exclusão de conta: permitir `delete` em `accounts/{uid}/{uid}/{id}` só quando `resource.data.amount == 0` (subcontas e cartões são validados só no app).
+- Firestore Rules existem para controle de acesso, mas ficam **só no console do Firebase** (não há arquivo no repositório). Regra sugerida para a exclusão de conta: permitir `delete` em `accounts/{uid}/{uid}/{id}` só quando `resource.data.amount == 0` (subcontas e cartões são validados só no app). Para a exclusão de cartão: permitir `delete` em `cards/{uid}/{uid}/{id}` só quando `resource.data.value_spent == 0`. As regras de desativação de conta (subcontas ativas, cartão com gasto) são validadas só no app.
 - Ícones de contas e categorias vêm do Firestore (código do ícone): o build de release precisa de `--no-tree-shake-icons`.
 - `flutter_masked_text2` e todos os pacotes atuais do `pubspec.yaml` continuam na stack.
 - Conexão (app online-only): **bluetooth sozinho conta como sem internet**; junto com wifi, dados móveis ou outra conexão, é ignorado.

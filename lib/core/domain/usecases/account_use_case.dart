@@ -30,12 +30,39 @@ class AccountUseCase {
     );
   }
 
+  /// An inactive account cannot have active children nor active cards with a spent value; its
+  /// active cards without spent value are blocked in the same write.
   Future<Either<Failure, void>> updateUserAccount( AccountEntity account ) async {
     if ( account.father.trim() == account.id.trim() && account.id.trim().isNotEmpty ) {
       return left(BusinessRuleFailure("toast.error.account_father_itself"));
     }
 
-    return _repo.updateUserAccount(account);
+    if ( !account.isBlocked ) {
+      return _repo.updateUserAccount(account);
+    }
+
+    if ( account.allChildren.any((child) => !child.isBlocked) ) {
+      return left(BusinessRuleFailure("toast.error.account_with_active_children"));
+    }
+
+    final cardsResponse = await _cardRepo.getCards();
+    switch ( cardsResponse ) {
+      case Left(value: final failure):
+        return left(failure);
+      case Right(value: final cards):
+        final linkedActiveCards = cards
+            .where((card) => card.isActive && card.accountId.trim() == account.id.trim())
+            .toList();
+
+        if ( linkedActiveCards.any((card) => card.valueSpentInCents != 0) ) {
+          return left(BusinessRuleFailure("toast.error.account_with_card_expense"));
+        }
+
+        return _repo.updateUserAccount(
+          account,
+          cardsToBlock: linkedActiveCards.map((card) => card.blockJson()).toList(),
+        );
+    }
   }
 
   /// An account cannot be deleted while it has balance, children or linked credit cards.
