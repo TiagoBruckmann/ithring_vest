@@ -223,8 +223,7 @@
       "account_with_children": "An account with sub-accounts cannot be deleted. Delete or move the sub-accounts first.",
       "account_with_cards": "An account with linked cards cannot be deleted. Link the cards to another account first.",
       "account_father_itself": "An account cannot be its own parent account.",
-      "account_with_active_children": "An account with active sub-accounts cannot be deactivated. Deactivate the sub-accounts first.",
-      "account_with_card_expense": "An account with an active card with spending cannot be deactivated. Pay off the card spending first.",
+      "account_with_card_expense": "An account cannot be deactivated while it or one of its sub-accounts has an active card with spending. Pay off the card spending first.",
       "card_with_expense": "A card with spending cannot be deleted. Pay off the spent amount first.",
       "card_inactive_account": "A card linked to an inactive account cannot be activated. Activate the account first."
     },

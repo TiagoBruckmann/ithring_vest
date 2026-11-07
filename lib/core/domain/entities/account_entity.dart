@@ -194,6 +194,15 @@ class AccountEntity extends Equatable {
     };
   }
 
+  /// Deactivates the account as a consequence of deactivating its father.
+  Map<String, dynamic> blockJson() {
+    return {
+      "id": id,
+      "is_blocked": true,
+      "updated_at": DateTime.now().toUtc().toIso8601String(),
+    };
+  }
+
   @override
   String toString() => "AccountEntity($id, qtd_investments: ${investmentChildren.length}, qtd_children: ${accountsChildren.length})";
 

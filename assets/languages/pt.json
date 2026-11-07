@@ -223,8 +223,7 @@
       "account_with_children": "Não é possível excluir uma conta que possui subcontas. Exclua ou mova as subcontas antes.",
       "account_with_cards": "Não é possível excluir uma conta com cartões vinculados. Vincule os cartões a outra conta antes.",
       "account_father_itself": "Uma conta não pode ser conta pai dela mesma.",
-      "account_with_active_children": "Não é possível desativar uma conta com subcontas ativas. Desative as subcontas antes.",
-      "account_with_card_expense": "Não é possível desativar uma conta com cartão ativo com gasto. Quite o gasto do cartão antes.",
+      "account_with_card_expense": "Não é possível desativar uma conta quando ela ou uma subconta tem cartão ativo com gasto. Quite o gasto do cartão antes.",
       "card_with_expense": "Não é possível excluir um cartão com gasto. Quite o valor gasto antes de excluir.",
       "card_inactive_account": "Não é possível ativar um cartão vinculado a uma conta inativa. Ative a conta primeiro."
     },

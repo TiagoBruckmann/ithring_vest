@@ -30,8 +30,10 @@ class AccountUseCase {
     );
   }
 
-  /// An inactive account cannot have active children nor active cards with a spent value; its
-  /// active cards without spent value are blocked in the same write.
+  /// Deactivating an account also deactivates its active children in the same write. The
+  /// operation is refused when the account or any of those children has an active card with a
+  /// spent value; the other active cards are blocked in the same write. Reactivating an account
+  /// never reactivates its children.
   Future<Either<Failure, void>> updateUserAccount( AccountEntity account ) async {
     if ( account.father.trim() == account.id.trim() && account.id.trim().isNotEmpty ) {
       return left(BusinessRuleFailure("toast.error.account_father_itself"));
@@ -41,9 +43,11 @@ class AccountUseCase {
       return _repo.updateUserAccount(account);
     }
 
-    if ( account.allChildren.any((child) => !child.isBlocked) ) {
-      return left(BusinessRuleFailure("toast.error.account_with_active_children"));
-    }
+    final activeChildren = account.allChildren.where((child) => !child.isBlocked).toList();
+    final deactivatedIds = {
+      account.id.trim(),
+      for ( final child in activeChildren ) child.id.trim(),
+    };
 
     final cardsResponse = await _cardRepo.getCards();
     switch ( cardsResponse ) {
@@ -51,7 +55,7 @@ class AccountUseCase {
         return left(failure);
       case Right(value: final cards):
         final linkedActiveCards = cards
-            .where((card) => card.isActive && card.accountId.trim() == account.id.trim())
+            .where((card) => card.isActive && deactivatedIds.contains(card.accountId.trim()))
             .toList();
 
         if ( linkedActiveCards.any((card) => card.valueSpentInCents != 0) ) {
@@ -60,6 +64,7 @@ class AccountUseCase {
 
         return _repo.updateUserAccount(
           account,
+          childrenToBlock: activeChildren.map((child) => child.blockJson()).toList(),
           cardsToBlock: linkedActiveCards.map((card) => card.blockJson()).toList(),
         );
     }
