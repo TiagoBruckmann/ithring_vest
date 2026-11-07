@@ -27,7 +27,6 @@ class FieldsFormatter {
     return MoneyMaskedTextController(
       initialValue: value,
       decimalSeparator: decimalSeparator,
-      precision: 2,
       rightSymbol: "%"
     );
   }
