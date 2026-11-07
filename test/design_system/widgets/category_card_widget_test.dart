@@ -17,15 +17,51 @@ void main() {
   }
 
   group( 'CategoryCardWidget', () {
-    testWidgets( 'should show the limit and the spent value in the category currency', ( tester ) async {
+    testWidgets( 'should show the spent value over the limit in the category currency', ( tester ) async {
       // Arrange
       await pumpApp( tester, Scaffold( body: CategoryCardWidget( category: buildCategory() ) ) );
 
       // Assert
       expect( find.textContaining( 'R\$' ), findsOneWidget );
-      expect( find.textContaining( '1.000,00' ), findsOneWidget );
-      expect( find.textContaining( '250,50' ), findsOneWidget );
+      expect( find.text( 'R\$ 250,50 / R\$ 1.000,00' ), findsOneWidget );
       expect( find.byType( LinearProgressIndicator ), findsOneWidget );
+    } );
+
+    testWidgets( 'should calculate the percentage at runtime instead of using the stored one', ( tester ) async {
+      // Arrange
+      await pumpApp( tester, Scaffold( body: CategoryCardWidget( category: buildCategory( valueSpent: 35000, percentage: 9900 ) ) ) );
+
+      // Assert
+      expect( find.text( '35%' ), findsOneWidget );
+      final indicator = tester.widget<LinearProgressIndicator>( find.byType( LinearProgressIndicator ) );
+      expect( indicator.value, closeTo( 0.35, 0.0001 ) );
+    } );
+
+    testWidgets( 'should show the real percentage and a full bar when the limit is exceeded', ( tester ) async {
+      // Arrange
+      await pumpApp( tester, Scaffold( body: CategoryCardWidget( category: buildCategory( valueSpent: 150000 ) ) ) );
+
+      // Assert
+      expect( find.text( '150%' ), findsOneWidget );
+      expect( tester.widget<LinearProgressIndicator>( find.byType( LinearProgressIndicator ) ).value, 1 );
+    } );
+
+    testWidgets( 'should show the kind and the monthly period of the category', ( tester ) async {
+      // Arrange
+      await pumpApp( tester, Scaffold( body: CategoryCardWidget( category: buildCategory( isEssentialExpense: true ) ) ) );
+
+      // Assert
+      expect( find.text( 'Essencial • Mensal', findRichText: true ), findsOneWidget );
+    } );
+
+    testWidgets( 'should describe the whole card for screen readers', ( tester ) async {
+      // Arrange
+      final handle = tester.ensureSemantics();
+      await pumpApp( tester, Scaffold( body: CategoryCardWidget( category: buildCategory( isRevenue: true ) ) ) );
+
+      // Assert
+      expect( find.bySemanticsLabel( RegExp( r'Receita: R\$ 250,50 de R\$ 1.000,00, 25% usado$' ) ), findsOneWidget );
+      handle.dispose();
     } );
 
     testWidgets( 'should use the non essential color when the category is not essential nor revenue', ( tester ) async {

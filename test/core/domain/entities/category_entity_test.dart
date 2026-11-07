@@ -70,6 +70,24 @@ void main() {
     } );
   } );
 
+  group( 'CategoryEntity.usedPercentage', () {
+    test( 'should calculate the used share of the limit multiplied by 100', () {
+      expect(buildCategory(valueLimit: 120000, valueSpent: 42080).usedPercentage, 3506);
+    } );
+
+    test( 'should go above 100% when the spent value passes the limit', () {
+      expect(buildCategory(valueLimit: 10000, valueSpent: 15000).usedPercentage, 15000);
+    } );
+
+    test( 'should be zero without a limit, ignoring the legacy stored percentage', () {
+      expect(buildCategory(valueLimit: 0, valueSpent: 5000).usedPercentage, 0);
+    } );
+
+    test( 'should not overflow with the maximum amount', () {
+      expect(buildCategory(valueLimit: 99999999999999, valueSpent: 99999999999999).usedPercentage, 10000);
+    } );
+  } );
+
   group( 'CategoryEntity JSON', () {
     test( 'should persist its own currency and values in minor units', () {
       // Arrange
