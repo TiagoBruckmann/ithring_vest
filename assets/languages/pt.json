@@ -92,10 +92,27 @@
     },
     "categories": {
       "app_bar": "Categorias",
-      "essential_category": "Essencial ⧫",
-      "non_essential_category": "Lazer ⧫",
-      "revenue": "Receita ⧫",
-      "monthly": "Mensal"
+      "essential_category": "Essencial",
+      "non_essential_category": "Não essencial",
+      "revenue": "Receita",
+      "monthly": "Mensal",
+      "search": "Buscar categoria",
+      "close_search": "Fechar busca",
+      "filters": {
+        "all": "Todas",
+        "essential": "Essenciais",
+        "nonEssential": "Não essenciais",
+        "revenue": "Receitas"
+      },
+      "financial_balance": {
+        "title": "Saúde Financeira",
+        "subtitle": "Acompanhe sua distribuição {split} e mantenha o equilíbrio."
+      },
+      "new_category": "Nova categoria",
+      "empty": "Nenhuma categoria encontrada.",
+      "load_error": "Não foi possível carregar suas categorias.",
+      "retry": "Tentar novamente",
+      "semantics": "{name}, {kind}: {spent} de {limit}, {percentage} usado"
     },
     "dashboard": {
       "greetings": {

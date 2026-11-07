@@ -92,10 +92,27 @@
     },
     "categories": {
       "app_bar": "Categories",
-      "essential_category": "Essential ⧫",
-      "non_essential_category": "Leisure ⧫",
-      "revenue": "Income ⧫",
-      "monthly": "Monthly"
+      "essential_category": "Essential",
+      "non_essential_category": "Non-essential",
+      "revenue": "Income",
+      "monthly": "Monthly",
+      "search": "Search category",
+      "close_search": "Close search",
+      "filters": {
+        "all": "All",
+        "essential": "Essentials",
+        "nonEssential": "Non-essentials",
+        "revenue": "Income"
+      },
+      "financial_balance": {
+        "title": "Financial health",
+        "subtitle": "Track your {split} split and keep the balance."
+      },
+      "new_category": "New category",
+      "empty": "No categories found.",
+      "load_error": "We couldn't load your categories.",
+      "retry": "Try again",
+      "semantics": "{name}, {kind}: {spent} of {limit}, {percentage} used"
     },
     "dashboard": {
       "greetings": {
