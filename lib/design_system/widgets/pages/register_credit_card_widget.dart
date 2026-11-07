@@ -99,31 +99,37 @@ class _RegisterCreditCardWidgetState extends State<RegisterCreditCardWidget> {
                   ),
                 ),
 
-                Visibility(
-                  visible: !isRegister,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+                Observer(
+                  builder: (context) {
 
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB( 12, 12, 0, 5 ),
-                        child: Text(
-                          FlutterI18n.translate(context, "pages.wallet.credit_card.status_card"),
-                          style: theme.textTheme.titleLarge,
-                        ),
+                    return Visibility(
+                      visible: _cardMobx.isUpdating,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB( 12, 12, 0, 5 ),
+                            child: Text(
+                              FlutterI18n.translate(context, "pages.wallet.credit_card.status_card"),
+                              style: theme.textTheme.titleLarge,
+                            ),
+                          ),
+
+                          StatusSwitchTileWidget(
+                            isActive: _cardMobx.isCardActive,
+                            activeTitle: "pages.wallet.credit_card.unblocked_card_title",
+                            activeSubtitle: "pages.wallet.credit_card.unblocked_card_subtitle",
+                            inactiveTitle: "pages.wallet.credit_card.blocked_card_title",
+                            inactiveSubtitle: "pages.wallet.credit_card.blocked_card_subtitle",
+                            onChanged: (value) => _cardMobx.setIsActiveCard(value: value),
+                          ),
+
+                        ],
                       ),
+                    );
 
-                      StatusSwitchTileWidget(
-                        isActive: _cardMobx.isCardActive,
-                        activeTitle: "pages.wallet.credit_card.unblocked_card_title",
-                        activeSubtitle: "pages.wallet.credit_card.unblocked_card_subtitle",
-                        inactiveTitle: "pages.wallet.credit_card.blocked_card_title",
-                        inactiveSubtitle: "pages.wallet.credit_card.blocked_card_subtitle",
-                        onChanged: (value) => _cardMobx.setIsActiveCard(value: value),
-                      ),
-
-                    ],
-                  ),
+                  },
                 ),
 
                 Padding(
