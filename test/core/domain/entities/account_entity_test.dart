@@ -113,6 +113,17 @@ void main() {
       expect(father.allChildren, [child, investment]);
     } );
 
+    test( 'should build the deactivation json with only the id, the blocked flag and the UTC update date', () {
+      // Act
+      final json = buildAccount(id: "child", amount: 5000).blockJson();
+
+      // Assert
+      expect(json.keys, unorderedEquals(["id", "is_blocked", "updated_at"]));
+      expect(json["id"], "child");
+      expect(json["is_blocked"], isTrue);
+      expect(DateTime.parse(json["updated_at"] as String).isUtc, isTrue);
+    } );
+
     test( 'should have children when only investment children exist', () {
       // Arrange
       final father = buildAccount().copyWith(investmentChildren: [buildAccount(id: "investment")]);

@@ -140,12 +140,22 @@ void main() {
 
   group( 'AccountUseCase.updateUserAccount', () {
     void stubUpdate( Either<Failure, void> response ) {
-      when(() => repo.updateUserAccount(any(), cardsToBlock: any(named: "cardsToBlock"))).thenAnswer((_) async => response);
+      when(() => repo.updateUserAccount(any(), childrenToBlock: any(named: "childrenToBlock"), cardsToBlock: any(named: "cardsToBlock"))).thenAnswer((_) async => response);
     }
 
-    List<Map<String, dynamic>> capturedCardsToBlock() {
-      return verify(() => repo.updateUserAccount(any(), cardsToBlock: captureAny(named: "cardsToBlock"))).captured.single as List<Map<String, dynamic>>;
+    ({List<Map<String, dynamic>> children, List<Map<String, dynamic>> cards}) capturedToBlock() {
+      final captured = verify(() => repo.updateUserAccount(
+        any(),
+        childrenToBlock: captureAny(named: "childrenToBlock"),
+        cardsToBlock: captureAny(named: "cardsToBlock"),
+      )).captured;
+      return (
+        children: captured.first as List<Map<String, dynamic>>,
+        cards: captured.last as List<Map<String, dynamic>>,
+      );
     }
+
+    List<Map<String, dynamic>> capturedCardsToBlock() => capturedToBlock().cards;
 
     test( 'should block an account that is its own father', () async {
       // Arrange
@@ -156,7 +166,7 @@ void main() {
 
       // Assert
       expect(result.getLeft().toNullable(), BusinessRuleFailure("toast.error.account_father_itself"));
-      verifyNever(() => repo.updateUserAccount(any(), cardsToBlock: any(named: "cardsToBlock")));
+      verifyNever(() => repo.updateUserAccount(any(), childrenToBlock: any(named: "childrenToBlock"), cardsToBlock: any(named: "cardsToBlock")));
     } );
 
     test( 'should update a child of another account without touching the cards', () async {
@@ -185,19 +195,64 @@ void main() {
       expect(result.getLeft().toNullable(), GeneralFailure("toast.error.general"));
     } );
 
-    test( 'should not deactivate an account with active children', () async {
+    test( 'should deactivate the active children and block their cards without spending together with the father', () async {
       // Arrange
       final father = buildAccount(id: "father", isBlocked: true).copyWith(
-        investmentChildren: [buildAccount(id: "child", father: "father")],
+        accountsChildren: [
+          buildAccount(id: "child", father: "father", amount: 5000),
+          buildAccount(id: "inactive_child", father: "father", isBlocked: true),
+        ],
+        investmentChildren: [buildAccount(id: "investment", father: "father")],
       );
+      when(() => cardRepo.getCards()).thenAnswer((_) async => right([
+        buildCard(id: "father_card", accountId: "father", valueSpent: 0),
+        buildCard(id: "child_card", accountId: "child", valueSpent: 0),
+        buildCard(id: "other_card", accountId: "other", valueSpent: 5000),
+      ]));
+      stubUpdate(right(null));
 
       // Act
       final result = await useCase.updateUserAccount(father);
 
       // Assert
-      expect(result.getLeft().toNullable(), BusinessRuleFailure("toast.error.account_with_active_children"));
+      expect(result.isRight(), isTrue);
+      final toBlock = capturedToBlock();
+      expect(toBlock.children.map((child) => child["id"]), ["child", "investment"]);
+      expect(toBlock.children.every((child) => child["is_blocked"] == true), isTrue);
+      expect(toBlock.cards.map((card) => card["id"]), ["father_card", "child_card"]);
+    } );
+
+    test( 'should not deactivate the father when an active child has an active card with spending', () async {
+      // Arrange
+      final father = buildAccount(id: "father", isBlocked: true).copyWith(
+        accountsChildren: [buildAccount(id: "child", father: "father")],
+      );
+      when(() => cardRepo.getCards()).thenAnswer((_) async => right([
+        buildCard(id: "child_card", accountId: "child", valueSpent: 1),
+      ]));
+
+      // Act
+      final result = await useCase.updateUserAccount(father);
+
+      // Assert
+      expect(result.getLeft().toNullable(), BusinessRuleFailure("toast.error.account_with_card_expense"));
+      verifyNever(() => repo.updateUserAccount(any(), childrenToBlock: any(named: "childrenToBlock"), cardsToBlock: any(named: "cardsToBlock")));
+    } );
+
+    test( 'should reactivate the father without reactivating its children', () async {
+      // Arrange
+      final father = buildAccount(id: "father").copyWith(
+        accountsChildren: [buildAccount(id: "child", father: "father", isBlocked: true)],
+      );
+      stubUpdate(right(null));
+
+      // Act
+      final result = await useCase.updateUserAccount(father);
+
+      // Assert
+      expect(result.isRight(), isTrue);
+      expect(capturedToBlock().children, isEmpty);
       verifyNever(() => cardRepo.getCards());
-      verifyNever(() => repo.updateUserAccount(any(), cardsToBlock: any(named: "cardsToBlock")));
     } );
 
     test( 'should deactivate a father whose children are all inactive', () async {
@@ -228,7 +283,7 @@ void main() {
 
       // Assert
       expect(result.getLeft().toNullable(), BusinessRuleFailure("toast.error.account_with_card_expense"));
-      verifyNever(() => repo.updateUserAccount(any(), cardsToBlock: any(named: "cardsToBlock")));
+      verifyNever(() => repo.updateUserAccount(any(), childrenToBlock: any(named: "childrenToBlock"), cardsToBlock: any(named: "cardsToBlock")));
     } );
 
     test( 'should deactivate the account and block only its active cards without spending', () async {
@@ -259,7 +314,7 @@ void main() {
 
       // Assert
       expect(result.getLeft().toNullable(), ServerFailure("toast.error.server"));
-      verifyNever(() => repo.updateUserAccount(any(), cardsToBlock: any(named: "cardsToBlock")));
+      verifyNever(() => repo.updateUserAccount(any(), childrenToBlock: any(named: "childrenToBlock"), cardsToBlock: any(named: "cardsToBlock")));
     } );
   } );
 }

@@ -162,7 +162,7 @@ void main() {
 
     testWidgets( 'should keep the page and show the reason when the account cannot be deactivated', ( tester ) async {
       // Arrange
-      when(() => env.accountUseCase.updateUserAccount(any())).thenAnswer((_) async => left(BusinessRuleFailure("toast.error.account_with_active_children")));
+      when(() => env.accountUseCase.updateUserAccount(any())).thenAnswer((_) async => left(BusinessRuleFailure("toast.error.account_with_card_expense")));
       await openPage(tester, account: sampleWalletAccounts().first);
 
       // Act
@@ -177,7 +177,7 @@ void main() {
 
       // Assert
       expect(find.byType(CreateUpdAccountPage), findsOneWidget);
-      expect(find.text("Não é possível desativar uma conta com subcontas ativas. Desative as subcontas antes."), findsOneWidget);
+      expect(find.text("Não é possível desativar uma conta quando ela ou uma subconta tem cartão ativo com gasto. Quite o gasto do cartão antes."), findsOneWidget);
       await dismissToasts(tester);
     } );
 

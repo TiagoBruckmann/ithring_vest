@@ -77,26 +77,32 @@ void main() {
   group( 'AccountRepoImpl.updateUserAccount', () {
     test( 'should send the account as a model keeping its id and currency', () async {
       // Arrange
-      when(() => dataSource.updateUserAccount(any(), cardsToBlock: any(named: "cardsToBlock"))).thenAnswer((_) async {});
+      when(() => dataSource.updateUserAccount(any(), childrenToBlock: any(named: "childrenToBlock"), cardsToBlock: any(named: "cardsToBlock"))).thenAnswer((_) async {});
 
       // Act
       final result = await repo.updateUserAccount(
         buildAccount(id: "checking", amount: 150050),
+        childrenToBlock: [{"id": "child", "is_blocked": true}],
         cardsToBlock: [{"id": "visa", "is_active": false}],
       );
 
       // Assert
       expect(result.isRight(), isTrue);
-      final captured = verify(() => dataSource.updateUserAccount(captureAny(), cardsToBlock: captureAny(named: "cardsToBlock"))).captured;
+      final captured = verify(() => dataSource.updateUserAccount(
+        captureAny(),
+        childrenToBlock: captureAny(named: "childrenToBlock"),
+        cardsToBlock: captureAny(named: "cardsToBlock"),
+      )).captured;
       final sent = captured.first as AccountModel;
       expect(sent.id, "checking");
       expect(sent.amountInCents, 150050);
       expect(sent.coinAcronym, "BRL");
+      expect(captured[1], [{"id": "child", "is_blocked": true}]);
       expect(captured.last, [{"id": "visa", "is_active": false}]);
     } );
 
     test( 'should return ServerFailure when data source throws ServerExceptions', () async {
-      when(() => dataSource.updateUserAccount(any(), cardsToBlock: any(named: "cardsToBlock"))).thenThrow(ServerExceptions("unavailable"));
+      when(() => dataSource.updateUserAccount(any(), childrenToBlock: any(named: "childrenToBlock"), cardsToBlock: any(named: "cardsToBlock"))).thenThrow(ServerExceptions("unavailable"));
 
       final result = await repo.updateUserAccount(buildAccount());
 
