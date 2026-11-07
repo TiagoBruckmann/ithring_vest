@@ -47,6 +47,15 @@ void main() {
       await expectLater( find.byType( MaterialApp ), matchesGoldenFile( 'goldens/register_credit_card_widget_${entry.key}.png' ) );
     } );
 
+    testWidgets( 'RegisterCreditCardWidget updating a card should match the ${entry.key} golden', ( tester ) async {
+      // Arrange
+      runInAction( () => cardMobx.isUpdating = true );
+      await pumpApp( tester, const Scaffold( body: Padding( padding: EdgeInsets.all( 16 ), child: RegisterCreditCardWidget() ) ), themeMode: entry.value );
+
+      // Assert
+      await expectLater( find.byType( MaterialApp ), matchesGoldenFile( 'goldens/register_credit_card_widget_update_${entry.key}.png' ) );
+    } );
+
     testWidgets( 'RegisterCreditCardWidget in the register should match the ${entry.key} golden', ( tester ) async {
       // Arrange
       await pumpApp(

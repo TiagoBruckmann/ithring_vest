@@ -112,21 +112,33 @@ void main() {
       expect( skipCalls, 1 );
     } );
 
-    testWidgets( 'should show the active card status in the wallet', ( tester ) async {
+    testWidgets( 'should hide the card status when creating a card in the wallet', ( tester ) async {
       // Arrange / Act
       await pumpForm( tester );
 
       // Assert
       expect( find.byType( RegisterHeaderWidget ), findsNothing );
       expect( find.byIcon( Icons.keyboard_double_arrow_right ), findsNothing );
-      expect( find.byIcon( Icons.check_circle ), findsOneWidget );
-      expect( tester.widget<Switch>( find.byType( Switch ) ).value, isTrue );
+      expect( find.byType( Switch ), findsNothing );
       expect( find.text( '3' ), findsOneWidget );
       expect( find.text( '10' ), findsOneWidget );
     } );
 
+    testWidgets( 'should show the active card status when updating a card', ( tester ) async {
+      // Arrange
+      runInAction( () => cardMobx.isUpdating = true );
+
+      // Act
+      await pumpForm( tester );
+
+      // Assert
+      expect( find.byIcon( Icons.check_circle ), findsOneWidget );
+      expect( tester.widget<Switch>( find.byType( Switch ) ).value, isTrue );
+    } );
+
     testWidgets( 'should block the card when the switch is toggled', ( tester ) async {
       // Arrange
+      runInAction( () => cardMobx.isUpdating = true );
       await pumpForm( tester );
 
       // Act
