@@ -67,11 +67,12 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
   O usuário vê uma mensagem com o motivo.
 - **Edição:** nome, moeda e conta pai ficam fixos depois da criação (campos desabilitados e fora do `updateJson`).
 - **Ativar/desativar** (`is_blocked`), só na edição (seção "Status da conta"):
-  - não é permitido desativar uma conta com **subcontas ativas**;
-  - não é permitido desativar uma conta com **cartão ativo com gasto** (`value_spent != 0`);
-  - os cartões ativos **sem gasto** são **bloqueados automaticamente** no mesmo `WriteBatch` da conta
-    (invariante: conta inativa não tem cartão ativo);
-  - reativar a conta **não** desbloqueia os cartões (o usuário desbloqueia cada um).
+  - desativar uma conta pai **desativa junto todas as subcontas ativas**, no mesmo `WriteBatch`;
+  - não é permitido desativar uma conta quando ela ou uma das subcontas ativas tem **cartão ativo com gasto**
+    (`value_spent != 0`);
+  - os cartões ativos **sem gasto** (da conta e das subcontas) são **bloqueados automaticamente** no mesmo
+    `WriteBatch` (invariante: conta inativa não tem cartão ativo);
+  - reativar a conta **não** reativa as subcontas nem desbloqueia os cartões (o usuário reativa cada um).
 
   O usuário vê uma mensagem com o motivo.
 - **Contas inativas** nunca são carregadas junto com as ativas: agregador, patrimônio, reserva e saúde financeira
@@ -99,7 +100,8 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 
 - Cartão de crédito com fatura, fechamento/vencimento e limite **já existe** neste repositório — reutilize.
 - O **dia de fechamento precisa ser sempre antes do dia de vencimento** (fechamento < vencimento; dias de 1 a 28).
-- O cartão pode ser vinculado a qualquer conta (pai ou filha) e usa a moeda dela.
+- O cartão é vinculado a uma conta **pai ou independente** (o seletor não exibe as contas filhas) e usa a moeda dela.
+  Na edição, um cartão já vinculado a uma conta filha mantém o vínculo (nunca é re-vinculado sem ação do usuário).
 - Percentual usado do cartão = gasto ÷ limite, recalculado a cada gravação.
 - Bloquear/desbloquear cartão é **controle interno** do app. **Não há integração com bancos.**
 - **Não é permitido excluir** um cartão com gasto (`value_spent != 0`); o usuário vê uma mensagem com o motivo.
@@ -152,7 +154,7 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 ## 9. Infraestrutura
 
 - **Não há back-end próprio nem Cloud Functions.** Toda regra de negócio roda no app.
-- Firestore Rules existem para controle de acesso, mas ficam **só no console do Firebase** (não há arquivo no repositório). Regra sugerida para a exclusão de conta: permitir `delete` em `accounts/{uid}/{uid}/{id}` só quando `resource.data.amount == 0` (subcontas e cartões são validados só no app). Para a exclusão de cartão: permitir `delete` em `cards/{uid}/{uid}/{id}` só quando `resource.data.value_spent == 0`. As regras de desativação de conta (subcontas ativas, cartão com gasto) são validadas só no app.
+- Firestore Rules existem para controle de acesso, mas ficam **só no console do Firebase** (não há arquivo no repositório). Regra sugerida para a exclusão de conta: permitir `delete` em `accounts/{uid}/{uid}/{id}` só quando `resource.data.amount == 0` (subcontas e cartões são validados só no app). Para a exclusão de cartão: permitir `delete` em `cards/{uid}/{uid}/{id}` só quando `resource.data.value_spent == 0`. As regras de desativação de conta (desativação das subcontas, cartão com gasto) são validadas só no app.
 - Ícones de contas e categorias vêm do Firestore (código do ícone): o build de release precisa de `--no-tree-shake-icons`.
 - `flutter_masked_text2` e todos os pacotes atuais do `pubspec.yaml` continuam na stack.
 - Conexão (app online-only): **bluetooth sozinho conta como sem internet**; junto com wifi, dados móveis ou outra conexão, é ignorado.
