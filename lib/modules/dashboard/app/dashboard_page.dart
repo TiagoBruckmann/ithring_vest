@@ -65,193 +65,193 @@ class _DashboardPageState extends State<DashboardPage> {
       onSuccess: ( _ ) => Session.navigation.go(AuthPath.loginPath.presentation),
       child: StoreResultListener(
       select: () => _accountMobx.loadResult,
-      child: StoreResultListener(
-      select: () => _categoryMobx.loadResult,
-      child: Observer(
-      builder: (context) {
+        child: StoreResultListener(
+          select: () => _categoryMobx.loadResult,
+          child: Observer(
+            builder: (context) {
 
-        final patrimony = _accountMobx.patrimony;
-        final mainPatrimony = patrimony.isNotEmpty ? patrimony.first : null;
-        final otherPatrimony = patrimony.skip(1).toList();
-        final defaultAccount = _accountMobx.defaultAccount;
+            final patrimony = _accountMobx.patrimony;
+            final mainPatrimony = patrimony.isNotEmpty ? patrimony.first : null;
+            final otherPatrimony = patrimony.skip(1).toList();
+            final defaultAccount = _accountMobx.defaultAccount;
 
-        return VerifyConnectionWidget(
-          popFunction: () => showExitAppDialog(context),
-          canPop: false,
-          keyAppBar: "pages.dashboard.greetings.${_userMobx.greeting}",
-          secondaryKeyAppBar: "${_userMobx.user.name}!",
-          bottomNavigationBar: BottomNavigationBarWidget(),
-          actionWidgets: [
+            return VerifyConnectionWidget(
+              popFunction: () => showExitAppDialog(context),
+              canPop: false,
+              keyAppBar: "pages.dashboard.greetings.${_userMobx.greeting}",
+              secondaryKeyAppBar: "${_userMobx.user.name}!",
+              bottomNavigationBar: BottomNavigationBarWidget(),
+              actionWidgets: [
 
-            IconButton(
-              tooltip: FlutterI18n.translate(context, "modal.logout.title"),
-              onPressed: () => _logout(context),
-              icon: const Icon(Icons.logout),
-            ),
+                IconButton(
+                  tooltip: FlutterI18n.translate(context, "modal.logout.title"),
+                  onPressed: () => _logout(context),
+                  icon: const Icon(Icons.logout),
+                ),
 
-          ],
-          child: RefreshIndicator(
-            onRefresh: () => _userMobx.loadUserData(forceRefresh: true),
-            child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+              ],
+              child: RefreshIndicator(
+                onRefresh: () => _userMobx.loadUserData(forceRefresh: true),
+                child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
 
-                Container(
-                  padding: const EdgeInsets.fromLTRB(15, 0, 15, 8),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(8),
-                    gradient: LinearGradient(
-                      begin: AlignmentGeometry.topLeft,
-                      end: AlignmentGeometry.bottomCenter,
-                      colors: [
-                        theme.colorScheme.secondary,
-                        theme.snackBarTheme.backgroundColor ?? theme.colorScheme.surface,
-                      ],
-                    ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(15, 0, 15, 8),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(8),
+                        gradient: LinearGradient(
+                          begin: AlignmentGeometry.topLeft,
+                          end: AlignmentGeometry.bottomCenter,
+                          colors: [
+                            theme.colorScheme.secondary,
+                            theme.snackBarTheme.backgroundColor ?? theme.colorScheme.surface,
+                          ],
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
 
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+
+                              Text(
+                                FlutterI18n.translate(context, "pages.dashboard.total_patrimony"),
+                                style: theme.textTheme.titleSmall,
+                              ),
+
+                              IconButton(
+                                tooltip: FlutterI18n.translate(context, _hideValues ? "pages.dashboard.show_values" : "pages.dashboard.hide_values"),
+                                onPressed: () => setState(() => _hideValues = !_hideValues),
+                                icon: Icon(
+                                  _hideValues ? Icons.visibility_off_outlined : Icons.remove_red_eye_outlined,
+                                  color: theme.colorScheme.onPrimary,
+                                ),
+                              ),
+
+                            ],
+                          ),
+
+                          Semantics(
+                            label: FlutterI18n.translate(context, "pages.dashboard.total_patrimony"),
+                            child: Text(
+                              _value(mainPatrimony?.formattedAmount ?? Session.coinFormatter.intToCoin(0)),
+                              style: theme.textTheme.headlineMedium,
+                            ),
+                          ),
+
+                          // Without quotation, values in other currencies are shown apart, not converted.
+                          if ( otherPatrimony.isNotEmpty )
+                            Padding(
+                              padding: const EdgeInsets.only( top: 4 ),
+                              child: SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                child: Row(
+                                  spacing: 12,
+                                  children: [
+
+                                    for ( final item in otherPatrimony )
+                                      Text(
+                                        "${item.coinAcronym}: ${_value(item.formattedAmount)}",
+                                        style: theme.textTheme.labelLarge,
+                                      ),
+
+                                  ],
+                                ),
+                              ),
+                            ),
+
+                          Divider(
+                            height: 20,
+                            thickness: 0.5,
+                            color: theme.colorScheme.onSurface,
+                          ),
+
                           Text(
-                            FlutterI18n.translate(context, "pages.dashboard.total_patrimony"),
+                            FlutterI18n.translate(context, "pages.dashboard.main_account"),
                             style: theme.textTheme.titleSmall,
                           ),
 
-                          IconButton(
-                            tooltip: FlutterI18n.translate(context, _hideValues ? "pages.dashboard.show_values" : "pages.dashboard.hide_values"),
-                            onPressed: () => setState(() => _hideValues = !_hideValues),
-                            icon: Icon(
-                              _hideValues ? Icons.visibility_off_outlined : Icons.remove_red_eye_outlined,
-                              color: theme.colorScheme.onPrimary,
+                          Padding(
+                            padding: const EdgeInsets.only( top: 5 ),
+                            child: Text(
+                              _value(defaultAccount?.amount ?? Session.coinFormatter.intToCoin(0)),
+                              style: theme.textTheme.titleLarge,
                             ),
                           ),
 
                         ],
                       ),
+                    ),
 
-                      Semantics(
-                        label: FlutterI18n.translate(context, "pages.dashboard.total_patrimony"),
-                        child: Text(
-                          _value(mainPatrimony?.formattedAmount ?? Session.coinFormatter.intToCoin(0)),
-                          style: theme.textTheme.headlineMedium,
+                    const Padding(
+                      padding: EdgeInsets.symmetric( vertical: 10 ),
+                      child: FinancialScoreWidget(),
+                    ),
+
+                    Padding(
+                      padding: const EdgeInsets.only( top: 5, bottom: 5 ),
+                      child: Text(
+                        FlutterI18n.translate(context, "pages.dashboard.monthly_flow"),
+                        style: theme.textTheme.titleMedium?.apply(
+                          color: theme.colorScheme.onSurface,
                         ),
                       ),
+                    ),
 
-                      // Without quotation, values in other currencies are shown apart, not converted.
-                      if ( otherPatrimony.isNotEmpty )
-                        Padding(
-                          padding: const EdgeInsets.only( top: 4 ),
-                          child: SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              spacing: 12,
-                              children: [
+                    Row(
+                      spacing: 10,
+                      children: [
 
-                                for ( final item in otherPatrimony )
-                                  Text(
-                                    "${item.coinAcronym}: ${_value(item.formattedAmount)}",
-                                    style: theme.textTheme.labelLarge,
-                                  ),
-
-                              ],
-                            ),
+                        Expanded(
+                          child: MonthlyFlowCardWidget(
+                            title: "shared.revenues",
+                            amount: _categoryMobx.revenueAmount,
+                            isHidden: _hideValues,
+                            monthlyFlowTypeEnum: MonthlyFlowTypeEnum.revenues,
                           ),
                         ),
 
-                      Divider(
-                        height: 20,
-                        thickness: 0.5,
-                        color: theme.colorScheme.onSurface,
-                      ),
+                        Expanded(
+                          child: MonthlyFlowCardWidget(
+                            title: "shared.expenses",
+                            amount: _categoryMobx.expenseAmount,
+                            isHidden: _hideValues,
+                            monthlyFlowTypeEnum: MonthlyFlowTypeEnum.expenses,
+                          ),
+                        ),
 
-                      Text(
-                        FlutterI18n.translate(context, "pages.dashboard.main_account"),
-                        style: theme.textTheme.titleSmall,
-                      ),
+                      ],
+                    ),
 
-                      Padding(
-                        padding: const EdgeInsets.only( top: 5 ),
-                        child: Text(
-                          _value(defaultAccount?.amount ?? Session.coinFormatter.intToCoin(0)),
-                          style: theme.textTheme.titleLarge,
+                    Padding(
+                      padding: const EdgeInsets.only( top: 15, bottom: 5 ),
+                      child: Text(
+                        FlutterI18n.translate(context, "pages.dashboard.last_transactions"),
+                        style: theme.textTheme.titleMedium?.apply(
+                          color: theme.colorScheme.onSurface,
                         ),
                       ),
-
-                    ],
-                  ),
-                ),
-
-                const Padding(
-                  padding: EdgeInsets.symmetric( vertical: 10 ),
-                  child: FinancialScoreWidget(),
-                ),
-
-                Padding(
-                  padding: const EdgeInsets.only( top: 5, bottom: 5 ),
-                  child: Text(
-                    FlutterI18n.translate(context, "pages.dashboard.monthly_flow"),
-                    style: theme.textTheme.titleMedium?.apply(
-                      color: theme.colorScheme.onSurface,
-                    ),
-                  ),
-                ),
-
-                Row(
-                  spacing: 10,
-                  children: [
-
-                    Expanded(
-                      child: MonthlyFlowCardWidget(
-                        title: "shared.revenues",
-                        amount: _categoryMobx.revenueAmount,
-                        isHidden: _hideValues,
-                        monthlyFlowTypeEnum: MonthlyFlowTypeEnum.revenues,
-                      ),
                     ),
 
-                    Expanded(
-                      child: MonthlyFlowCardWidget(
-                        title: "shared.expenses",
-                        amount: _categoryMobx.expenseAmount,
-                        isHidden: _hideValues,
-                        monthlyFlowTypeEnum: MonthlyFlowTypeEnum.expenses,
-                      ),
+                    Text(
+                      FlutterI18n.translate(context, "shared.coming_soon"),
+                      style: theme.textTheme.bodyMedium,
                     ),
 
                   ],
                 ),
-
-                Padding(
-                  padding: const EdgeInsets.only( top: 15, bottom: 5 ),
-                  child: Text(
-                    FlutterI18n.translate(context, "pages.dashboard.last_transactions"),
-                    style: theme.textTheme.titleMedium?.apply(
-                      color: theme.colorScheme.onSurface,
-                    ),
-                  ),
                 ),
+              ),
+            );
 
-                Text(
-                  FlutterI18n.translate(context, "shared.coming_soon"),
-                  style: theme.textTheme.bodyMedium,
-                ),
-
-              ],
-            ),
-            ),
+          }
           ),
-        );
-
-      }
-      ),
-      ),
+        ),
       ),
     );
   }
