@@ -6,6 +6,7 @@ import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/categories/category_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/store_result.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/user/user_mobx.dart';
+import 'package:ithring_vest/core/routes/paths/categories_path.dart';
 import 'package:ithring_vest/design_system/widgets/bottom_navigation_bar_widget.dart';
 import 'package:ithring_vest/design_system/widgets/category_card_widget.dart';
 import 'package:ithring_vest/design_system/widgets/default_icon_button.dart';
@@ -14,6 +15,7 @@ import 'package:ithring_vest/design_system/widgets/toast_widget.dart';
 import 'package:ithring_vest/design_system/widgets/verify_connection_widget.dart';
 import 'package:ithring_vest/modules/categories/app/widgets/category_filter_chips_widget.dart';
 import 'package:ithring_vest/modules/categories/app/widgets/financial_balance_card_widget.dart';
+import 'package:ithring_vest/session.dart';
 
 class CategoriesPage extends StatefulWidget {
   const CategoriesPage({ super.key });
@@ -112,6 +114,11 @@ class _CategoriesPageState extends State<CategoriesPage> {
                   ),
                 ),
 
+                DefaultIconButton(
+                  function: () => Session.navigation.push(CategoriesPath().addCategory),
+                  text: "pages.categories.new_category",
+                ),
+
                 Observer(
                   builder: (context) {
 
@@ -151,17 +158,15 @@ class _CategoriesPageState extends State<CategoriesPage> {
                       children: [
 
                         for ( final category in categories )
-                          CategoryCardWidget(category: category),
+                          CategoryCardWidget(
+                            category: category,
+                            onTap: () => Session.navigation.push(CategoriesPath().addCategory, object: category),
+                          ),
 
                       ],
                     );
 
                   },
-                ),
-
-                DefaultIconButton(
-                  function: _showComingSoon,
-                  text: "pages.categories.new_category",
                 ),
 
               ],

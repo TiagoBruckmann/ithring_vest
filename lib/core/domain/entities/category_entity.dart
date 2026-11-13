@@ -21,6 +21,33 @@ class CategoryEntity extends Equatable {
     }
   );
 
+  /// New user category: nothing spent yet and the currency copied from [coin]. The id is
+  /// generated when it is saved.
+  factory CategoryEntity.create({
+    required String name,
+    required IconEntity? icon,
+    required bool isRevenue,
+    required bool isEssentialExpense,
+    required int valueLimit,
+    required CoinEntity coin,
+  }) {
+    return CategoryEntity(
+      "",
+      name,
+      icon,
+      isRevenue,
+      isEssentialExpense,
+      valueLimit,
+      0,
+      0,
+      coin.decimalPlaces,
+      coinAcronym: coin.acronym,
+      coinSymbol: coin.symbol,
+      thousandSeparator: coin.thousandSeparator,
+      decimalSeparator: coin.decimalSeparator,
+    );
+  }
+
   const CategoryEntity.empty() : id = "", name = "", coinSymbol = "", thousandSeparator = "", decimalSeparator = "", icon = null, isRevenue = false, isEssentialExpense = false, valueLimit = 0, valueSpent = 0, percentage = 0, decimalPlaces = 2, isSelected = false, isDefaultCoin = true, coinAcronym = "BRL";
 
   CategoryEntity copyWith({

@@ -7,7 +7,10 @@ import 'package:ithring_vest/session.dart';
 
 class CategoryCardWidget extends StatelessWidget {
   final CategoryEntity category;
-  const CategoryCardWidget({ super.key, required this.category });
+
+  /// Opens the category (e.g. its edition); null keeps the card read-only.
+  final VoidCallback? onTap;
+  const CategoryCardWidget({ super.key, required this.category, this.onTap });
 
   String _formatAmount( int value ) {
     return Session.coinFormatter.intToCoin(
@@ -45,6 +48,8 @@ class CategoryCardWidget extends StatelessWidget {
       child: Semantics(
         container: true,
         excludeSemantics: true,
+        button: onTap != null,
+        onTap: onTap,
         label: FlutterI18n.translate(
           context,
           "pages.categories.semantics",
@@ -63,7 +68,9 @@ class CategoryCardWidget extends StatelessWidget {
               color: theme.colorScheme.tertiary.withValues(alpha: 0.3),
             ),
           ),
+          clipBehavior: Clip.antiAlias,
           child: ListTile(
+            onTap: onTap,
             leading: Card(
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8),

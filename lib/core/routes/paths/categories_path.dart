@@ -6,4 +6,5 @@ class CategoriesPath {
   factory CategoriesPath() => _instance;
 
   final String categories = "/categories";
+  final String addCategory = "/add-category";
 }
