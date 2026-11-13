@@ -6,6 +6,7 @@ import 'package:fpdart/fpdart.dart';
 import 'package:ithring_vest/core/domain/entities/category_entity.dart';
 import 'package:ithring_vest/core/domain/entities/user_entity.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
+import 'package:ithring_vest/core/routes/paths/categories_path.dart';
 import 'package:ithring_vest/design_system/widgets/bottom_navigation_bar_widget.dart';
 import 'package:ithring_vest/design_system/widgets/category_card_widget.dart';
 import 'package:ithring_vest/design_system/widgets/default_icon_button.dart';
@@ -214,23 +215,51 @@ void main() {
       expect(find.text("Acompanhe sua distribuição 60/25.5/14.5 e mantenha o equilíbrio."), findsOneWidget);
     } );
 
-    for ( final target in ["Saúde Financeira", "Nova categoria"] ) {
-      testWidgets( 'should show the coming soon toast when $target is tapped', ( tester ) async {
-        // Arrange
-        stubCategories();
-        await pumpApp(tester, const CategoriesPage());
+    testWidgets( 'should show the coming soon toast when Saúde Financeira is tapped', ( tester ) async {
+      // Arrange
+      stubCategories();
+      await pumpApp(tester, const CategoriesPage());
 
-        // Act
-        final finder = ( target == "Nova categoria" ) ? find.byType(DefaultIconButton) : find.text(target);
-        await tester.ensureVisible(finder);
-        await tester.pumpAndSettle();
-        await tester.tap(finder);
-        await tester.pump();
+      // Act
+      final finder = find.text("Saúde Financeira");
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+      await tester.pump();
 
-        // Assert
-        expect(find.text("Em breve."), findsOneWidget);
-        await settleToasts(tester);
-      } );
-    }
+      // Assert
+      expect(find.text("Em breve."), findsOneWidget);
+      await settleToasts(tester);
+    } );
+
+    testWidgets( 'should open the new category form when Nova categoria is tapped', ( tester ) async {
+      // Arrange
+      stubCategories();
+      await pumpApp(tester, const CategoriesPage(), routes: [CategoriesPath().addCategory]);
+
+      // Act
+      await tester.ensureVisible(find.byType(DefaultIconButton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(DefaultIconButton));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text(routePlaceholder(CategoriesPath().addCategory)), findsOneWidget);
+    } );
+
+    testWidgets( 'should open the category edition when a category is tapped', ( tester ) async {
+      // Arrange
+      stubCategories();
+      await pumpApp(tester, const CategoriesPage(), routes: [CategoriesPath().addCategory]);
+
+      // Act
+      await tester.ensureVisible(find.text("Moradia"));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text("Moradia"));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text(routePlaceholder(CategoriesPath().addCategory)), findsOneWidget);
+    } );
   } );
 }

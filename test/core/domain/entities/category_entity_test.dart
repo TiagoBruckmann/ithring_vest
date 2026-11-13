@@ -159,4 +159,33 @@ void main() {
       expect(buildCategory().toString(), "CategoryEntity(category, name_category, isRevenue: false, isEssentialExpense: true)");
     } );
   } );
+  group( 'CategoryEntity.create', () {
+    test( 'should start without id and expenses, with the currency of the informed coin', () {
+      // Act
+      final category = CategoryEntity.create(
+        name: "Mercado",
+        icon: testIcon,
+        isRevenue: false,
+        isEssentialExpense: true,
+        valueLimit: 30000,
+        coin: usd,
+      );
+
+      // Assert
+      expect(category.id, isEmpty);
+      expect(category.name, "Mercado");
+      expect(category.icon, testIcon);
+      expect(category.isEssentialExpense, isTrue);
+      expect(category.isRevenue, isFalse);
+      expect(category.valueLimit, 30000);
+      expect(category.valueSpent, 0);
+      expect(category.percentage, 0);
+      expect(category.coinAcronym, "USD");
+      expect(category.coinSymbol, usd.symbol);
+      expect(category.thousandSeparator, usd.thousandSeparator);
+      expect(category.decimalSeparator, usd.decimalSeparator);
+      expect(category.decimalPlaces, usd.decimalPlaces);
+      expect(category.toJson()["coin_acronym"], "USD");
+    } );
+  } );
 }

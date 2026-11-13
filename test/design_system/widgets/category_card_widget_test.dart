@@ -122,5 +122,27 @@ void main() {
       expect( cards.last.color, const Color( 0xFF336699 ).withValues( alpha: 0.3 ) );
       expect( percentageColor( tester ), semantic( tester ).nonEssentialExpense );
     } );
+    testWidgets( 'should call onTap when the card is tapped and expose it as a button', ( tester ) async {
+      // Arrange
+      final handle = tester.ensureSemantics();
+      int taps = 0;
+      await pumpApp( tester, Scaffold( body: CategoryCardWidget( category: buildCategory(), onTap: () => taps++ ) ) );
+
+      // Act
+      await tester.tap( find.byType( ListTile ) );
+
+      // Assert
+      expect( taps, 1 );
+      expect( tester.getSemantics( find.descendant( of: find.byType( CategoryCardWidget ), matching: find.byType( Card ) ).first ), isSemantics( isButton: true, hasTapAction: true ) );
+      handle.dispose();
+    } );
+
+    testWidgets( 'should be read-only without onTap', ( tester ) async {
+      // Arrange
+      await pumpApp( tester, Scaffold( body: CategoryCardWidget( category: buildCategory() ) ) );
+
+      // Assert
+      expect( tester.widget<ListTile>( find.byType( ListTile ) ).onTap, isNull );
+    } );
   } );
 }

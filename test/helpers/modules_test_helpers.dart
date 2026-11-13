@@ -16,12 +16,14 @@ import 'package:ithring_vest/core/domain/source/local/mobx/connection/connection
 import 'package:ithring_vest/core/domain/source/local/mobx/user/user_mobx.dart';
 import 'package:ithring_vest/core/domain/usecases/account_aggregator.dart';
 import 'package:ithring_vest/core/domain/usecases/card_use_case.dart';
+import 'package:ithring_vest/core/domain/usecases/category_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/financial_health_use_case.dart';
 import 'package:ithring_vest/core/services/language_service.dart';
 import 'package:ithring_vest/design_system/style/theme/themes.dart';
 import 'package:ithring_vest/modules/auth/app/login/cubit/login_cubit.dart';
 import 'package:ithring_vest/modules/auth/app/register/cubit/register_cubit.dart';
 import 'package:ithring_vest/modules/auth/app/splash/cubit/splash_cubit.dart';
+import 'package:ithring_vest/modules/categories/app/cubit/category_form_cubit.dart';
 import 'package:ithring_vest/session.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:overlay_support/overlay_support.dart';
@@ -80,6 +82,14 @@ class ModulesTestEnv {
     when(coinUseCase.getCoins).thenAnswer((_) async => right(sampleCoins));
     when(cardUseCase.getCards).thenAnswer((_) async => right(<CardEntity>[]));
     when(categoryUseCase.getUserCategories).thenAnswer((_) async => right(<CategoryEntity>[]));
+    when(categoryUseCase.getDefaultCategories).thenAnswer((_) async => right(sampleDefaultCategories()));
+    // The name rule is pure: the real one is used, so the form shows the real validations.
+    when(() => categoryUseCase.validateName(any(), takenNames: any(named: "takenNames"))).thenAnswer((invocation) {
+      return CategoryUseCase(MockCategoryRepo()).validateName(
+        invocation.positionalArguments.first as String,
+        takenNames: invocation.namedArguments[#takenNames] as Iterable<String>,
+      );
+    });
     when(() => cubitUserMobx.user).thenReturn(user ?? buildUser());
     when(() => cubitUserMobx.setUser(any())).thenAnswer((_) {});
     when(cubitUserMobx.advanceRegisterStep).thenAnswer((_) {});
@@ -92,7 +102,8 @@ class ModulesTestEnv {
       ..registerSingleton<UserMobx>(userMobx)
       ..registerFactory<LoginCubit>(() => LoginCubit(authUseCase, cubitUserMobx))
       ..registerFactory<SplashCubit>(() => SplashCubit(authUseCase, cubitUserMobx))
-      ..registerFactory<RegisterCubit>(() => RegisterCubit(categoryUseCase, authUseCase, coinUseCase, userUseCase, cubitUserMobx));
+      ..registerFactory<RegisterCubit>(() => RegisterCubit(categoryUseCase, authUseCase, coinUseCase, userUseCase, cubitUserMobx))
+      ..registerFactory<CategoryFormCubit>(() => CategoryFormCubit(categoryUseCase, coinUseCase));
   }
 
   Future<void> tearDown() async {

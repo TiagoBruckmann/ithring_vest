@@ -1,3 +1,4 @@
+import 'package:ithring_vest/core/data/repositories/category_repo.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/connection/connection_mobx.dart';
 import 'package:ithring_vest/core/domain/usecases/account_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/auth_use_case.dart';
@@ -17,6 +18,9 @@ class MockCardUseCase extends Mock implements CardUseCase {}
 class MockCategoryUseCase extends Mock implements CategoryUseCase {}
 
 class MockCoinUseCase extends Mock implements CoinUseCase {}
+
+/// Only to build the real [CategoryUseCase] pure rules (it never reaches the repo).
+class MockCategoryRepo extends Mock implements CategoryRepo {}
 
 class MockTypeAccountUseCase extends Mock implements TypeAccountUseCase {}
 

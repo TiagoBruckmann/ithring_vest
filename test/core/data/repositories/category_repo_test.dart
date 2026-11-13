@@ -17,6 +17,7 @@ void main() {
 
   setUpAll( () {
     registerFallbackValue(<CategoryModel>[]);
+    registerFallbackValue(category);
   } );
 
   setUp( () {
@@ -79,18 +80,22 @@ void main() {
   } );
 
   group( 'CategoryRepoImpl.createUserCategory', () {
-    test( 'should return Right when the category is created', () async {
+    test( 'should generate the id of a new category and return the saved model', () async {
       when(() => dataSource.createUserCategory(any())).thenAnswer((_) async {});
+      final newCategory = CategoryEntity("", "Mercado", null, false, true, 30000, 0, 0, 2, coinAcronym: "BRL", coinSymbol: "R\$", thousandSeparator: ".", decimalSeparator: ",");
 
-      final result = await repo.createUserCategory(categoryJson());
+      final result = await repo.createUserCategory(newCategory);
 
-      expect(result.isRight(), isTrue);
+      final saved = verify(() => dataSource.createUserCategory(captureAny())).captured.single as CategoryModel;
+      expect(saved.id, hasLength(20));
+      expect(saved.name, "Mercado");
+      expect(result.getRight().toNullable()?.id, saved.id);
     } );
 
     test( 'should return GeneralFailure when the data source fails', () async {
       when(() => dataSource.createUserCategory(any())).thenThrow(GeneralException("boom"));
 
-      final result = await repo.createUserCategory(categoryJson());
+      final result = await repo.createUserCategory(category);
 
       expect(result.getLeft().toNullable(), GeneralFailure("toast.error.general"));
     } );
@@ -120,6 +125,25 @@ void main() {
       when(() => dataSource.updateUserCategory(any())).thenThrow(ServerExceptions("unavailable"));
 
       final result = await repo.updateUserCategory({"id": "house"});
+
+      expect(result.getLeft().toNullable(), ServerFailure("toast.error.server"));
+    } );
+  } );
+
+  group( 'CategoryRepoImpl.deleteUserCategory', () {
+    test( 'should return Right when the category is deleted', () async {
+      when(() => dataSource.deleteUserCategory(any())).thenAnswer((_) async {});
+
+      final result = await repo.deleteUserCategory("house");
+
+      expect(result.isRight(), isTrue);
+      verify(() => dataSource.deleteUserCategory("house")).called(1);
+    } );
+
+    test( 'should return ServerFailure when the data source fails', () async {
+      when(() => dataSource.deleteUserCategory(any())).thenThrow(ServerExceptions("unavailable"));
+
+      final result = await repo.deleteUserCategory("house");
 
       expect(result.getLeft().toNullable(), ServerFailure("toast.error.server"));
     } );
