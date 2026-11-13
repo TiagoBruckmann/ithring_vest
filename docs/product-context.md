@@ -116,7 +116,20 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 - **Listagem de categorias** (item "Categorias" da bottom bar): filtros Todas / Essenciais / Não essenciais / Receitas e
   busca local pelo nome traduzido. O percentual usado (gasto ÷ limite) é **calculado em tempo de execução**
   (`CategoryEntity.usedPercentage`); o campo `percentage` gravado não é exibido. Limite 0 mostra 0%; acima de 100%
-  mostra o valor real e a barra fica cheia. Card "Saúde Financeira" e "Nova categoria" ainda são "em breve".
+  mostra o valor real e a barra fica cheia. Card "Saúde Financeira" ainda é "em breve".
+- **Criação de categoria** ("Nova categoria" na listagem): uma categoria por vez, numa única tela (diferente do
+  onboarding, que cria N de uma vez). Campos: nome, tipo (Receita / Essencial / Não essencial), moeda (padrão: a do
+  usuário), limite mensal e ícone.
+  - nome com 3 a 50 caracteres e **único no mês**, comparado com o nome exibido (traduzido) das categorias do mês,
+    ignorando maiúsculas e espaços nas pontas;
+  - limite mensal maior que zero (inclusive receitas, como no onboarding);
+  - o ícone é escolhido entre os ícones das `default_categories` (sem repetição); sem ícones disponíveis, a categoria
+    fica sem ícone (a UI usa o ícone padrão);
+  - a categoria é criada só no mês corrente (`categories/{yyyy-MM}`), sem gasto.
+- **Edição de categoria** (toque no card da listagem): só o **limite mensal** pode ser alterado; nome, tipo, moeda e
+  ícone ficam fixos depois da criação (a moeda não muda porque já pode haver gasto).
+- **Não é permitido excluir** uma categoria com gasto no mês (`value_spent != 0`); o usuário vê uma mensagem com o
+  motivo. A exclusão fica na edição da categoria, com confirmação, e remove só o documento do mês corrente.
 
 ## 7. Saúde financeira
 
@@ -158,7 +171,7 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 ## 9. Infraestrutura
 
 - **Não há back-end próprio nem Cloud Functions.** Toda regra de negócio roda no app.
-- Firestore Rules existem para controle de acesso, mas ficam **só no console do Firebase** (não há arquivo no repositório). Regra sugerida para a exclusão de conta: permitir `delete` em `accounts/{uid}/{uid}/{id}` só quando `resource.data.amount == 0` (subcontas e cartões são validados só no app). Para a exclusão de cartão: permitir `delete` em `cards/{uid}/{uid}/{id}` só quando `resource.data.value_spent == 0`. As regras de desativação de conta (desativação das subcontas, cartão com gasto) são validadas só no app.
+- Firestore Rules existem para controle de acesso, mas ficam **só no console do Firebase** (não há arquivo no repositório). Regra sugerida para a exclusão de conta: permitir `delete` em `accounts/{uid}/{uid}/{id}` só quando `resource.data.amount == 0` (subcontas e cartões são validados só no app). Para a exclusão de cartão: permitir `delete` em `cards/{uid}/{uid}/{id}` só quando `resource.data.value_spent == 0`. Para a exclusão de categoria: permitir `delete` em `categories/{month}/{uid}/{id}` só quando `resource.data.value_spent == 0` (o nome único no mês é validado só no app). As regras de desativação de conta (desativação das subcontas, cartão com gasto) são validadas só no app.
 - Ícones de contas e categorias vêm do Firestore (código do ícone): o build de release precisa de `--no-tree-shake-icons`.
 - `flutter_masked_text2` e todos os pacotes atuais do `pubspec.yaml` continuam na stack.
 - Conexão (app online-only): **bluetooth sozinho conta como sem internet**; junto com wifi, dados móveis ou outra conexão, é ignorado.
@@ -166,7 +179,7 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 ## 10. Estado atual
 
 - Coleção padrão `payment_methods` já existe no liquibase, mas ainda não é usada pelo app. _(em aberto: regra de uso)_
-- Nenhum módulo está pronto de fato. Módulos existentes: `auth`, `dashboard`, `wallet`, `categories` (só a listagem).
+- Nenhum módulo está pronto de fato. Módulos existentes: `auth`, `dashboard`, `wallet`, `categories` (listagem, criação, edição do limite e exclusão).
 - Ainda não implementados: Lançamentos, cotação Brapi, login com Google, OneSignal, tela de detalhes da saúde financeira e últimas transações (exibidas como "em breve").
 - Testes: meta de **100% de cobertura** de linhas em `lib/` (exceto arquivos gerados, `firebase_options.dart` e `main.dart`), com testes unitários, de widget, golden (light e dark) e de integração (`integration_test/`, UseCases mockados). Pacotes: `mocktail`, `bloc_test`, `fake_cloud_firestore`, `firebase_auth_mocks`, `firebase_core_platform_interface` e `integration_test`.
 - Fluxo de branches: a branch padrão é a `dev`; cada desenvolvimento é feito numa branch nova a partir dela, com PR para a `dev`. A `master` recebe só os merges de release.
