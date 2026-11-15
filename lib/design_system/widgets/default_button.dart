@@ -4,7 +4,10 @@ import 'package:flutter_i18n/flutter_i18n.dart';
 class DefaultButton extends StatelessWidget {
   final VoidCallback function;
   final String text;
-  const DefaultButton({ super.key, required this.function, required this.text });
+
+  /// Background of the button; the primary color when null.
+  final Color? color;
+  const DefaultButton({ super.key, required this.function, required this.text, this.color });
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +26,7 @@ class DefaultButton extends StatelessWidget {
             child: ElevatedButton(
               onPressed: function,
               style: ElevatedButton.styleFrom(
-                backgroundColor: theme.primaryColor,
+                backgroundColor: color ?? theme.primaryColor,
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),

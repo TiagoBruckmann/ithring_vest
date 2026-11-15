@@ -15,10 +15,14 @@ void main() {
       expect( AppSemanticColors.dark.essentialExpense, AppColorsDark.primaryBlue );
       expect( AppSemanticColors.dark.nonEssentialExpense, AppColorsDark.neonPurple );
       expect( AppSemanticColors.dark.subtleBorder, AppColorsDark.elevatedCardBackground );
+      expect( AppSemanticColors.dark.expense, AppColorsDark.expenses );
+      expect( AppSemanticColors.dark.transfer, AppColorsDark.primaryBlue );
       expect( AppSemanticColors.light.revenue, AppColorsLight.primaryGreen );
       expect( AppSemanticColors.light.essentialExpense, AppColorsLight.primaryBlue );
       expect( AppSemanticColors.light.nonEssentialExpense, AppColorsLight.primaryPurple );
       expect( AppSemanticColors.light.subtleBorder, AppColorsLight.neonBlue );
+      expect( AppSemanticColors.light.expense, AppColorsLight.expenses );
+      expect( AppSemanticColors.light.transfer, AppColorsLight.darkBlue );
     } );
   } );
 
@@ -75,6 +79,8 @@ void main() {
       expect( copy.essentialExpense, red );
       expect( copy.nonEssentialExpense, AppSemanticColors.dark.nonEssentialExpense );
       expect( copy.subtleBorder, blue );
+      expect( copy.expense, AppSemanticColors.dark.expense );
+      expect( copy.transfer, AppSemanticColors.dark.transfer );
     } );
 
     test( 'should keep every color when nothing is informed', () {
@@ -86,20 +92,22 @@ void main() {
       expect( copy.essentialExpense, AppSemanticColors.light.essentialExpense );
       expect( copy.nonEssentialExpense, AppSemanticColors.light.nonEssentialExpense );
       expect( copy.subtleBorder, AppSemanticColors.light.subtleBorder );
+      expect( copy.expense, AppSemanticColors.light.expense );
+      expect( copy.transfer, AppSemanticColors.light.transfer );
     } );
 
     test( 'should replace every color when all are informed', () {
       // Act
-      final copy = AppSemanticColors.light.copyWith( revenue: red, essentialExpense: red, nonEssentialExpense: red, subtleBorder: red );
+      final copy = AppSemanticColors.light.copyWith( revenue: red, essentialExpense: red, nonEssentialExpense: red, subtleBorder: red, expense: red, transfer: red );
 
       // Assert
-      expect( [copy.revenue, copy.essentialExpense, copy.nonEssentialExpense, copy.subtleBorder], everyElement( red ) );
+      expect( [copy.revenue, copy.essentialExpense, copy.nonEssentialExpense, copy.subtleBorder, copy.expense, copy.transfer], everyElement( red ) );
     } );
   } );
 
   group( 'AppSemanticColors.lerp', () {
-    const from = AppSemanticColors( revenue: red, essentialExpense: red, nonEssentialExpense: red, subtleBorder: red );
-    const to = AppSemanticColors( revenue: blue, essentialExpense: blue, nonEssentialExpense: blue, subtleBorder: blue );
+    const from = AppSemanticColors( revenue: red, essentialExpense: red, nonEssentialExpense: red, subtleBorder: red, expense: red, transfer: red );
+    const to = AppSemanticColors( revenue: blue, essentialExpense: blue, nonEssentialExpense: blue, subtleBorder: blue, expense: blue, transfer: blue );
 
     test( 'should return itself when the other extension is not AppSemanticColors', () {
       // Act / Assert
@@ -117,6 +125,8 @@ void main() {
       expect( end.subtleBorder, blue );
       expect( middle.essentialExpense, Color.lerp( red, blue, 0.5 ) );
       expect( middle.nonEssentialExpense, Color.lerp( red, blue, 0.5 ) );
+      expect( middle.expense, Color.lerp( red, blue, 0.5 ) );
+      expect( middle.transfer, Color.lerp( red, blue, 0.5 ) );
     } );
   } );
 }

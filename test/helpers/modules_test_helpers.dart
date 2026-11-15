@@ -7,12 +7,16 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/entities/card_entity.dart';
 import 'package:ithring_vest/core/domain/entities/category_entity.dart';
+import 'package:ithring_vest/core/domain/entities/payment_method_entity.dart';
+import 'package:ithring_vest/core/domain/entities/release_entity.dart';
 import 'package:ithring_vest/core/domain/entities/user_entity.dart';
+import 'package:ithring_vest/core/domain/source/local/app_clock.dart';
 import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/card/card_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/categories/category_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/connection/connection_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/releases/release_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/user/user_mobx.dart';
 import 'package:ithring_vest/core/domain/usecases/account_aggregator.dart';
 import 'package:ithring_vest/core/domain/usecases/card_use_case.dart';
@@ -24,11 +28,14 @@ import 'package:ithring_vest/modules/auth/app/login/cubit/login_cubit.dart';
 import 'package:ithring_vest/modules/auth/app/register/cubit/register_cubit.dart';
 import 'package:ithring_vest/modules/auth/app/splash/cubit/splash_cubit.dart';
 import 'package:ithring_vest/modules/categories/app/cubit/category_form_cubit.dart';
+import 'package:ithring_vest/modules/releases/app/cubit/release_form_cubit.dart';
 import 'package:ithring_vest/session.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:overlay_support/overlay_support.dart';
 
+import 'fixed_clock.dart';
 import 'fixtures/modules_fixtures.dart';
+import 'fixtures/release_fixtures.dart';
 import 'fixtures/user_fixtures.dart';
 import 'mocks.dart';
 import 'pump_app.dart';
@@ -56,13 +63,17 @@ class ModulesTestEnv {
   final categoryUseCase = MockCategoryUseCase();
   final authUseCase = MockAuthUseCase();
   final userUseCase = MockUserUseCase();
+  final releaseUseCase = MockReleaseUseCase();
+  final paymentMethodUseCase = MockPaymentMethodUseCase();
+  final clock = FixedClock(releaseNow);
   final cubitUserMobx = MockUserMobx();
   final connectionMobx = TestConnectionMobx();
 
   late final AccountMobx accountMobx = AccountMobx(accountUseCase, typeAccountUseCase, coinUseCase, const AccountAggregator());
   late final CategoryMobx categoryMobx = CategoryMobx(categoryUseCase, const FinancialHealthUseCase());
   late final CardMobx cardMobx = CardMobx(cardUseCase, accountMobx);
-  late final UserMobx userMobx = UserMobx(accountMobx, categoryMobx, cardMobx, const FinancialHealthUseCase(), authUseCase);
+  late final ReleaseMobx releaseMobx = ReleaseMobx(releaseUseCase);
+  late final UserMobx userMobx = UserMobx(accountMobx, categoryMobx, cardMobx, releaseMobx, const FinancialHealthUseCase(), authUseCase);
 
   /// Registers fallbacks, default (successful and empty) stubs and every dependency in `getIt`.
   Future<void> setUp({ UserEntity? user }) async {
@@ -83,6 +94,13 @@ class ModulesTestEnv {
     when(cardUseCase.getCards).thenAnswer((_) async => right(<CardEntity>[]));
     when(categoryUseCase.getUserCategories).thenAnswer((_) async => right(<CategoryEntity>[]));
     when(categoryUseCase.getDefaultCategories).thenAnswer((_) async => right(sampleDefaultCategories()));
+    when(() => categoryUseCase.getUserCategories(monthKey: any(named: "monthKey"))).thenAnswer((_) async => right(<CategoryEntity>[]));
+    when(releaseUseCase.getLastReleases).thenAnswer((_) async => right(<ReleaseEntity>[]));
+    when(paymentMethodUseCase.getPaymentMethods).thenAnswer((_) async => right(<PaymentMethodEntity>[...samplePaymentMethods]));
+    when(() => releaseUseCase.validateDescription(any())).thenAnswer((invocation) {
+      final value = ( invocation.positionalArguments.first as String ).trim();
+      return ( value.isEmpty ) ? "validations.invalid.release_description" : null;
+    });
     // The name rule is pure: the real one is used, so the form shows the real validations.
     when(() => categoryUseCase.validateName(any(), takenNames: any(named: "takenNames"))).thenAnswer((invocation) {
       return CategoryUseCase(MockCategoryRepo()).validateName(
@@ -99,11 +117,14 @@ class ModulesTestEnv {
       ..registerSingleton<AccountMobx>(accountMobx)
       ..registerSingleton<CategoryMobx>(categoryMobx)
       ..registerSingleton<CardMobx>(cardMobx)
+      ..registerSingleton<AppClock>(clock)
+      ..registerSingleton<ReleaseMobx>(releaseMobx)
       ..registerSingleton<UserMobx>(userMobx)
       ..registerFactory<LoginCubit>(() => LoginCubit(authUseCase, cubitUserMobx))
       ..registerFactory<SplashCubit>(() => SplashCubit(authUseCase, cubitUserMobx))
       ..registerFactory<RegisterCubit>(() => RegisterCubit(categoryUseCase, authUseCase, coinUseCase, userUseCase, cubitUserMobx))
-      ..registerFactory<CategoryFormCubit>(() => CategoryFormCubit(categoryUseCase, coinUseCase));
+      ..registerFactory<CategoryFormCubit>(() => CategoryFormCubit(categoryUseCase, coinUseCase))
+      ..registerFactory<ReleaseFormCubit>(() => ReleaseFormCubit(releaseUseCase, accountUseCase, cardUseCase, categoryUseCase, paymentMethodUseCase, const AccountAggregator(), clock));
   }
 
   Future<void> tearDown() async {

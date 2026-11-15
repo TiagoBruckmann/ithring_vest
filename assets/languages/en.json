@@ -145,7 +145,66 @@
       "last_transactions": "Latest transactions",
       "see_all": "See all",
       "show_values": "Show values",
-      "hide_values": "Hide values"
+      "hide_values": "Hide values",
+      "no_releases": "No releases this month.",
+      "releases_not_loaded": "Could not load the last releases."
+    },
+    "releases": {
+      "titles": {
+        "expense": "New expense",
+        "revenue": "New revenue",
+        "transfer": "New transfer"
+      },
+      "types": {
+        "expense": "Expense",
+        "revenue": "Revenue",
+        "transfer": "Transfer"
+      },
+      "amount": "Amount",
+      "add_installments": "Add installments",
+      "add_recurrence": "Add recurrence",
+      "coming_soon": "coming soon",
+      "description": "Description *",
+      "description_hint": {
+        "expense": "E.g.: Lunch with a client",
+        "revenue": "E.g.: May salary",
+        "transfer": "E.g.: Transfer to the dollar account"
+      },
+      "category": "Category *",
+      "see_all": "See all",
+      "no_categories": "No category of this kind in {coin} this month. Create one in Categories.",
+      "payment": "Payment",
+      "account": "Account",
+      "card": "Card",
+      "receive_in": "Receive in",
+      "origin": "From (origin)",
+      "destination": "To (destination)",
+      "destination_amount": "Amount received at the destination",
+      "destination_amount_info": "The accounts have different currencies: inform how much arrived at the destination account, in {coin}.",
+      "available_balance": "Available balance",
+      "current_balance": "Current balance",
+      "available_limit": "Available limit",
+      "no_account": "No active account available.",
+      "no_card": "No active card available.",
+      "date": "Date",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "choose_date": "Choose date",
+      "schedule": "Schedule",
+      "balance_after": {
+        "expense": "Balance after the release",
+        "revenue": "Balance after receiving",
+        "transfer": "Balance after the transfer",
+        "credit": "Available limit after the release"
+      },
+      "balance_after_info": "This value may change after the release.",
+      "negative_warning": "The account balance will be negative.",
+      "limit_warning": "The expense will exceed the card limit.",
+      "btn": {
+        "expense": "Register expense",
+        "revenue": "Register revenue",
+        "transfer": "Transfer amount"
+      }
     },
     "financial_score": {
       "title": "FINANCIAL HEALTH",
@@ -264,7 +323,10 @@
       "account_with_card_expense": "An account cannot be deactivated while it or one of its sub-accounts has an active card with spending. Pay off the card spending first.",
       "card_with_expense": "A card with spending cannot be deleted. Pay off the spent amount first.",
       "card_inactive_account": "A card linked to an inactive account cannot be activated. Activate the account first.",
-      "category_with_expense": "A category with expenses in the month cannot be deleted."
+      "category_with_expense": "A category with expenses in the month cannot be deleted.",
+      "release_account_not_found": "The account of the release was not found. Refresh the screen and try again.",
+      "release_card_not_found": "The card of the release was not found. Refresh the screen and try again.",
+      "release_category_not_found": "The category does not exist in the month of the chosen date. Choose another date or category."
     },
     "success": {
       "user_created": "User created successfully! Follow the next steps to use the app.",
@@ -281,7 +343,10 @@
       "password_reset_sent": "If the e-mail is registered, you will receive a link to reset your password.",
       "category_created": "Category created successfully!",
       "category_updated": "Category updated successfully!",
-      "category_deleted": "Category deleted successfully!"
+      "category_deleted": "Category deleted successfully!",
+      "release_created_expense": "Expense registered successfully!",
+      "release_created_revenue": "Revenue registered successfully!",
+      "release_created_transfer": "Transfer registered successfully!"
     }
   },
   "fields": {
@@ -344,7 +409,12 @@
     "required": {
       "field": "The {field} field is required.",
       "type_account": "Select an account type for your account",
-      "linked_account": "Select the account linked to the card."
+      "linked_account": "Select the account linked to the card.",
+      "release_payment_method": "Select the payment method.",
+      "release_account": "Select the account of the release.",
+      "release_card": "Select the credit card.",
+      "release_category": "Select a category.",
+      "release_transfer_accounts": "Select the origin and destination accounts."
     },
     "invalid": {
       "user": "Invalid e-mail or password",
@@ -362,7 +432,12 @@
       "card_name": "Enter a valid card name",
       "credit_card_limit": "The card limit must be greater than 0.",
       "category_name": "The category name must have between 3 and 50 characters.",
-      "category_name_taken": "There is already a category with this name in this month."
+      "category_name_taken": "There is already a category with this name in this month.",
+      "release_description": "The description is required and must have up to 100 characters.",
+      "release_amount": "The amount must be greater than 0.",
+      "release_date": "Releases with a future date are not available yet.",
+      "release_same_account": "The destination account must be different from the origin account.",
+      "release_destination_amount": "The amount received at the destination must be greater than 0."
     }
   },
   "coins": {
