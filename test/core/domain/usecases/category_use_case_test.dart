@@ -7,6 +7,7 @@ import 'package:ithring_vest/core/domain/usecases/category_use_case.dart';
 import 'package:ithring_vest/session.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../../helpers/fixtures/coin_fixtures.dart';
 import '../../../helpers/fixtures/domain_fixtures.dart';
 import '../../../helpers/fixtures/user_fixtures.dart';
 import '../../../helpers/mocks.dart';
@@ -18,6 +19,7 @@ void main() {
   setUpAll( () {
     registerFallbackValue(<CategoryEntity>[]);
     registerFallbackValue(<String, dynamic>{});
+    registerFallbackValue(buildCategory());
   } );
 
   setUp( () {
@@ -108,22 +110,79 @@ void main() {
     } );
   } );
 
-  group( 'CategoryUseCase single category', () {
-    test( 'should create the category with the user currency when it has none', () async {
+  group( 'CategoryUseCase.validateName', () {
+    test( 'should accept a name between 3 and 50 characters that is not taken', () {
+      expect(useCase.validateName("  Mercado  ", takenNames: ["Moradia"]), isNull);
+      expect(useCase.validateName("abc"), isNull);
+      expect(useCase.validateName("a" * 50), isNull);
+    } );
+
+    test( 'should reject an empty, too short or too long name', () {
+      expect(useCase.validateName("   "), "validations.invalid.category_name");
+      expect(useCase.validateName(" ab "), "validations.invalid.category_name");
+      expect(useCase.validateName("a" * 51), "validations.invalid.category_name");
+    } );
+
+    test( 'should reject a name already shown in the month, ignoring case and spaces', () {
+      expect(useCase.validateName("moradia", takenNames: [" Moradia "]), "validations.invalid.category_name_taken");
+    } );
+  } );
+
+  group( 'CategoryUseCase.createUserCategory', () {
+    final newCategory = CategoryEntity.create(
+      name: "Mercado",
+      icon: testIcon,
+      isRevenue: false,
+      isEssentialExpense: true,
+      valueLimit: 1999,
+      coin: usd,
+    );
+
+    test( 'should create the category with its own currency and nothing spent', () async {
       // Arrange
-      when(() => repo.createUserCategory(any())).thenAnswer((_) async => right(null));
+      when(() => repo.createUserCategory(any())).thenAnswer((invocation) async => right(invocation.positionalArguments.first as CategoryEntity));
 
       // Act
-      final result = await useCase.createUserCategory(buildCategory(coin: null, valueLimit: 1999));
+      final result = await useCase.createUserCategory(newCategory, takenNames: ["Moradia"]);
 
       // Assert
       expect(result.isRight(), isTrue);
-      final json = verify(() => repo.createUserCategory(captureAny())).captured.single as Map<String, dynamic>;
-      expect(json["coin_acronym"], "BRL");
-      expect(json["value_limit"], 1999);
-      expect(json.containsKey("created_at"), isTrue);
+      final saved = verify(() => repo.createUserCategory(captureAny())).captured.single as CategoryEntity;
+      expect(saved.coinAcronym, "USD");
+      expect(saved.valueLimit, 1999);
+      expect(saved.valueSpent, 0);
+      expect(saved.icon, testIcon);
     } );
 
+    test( 'should not create a category with a name already used in the month', () async {
+      // Act
+      final result = await useCase.createUserCategory(newCategory, takenNames: ["MERCADO"]);
+
+      // Assert
+      expect(result.getLeft().toNullable(), BusinessRuleFailure("validations.invalid.category_name_taken"));
+      verifyNever(() => repo.createUserCategory(any()));
+    } );
+
+    test( 'should not create a category without a valid name', () async {
+      // Act
+      final result = await useCase.createUserCategory(CategoryEntity.create(name: "ab", icon: null, isRevenue: true, isEssentialExpense: false, valueLimit: 100, coin: brl));
+
+      // Assert
+      expect(result.getLeft().toNullable(), BusinessRuleFailure("validations.invalid.category_name"));
+      verifyNever(() => repo.createUserCategory(any()));
+    } );
+
+    test( 'should not create a category without a monthly limit', () async {
+      // Act
+      final result = await useCase.createUserCategory(CategoryEntity.create(name: "Mercado", icon: null, isRevenue: false, isEssentialExpense: false, valueLimit: 0, coin: brl));
+
+      // Assert
+      expect(result.getLeft().toNullable(), BusinessRuleFailure("validations.invalid.value_limit_category"));
+      verifyNever(() => repo.createUserCategory(any()));
+    } );
+  } );
+
+  group( 'CategoryUseCase.updateUserCategory', () {
     test( 'should update the category values in minor units', () async {
       // Arrange
       when(() => repo.updateUserCategory(any())).thenAnswer((_) async => left(ServerFailure("toast.error.server")));
@@ -137,5 +196,39 @@ void main() {
       expect(json["value_spent"], 500);
       expect(json.containsKey("updated_at"), isTrue);
     } );
+
+    test( 'should not save a monthly limit of zero', () async {
+      // Act
+      final result = await useCase.updateUserCategory(buildCategory(valueLimit: 0));
+
+      // Assert
+      expect(result.getLeft().toNullable(), BusinessRuleFailure("validations.invalid.value_limit_category"));
+      verifyNever(() => repo.updateUserCategory(any()));
+    } );
+  } );
+
+  group( 'CategoryUseCase.deleteUserCategory', () {
+    test( 'should delete a category without expenses in the month', () async {
+      // Arrange
+      when(() => repo.deleteUserCategory(any())).thenAnswer((_) async => right(null));
+
+      // Act
+      final result = await useCase.deleteUserCategory(buildCategory(id: "house", valueSpent: 0));
+
+      // Assert
+      expect(result.isRight(), isTrue);
+      verify(() => repo.deleteUserCategory("house")).called(1);
+    } );
+
+    for ( final spent in [1, -1] ) {
+      test( 'should not delete a category with spent value $spent', () async {
+        // Act
+        final result = await useCase.deleteUserCategory(buildCategory(valueSpent: spent));
+
+        // Assert
+        expect(result.getLeft().toNullable(), BusinessRuleFailure("toast.error.category_with_expense"));
+        verifyNever(() => repo.deleteUserCategory(any()));
+      } );
+    }
   } );
 }

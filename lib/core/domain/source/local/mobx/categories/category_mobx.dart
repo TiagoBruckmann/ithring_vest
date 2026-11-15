@@ -44,6 +44,8 @@ abstract class _CategoryMobx with Store {
       return;
     }
 
+    // A new attempt clears the previous failure, so the page shows the loading state again.
+    loadResult = null;
     final response = await _categoryUseCase.getUserCategories();
     _applyCategories(response.fold(
       ( failure ) {

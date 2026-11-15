@@ -11,8 +11,9 @@ abstract class CategoryRepo {
   Future<Either<Failure, List<CategoryEntity>>> getUserCategories();
   Future<Either<Failure, List<CategoryEntity>>> createUserCategories( List<CategoryEntity> categories, { Map<String, dynamic>? userStatus } );
   Future<Either<Failure, void>> updateUserCategories( List<CategoryEntity> categories, { Map<String, dynamic>? userStatus } );
-  Future<Either<Failure, void>> createUserCategory( Map<String, dynamic> json );
+  Future<Either<Failure, CategoryEntity>> createUserCategory( CategoryEntity category );
   Future<Either<Failure, void>> updateUserCategory( Map<String, dynamic> json );
+  Future<Either<Failure, void>> deleteUserCategory( String categoryId );
 }
 
 @Injectable(as: CategoryRepo)
@@ -52,10 +53,11 @@ class CategoryRepoImpl implements CategoryRepo {
   }
 
   @override
-  Future<Either<Failure, void>> createUserCategory( Map<String, dynamic> json ) async {
+  Future<Either<Failure, CategoryEntity>> createUserCategory( CategoryEntity category ) async {
     try {
-      await _dataSource.createUserCategory(json);
-      return right(null);
+      final model = CategoryModel.fromEntity(category);
+      await _dataSource.createUserCategory(model);
+      return right(model);
     } catch (e) {
       return left(ExceptionMapper.toFailure(e));
     }
@@ -76,6 +78,16 @@ class CategoryRepoImpl implements CategoryRepo {
   Future<Either<Failure, void>> updateUserCategory( Map<String, dynamic> json ) async {
     try {
       await _dataSource.updateUserCategory(json);
+      return right(null);
+    } catch (e) {
+      return left(ExceptionMapper.toFailure(e));
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> deleteUserCategory( String categoryId ) async {
+    try {
+      await _dataSource.deleteUserCategory(categoryId);
       return right(null);
     } catch (e) {
       return left(ExceptionMapper.toFailure(e));

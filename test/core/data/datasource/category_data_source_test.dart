@@ -24,6 +24,9 @@ void main() {
     return CategoryModel(id, "name_$id", null, false, true, valueLimit, 0, 0, 2, coinAcronym: "BRL", coinSymbol: "R\$", thousandSeparator: ".", decimalSeparator: ",");
   }
 
+  /// Writes [json] straight into the current month, without the data source.
+  Future<void> seed( Map<String, dynamic> json ) => db.collection("categories").doc("2026-03").collection("uid").doc(json["id"] as String).set(json);
+
   List<CategoryModel> categories( int length ) => List.generate(length, (index) => category("c$index"));
 
   Future<List<Map<String, dynamic>>> savedCategories() async {
@@ -79,8 +82,8 @@ void main() {
   group( 'CategoryDataSourceImpl.getUserCategories', () {
     test( 'should read the categories of the current month ordered by priority', () async {
       // Arrange
-      await dataSource.createUserCategory(categoryJson(id: "salary", isRevenue: true));
-      await dataSource.createUserCategory(categoryJson(id: "house", isEssentialExpense: true));
+      await seed(categoryJson(id: "salary", isRevenue: true));
+      await seed(categoryJson(id: "house", isEssentialExpense: true));
 
       // Act
       final result = await dataSource.getUserCategories();
@@ -100,7 +103,7 @@ void main() {
 
     test( 'should throw GeneralException when a document is corrupted', () async {
       // Arrange
-      await dataSource.createUserCategory({"id": "bad"});
+      await seed({"id": "bad"});
 
       // Act / Assert
       await expectLater(dataSource.getUserCategories(), throwsA(isA<GeneralException>()));
@@ -164,22 +167,25 @@ void main() {
   group( 'CategoryDataSourceImpl.createUserCategory', () {
     test( 'should write the category of the current month', () async {
       // Act
-      await dataSource.createUserCategory(categoryJson(id: "house"));
+      await dataSource.createUserCategory(category("house"));
 
       // Assert
-      expect(( await savedCategories() ).single["id"], "house");
+      final saved = ( await savedCategories() ).single;
+      expect(saved["id"], "house");
+      expect(saved["coin_acronym"], "BRL");
+      expect(saved["value_spent"], 0);
     } );
 
     test( 'should rethrow UnauthorizedException when there is no signed in user', () async {
-      await expectLater(unauthorized().createUserCategory(categoryJson()), throwsA(isA<UnauthorizedException>()));
+      await expectLater(unauthorized().createUserCategory(category("house")), throwsA(isA<UnauthorizedException>()));
     } );
 
     test( 'should throw ServerExceptions when Firestore fails', () async {
-      await expectLater(failing(firestoreError()).createUserCategory(categoryJson()), throwsA(isA<ServerExceptions>()));
+      await expectLater(failing(firestoreError()).createUserCategory(category("house")), throwsA(isA<ServerExceptions>()));
     } );
 
-    test( 'should throw GeneralException when the category has no id', () async {
-      await expectLater(dataSource.createUserCategory({"name": "x"}), throwsA(isA<GeneralException>()));
+    test( 'should throw GeneralException on an unexpected error', () async {
+      await expectLater(failing(StateError("boom")).createUserCategory(category("house")), throwsA(isA<GeneralException>()));
     } );
   } );
 
@@ -214,7 +220,7 @@ void main() {
   group( 'CategoryDataSourceImpl.updateUserCategory', () {
     test( 'should update the category of the current month', () async {
       // Arrange
-      await dataSource.createUserCategory(categoryJson(id: "house"));
+      await seed(categoryJson(id: "house"));
 
       // Act
       await dataSource.updateUserCategory({"id": "house", "value_spent": 42000});
@@ -235,6 +241,32 @@ void main() {
 
     test( 'should throw GeneralException when the category has no id', () async {
       await expectLater(dataSource.updateUserCategory({"value_spent": 1}), throwsA(isA<GeneralException>()));
+    } );
+  } );
+
+  group( 'CategoryDataSourceImpl.deleteUserCategory', () {
+    test( 'should delete only the informed category of the current month', () async {
+      // Arrange
+      await seed(categoryJson(id: "house"));
+      await seed(categoryJson(id: "food"));
+
+      // Act
+      await dataSource.deleteUserCategory("house");
+
+      // Assert
+      expect(( await savedCategories() ).map((json) => json["id"]), ["food"]);
+    } );
+
+    test( 'should rethrow UnauthorizedException when there is no signed in user', () async {
+      await expectLater(unauthorized().deleteUserCategory("house"), throwsA(isA<UnauthorizedException>()));
+    } );
+
+    test( 'should throw ServerExceptions when Firestore fails', () async {
+      await expectLater(failing(firestoreError()).deleteUserCategory("house"), throwsA(isA<ServerExceptions>()));
+    } );
+
+    test( 'should throw GeneralException on an unexpected error', () async {
+      await expectLater(failing(StateError("boom")).deleteUserCategory("house"), throwsA(isA<GeneralException>()));
     } );
   } );
 }

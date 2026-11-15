@@ -73,6 +73,8 @@ import 'package:ithring_vest/modules/auth/app/register/cubit/register_cubit.dart
     as _i706;
 import 'package:ithring_vest/modules/auth/app/splash/cubit/splash_cubit.dart'
     as _i814;
+import 'package:ithring_vest/modules/categories/app/cubit/category_form_cubit.dart'
+    as _i588;
 
 extension GetItInjectableX on _i174.GetIt {
 // initializes the registration of main-scope dependencies inside of GetIt
@@ -145,6 +147,10 @@ extension GetItInjectableX on _i174.GetIt {
         () => _i788.UserRepoImpl(gh<_i787.UserDataSource>()));
     gh.factory<_i912.CoinUseCase>(
         () => _i912.CoinUseCase(gh<_i812.CoinRepo>()));
+    gh.factory<_i588.CategoryFormCubit>(() => _i588.CategoryFormCubit(
+          gh<_i999.CategoryUseCase>(),
+          gh<_i912.CoinUseCase>(),
+        ));
     gh.factory<_i156.CardRepo>(
         () => _i156.CardRepoImpl(gh<_i390.CardDataSource>()));
     gh.factory<_i25.UserUseCase>(() => _i25.UserUseCase(gh<_i788.UserRepo>()));

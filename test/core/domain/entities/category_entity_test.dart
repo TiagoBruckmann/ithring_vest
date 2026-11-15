@@ -70,6 +70,24 @@ void main() {
     } );
   } );
 
+  group( 'CategoryEntity.usedPercentage', () {
+    test( 'should calculate the used share of the limit multiplied by 100', () {
+      expect(buildCategory(valueLimit: 120000, valueSpent: 42080).usedPercentage, 3506);
+    } );
+
+    test( 'should go above 100% when the spent value passes the limit', () {
+      expect(buildCategory(valueLimit: 10000, valueSpent: 15000).usedPercentage, 15000);
+    } );
+
+    test( 'should be zero without a limit, ignoring the legacy stored percentage', () {
+      expect(buildCategory(valueLimit: 0, valueSpent: 5000).usedPercentage, 0);
+    } );
+
+    test( 'should not overflow with the maximum amount', () {
+      expect(buildCategory(valueLimit: 99999999999999, valueSpent: 99999999999999).usedPercentage, 10000);
+    } );
+  } );
+
   group( 'CategoryEntity JSON', () {
     test( 'should persist its own currency and values in minor units', () {
       // Arrange
@@ -91,7 +109,8 @@ void main() {
       expect(json["icon_color"], testIcon.color);
       expect(json["value_limit"], 50000);
       expect(json["value_spent"], 1999);
-      expect(json["percentage"], 0);
+      // 19,99 of 500,00 = 3,99%.
+      expect(json["percentage"], 399);
       expect(json["is_essential_expense"], isTrue);
       expect(json["is_revenue"], isFalse);
       expect(DateTime.parse(json["created_at"] as String).isUtc, isTrue);
@@ -127,9 +146,21 @@ void main() {
       expect(json["coin_acronym"], "BRL");
       expect(json["value_limit"], 700);
       expect(json["value_spent"], 300);
-      expect(json["percentage"], 0);
+      // 3,00 of 7,00 = 42,85% (truncated).
+      expect(json["percentage"], 4285);
       expect(json.containsKey("name"), isFalse);
       expect(DateTime.parse(json["updated_at"] as String).isUtc, isTrue);
+    } );
+
+    test( 'should recalculate the percentage when the limit changes, ignoring the stored one', () {
+      // Arrange: stored as 50% of a 1.000,00 limit.
+      const stored = CategoryEntity("food", "food", null, false, true, 100000, 50000, 5000, 2);
+
+      // Act
+      final json = stored.copyWith(valueLimit: 200000).updateJson();
+
+      // Assert
+      expect(json["percentage"], 2500);
     } );
   } );
 
@@ -139,6 +170,35 @@ void main() {
       expect(buildCategory(), buildCategory());
       expect(buildCategory() == buildCategory(isRevenue: true), isFalse);
       expect(buildCategory().toString(), "CategoryEntity(category, name_category, isRevenue: false, isEssentialExpense: true)");
+    } );
+  } );
+  group( 'CategoryEntity.create', () {
+    test( 'should start without id and expenses, with the currency of the informed coin', () {
+      // Act
+      final category = CategoryEntity.create(
+        name: "Mercado",
+        icon: testIcon,
+        isRevenue: false,
+        isEssentialExpense: true,
+        valueLimit: 30000,
+        coin: usd,
+      );
+
+      // Assert
+      expect(category.id, isEmpty);
+      expect(category.name, "Mercado");
+      expect(category.icon, testIcon);
+      expect(category.isEssentialExpense, isTrue);
+      expect(category.isRevenue, isFalse);
+      expect(category.valueLimit, 30000);
+      expect(category.valueSpent, 0);
+      expect(category.percentage, 0);
+      expect(category.coinAcronym, "USD");
+      expect(category.coinSymbol, usd.symbol);
+      expect(category.thousandSeparator, usd.thousandSeparator);
+      expect(category.decimalSeparator, usd.decimalSeparator);
+      expect(category.decimalPlaces, usd.decimalPlaces);
+      expect(category.toJson()["coin_acronym"], "USD");
     } );
   } );
 }

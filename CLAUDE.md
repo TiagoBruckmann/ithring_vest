@@ -42,7 +42,7 @@ Para telas geradas a partir de prints, siga a seção 9 do `AGENTS.md` e use os 
   (`flutter test --coverage --exclude-tags golden` + `dart run tool/check_coverage.dart`).
 - **Não faça commit nem push** sem pedido explícito. Quando pedirem commit, use Conventional Commits em inglês.
 - Não adicione dependências ao `pubspec.yaml` sem perguntar (`mocktail` e `bloc_test` já estão disponíveis para testes).
-- Ao encontrar **código legado** que viola as regras (ex.: dinheiro como `String` mascarada, percentual derivado gravado no banco,
+- Ao encontrar **código legado** que viola as regras (ex.: dinheiro como `String` mascarada,
   `Session.globalContext` fora da UI), **não refatore fora do escopo**: não propague o padrão no código novo e
   sinalize ao final da resposta.
 - Quando uma decisão nova de produto for tomada na conversa, **sugira a atualização** correspondente em

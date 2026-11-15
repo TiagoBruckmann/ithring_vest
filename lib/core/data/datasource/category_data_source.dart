@@ -10,9 +10,10 @@ abstract class CategoryDataSource {
   Future<List<CategoryModel>> getDefaultCategories();
   Future<List<CategoryModel>> getUserCategories();
   Future<void> createUserCategories( List<CategoryModel> categories, { Map<String, dynamic>? userStatus } );
-  Future<void> createUserCategory( Map<String, dynamic> json );
+  Future<void> createUserCategory( CategoryModel category );
   Future<void> updateUserCategories( List<CategoryModel> categories, { Map<String, dynamic>? userStatus } );
   Future<void> updateUserCategory( Map<String, dynamic> json );
+  Future<void> deleteUserCategory( String categoryId );
 }
 
 @Injectable(as: CategoryDataSource)
@@ -91,10 +92,10 @@ class CategoryDataSourceImpl implements CategoryDataSource {
   }
 
   @override
-  Future<void> createUserCategory( Map<String, dynamic> json ) async {
+  Future<void> createUserCategory( CategoryModel category ) async {
     try {
       final userId = utils.validateUser(moduleName);
-      await _categories(userId).doc(json["id"] as String).set(json);
+      await _categories(userId).doc(category.id).set(category.toJson());
 
     } on UnauthorizedException {
       rethrow;
@@ -143,6 +144,24 @@ class CategoryDataSourceImpl implements CategoryDataSource {
       throw ServerExceptions(e.message ?? e.toString());
     } catch (e, st) {
       Session.crash.onError("updateUserCategory_error", error: e, stackTrace: st);
+      throw GeneralException(e.toString());
+    }
+  }
+
+  /// Deletes the category of the current budget month.
+  @override
+  Future<void> deleteUserCategory( String categoryId ) async {
+    try {
+      final userId = utils.validateUser(moduleName);
+      await _categories(userId).doc(categoryId).delete();
+
+    } on UnauthorizedException {
+      rethrow;
+    } on FirebaseException catch (e, st) {
+      Session.crash.onError("deleteUserCategory_FirebaseException", error: e, stackTrace: st);
+      throw ServerExceptions(e.message ?? e.toString());
+    } catch (e, st) {
+      Session.crash.onError("deleteUserCategory_error", error: e, stackTrace: st);
       throw GeneralException(e.toString());
     }
   }

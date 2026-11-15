@@ -92,10 +92,44 @@
     },
     "categories": {
       "app_bar": "Categorias",
-      "essential_category": "Essencial ⧫",
-      "non_essential_category": "Lazer ⧫",
-      "revenue": "Receita ⧫",
-      "monthly": "Mensal"
+      "essential_category": "Essencial",
+      "non_essential_category": "Não essencial",
+      "revenue": "Receita",
+      "monthly": "Mensal",
+      "search": "Buscar categoria",
+      "close_search": "Fechar busca",
+      "filters": {
+        "all": "Todas",
+        "essential": "Essenciais",
+        "nonEssential": "Não essenciais",
+        "revenue": "Receitas"
+      },
+      "financial_balance": {
+        "title": "Saúde Financeira",
+        "subtitle": "Acompanhe sua distribuição {split} e mantenha o equilíbrio."
+      },
+      "new_category": "Nova categoria",
+      "empty": "Nenhuma categoria encontrada.",
+      "load_error": "Não foi possível carregar suas categorias.",
+      "retry": "Tentar novamente",
+      "semantics": "{name}, {kind}: {spent} de {limit}, {percentage} usado",
+      "form": {
+        "create_title": "Nova categoria",
+        "update_title": "Editar categoria",
+        "update_info": "Nome, tipo, moeda e ícone ficam fixos depois da criação. Você pode alterar o limite mensal.",
+        "type": "Tipo",
+        "types": {
+          "revenue": "Receita",
+          "essential": "Essencial",
+          "nonEssential": "Não essencial"
+        },
+        "coin": "Moeda",
+        "monthly_limit": "Limite mensal",
+        "icon": "Ícone",
+        "icon_semantics": "Ícone {index}",
+        "btn_create": "Criar categoria",
+        "btn_update": "Salvar alterações"
+      }
     },
     "dashboard": {
       "greetings": {
@@ -194,6 +228,10 @@
       "title": "Excluir cartão",
       "subtitle": "Deseja realmente excluir este cartão? Essa ação não pode ser desfeita."
     },
+    "delete_category": {
+      "title": "Excluir categoria",
+      "subtitle": "Deseja realmente excluir esta categoria? Essa ação não pode ser desfeita."
+    },
     "logout": {
       "title": "Sair da conta",
       "subtitle": "Deseja realmente sair da sua conta?"
@@ -225,7 +263,8 @@
       "account_father_itself": "Uma conta não pode ser conta pai dela mesma.",
       "account_with_card_expense": "Não é possível desativar uma conta quando ela ou uma subconta tem cartão ativo com gasto. Quite o gasto do cartão antes.",
       "card_with_expense": "Não é possível excluir um cartão com gasto. Quite o valor gasto antes de excluir.",
-      "card_inactive_account": "Não é possível ativar um cartão vinculado a uma conta inativa. Ative a conta primeiro."
+      "card_inactive_account": "Não é possível ativar um cartão vinculado a uma conta inativa. Ative a conta primeiro.",
+      "category_with_expense": "Não é possível excluir uma categoria com gasto no mês."
     },
     "success": {
       "user_created": "usuário criado com sucesso! Siga as próximas etapas para usar o app.",
@@ -239,7 +278,10 @@
       "account_deleted": "Conta excluída com sucesso!",
       "card_updated": "Cartão atualizado com sucesso!",
       "card_deleted": "Cartão excluído com sucesso!",
-      "password_reset_sent": "Se o e-mail estiver cadastrado, você receberá um link para redefinir a senha."
+      "password_reset_sent": "Se o e-mail estiver cadastrado, você receberá um link para redefinir a senha.",
+      "category_created": "Categoria criada com sucesso!",
+      "category_updated": "Categoria atualizada com sucesso!",
+      "category_deleted": "Categoria excluída com sucesso!"
     }
   },
   "fields": {
@@ -292,6 +334,10 @@
       "label": "Conta pai (opcional)",
       "hint": "Nenhuma - conta independente",
       "obs": "Selecione uma conta para criar uma subconta. Se não selecionar nenhuma, esta será uma conta independente."
+    },
+    "category_name": {
+      "label": "Nome da categoria",
+      "hint": "Ex.: Mercado"
     }
   },
   "validations": {
@@ -314,7 +360,9 @@
       "value_limit_category": "O valor do limite da categoria deve ser maior que 0.",
       "account_name": "Preencha um nome de conta válido",
       "card_name": "preencha um nome de cartão válido",
-      "credit_card_limit": "O valor do limite do cartão deve ser maior que 0."
+      "credit_card_limit": "O valor do limite do cartão deve ser maior que 0.",
+      "category_name": "O nome da categoria deve ter entre 3 e 50 caracteres.",
+      "category_name_taken": "Já existe uma categoria com esse nome neste mês."
     }
   },
   "coins": {

@@ -92,10 +92,44 @@
     },
     "categories": {
       "app_bar": "Categories",
-      "essential_category": "Essential ⧫",
-      "non_essential_category": "Leisure ⧫",
-      "revenue": "Income ⧫",
-      "monthly": "Monthly"
+      "essential_category": "Essential",
+      "non_essential_category": "Non-essential",
+      "revenue": "Income",
+      "monthly": "Monthly",
+      "search": "Search category",
+      "close_search": "Close search",
+      "filters": {
+        "all": "All",
+        "essential": "Essentials",
+        "nonEssential": "Non-essentials",
+        "revenue": "Income"
+      },
+      "financial_balance": {
+        "title": "Financial health",
+        "subtitle": "Track your {split} split and keep the balance."
+      },
+      "new_category": "New category",
+      "empty": "No categories found.",
+      "load_error": "We couldn't load your categories.",
+      "retry": "Try again",
+      "semantics": "{name}, {kind}: {spent} of {limit}, {percentage} used",
+      "form": {
+        "create_title": "New category",
+        "update_title": "Edit category",
+        "update_info": "Name, type, currency and icon are fixed after the creation. You can change the monthly limit.",
+        "type": "Type",
+        "types": {
+          "revenue": "Revenue",
+          "essential": "Essential",
+          "nonEssential": "Non-essential"
+        },
+        "coin": "Currency",
+        "monthly_limit": "Monthly limit",
+        "icon": "Icon",
+        "icon_semantics": "Icon {index}",
+        "btn_create": "Create category",
+        "btn_update": "Save changes"
+      }
     },
     "dashboard": {
       "greetings": {
@@ -194,6 +228,10 @@
       "title": "Delete card",
       "subtitle": "Do you really want to delete this card? This action cannot be undone."
     },
+    "delete_category": {
+      "title": "Delete category",
+      "subtitle": "Do you really want to delete this category? This action cannot be undone."
+    },
     "logout": {
       "title": "Sign out",
       "subtitle": "Do you really want to sign out of your account?"
@@ -225,7 +263,8 @@
       "account_father_itself": "An account cannot be its own parent account.",
       "account_with_card_expense": "An account cannot be deactivated while it or one of its sub-accounts has an active card with spending. Pay off the card spending first.",
       "card_with_expense": "A card with spending cannot be deleted. Pay off the spent amount first.",
-      "card_inactive_account": "A card linked to an inactive account cannot be activated. Activate the account first."
+      "card_inactive_account": "A card linked to an inactive account cannot be activated. Activate the account first.",
+      "category_with_expense": "A category with expenses in the month cannot be deleted."
     },
     "success": {
       "user_created": "User created successfully! Follow the next steps to use the app.",
@@ -239,7 +278,10 @@
       "account_deleted": "Account deleted successfully!",
       "card_updated": "Card updated successfully!",
       "card_deleted": "Card deleted successfully!",
-      "password_reset_sent": "If the e-mail is registered, you will receive a link to reset your password."
+      "password_reset_sent": "If the e-mail is registered, you will receive a link to reset your password.",
+      "category_created": "Category created successfully!",
+      "category_updated": "Category updated successfully!",
+      "category_deleted": "Category deleted successfully!"
     }
   },
   "fields": {
@@ -292,6 +334,10 @@
       "label": "Parent account (optional)",
       "hint": "None - independent account",
       "obs": "Select an account to create a sub-account. If you don't select one, this will be an independent account."
+    },
+    "category_name": {
+      "label": "Category name",
+      "hint": "E.g.: Groceries"
     }
   },
   "validations": {
@@ -314,7 +360,9 @@
       "value_limit_category": "The category limit must be greater than 0.",
       "account_name": "Enter a valid account name",
       "card_name": "Enter a valid card name",
-      "credit_card_limit": "The card limit must be greater than 0."
+      "credit_card_limit": "The card limit must be greater than 0.",
+      "category_name": "The category name must have between 3 and 50 characters.",
+      "category_name_taken": "There is already a category with this name in this month."
     }
   },
   "coins": {

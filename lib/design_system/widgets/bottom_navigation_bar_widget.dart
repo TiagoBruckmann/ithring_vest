@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
+import 'package:ithring_vest/core/routes/paths/categories_path.dart';
 import 'package:ithring_vest/core/routes/paths/dash_path.dart';
 import 'package:ithring_vest/core/routes/paths/wallet_path.dart';
 import 'package:ithring_vest/design_system/style/theme/app_semantic_colors.dart';
@@ -34,6 +35,11 @@ class BottomNavigationBarWidget extends StatelessWidget {
 
             if ( index == 3 ) {
               Session.navigation.go(WalletPath().wallet);
+              return;
+            }
+
+            if ( index == 4 ) {
+              Session.navigation.go(CategoriesPath().categories);
               return;
             }
           },

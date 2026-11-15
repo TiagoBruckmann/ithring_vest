@@ -72,6 +72,27 @@ void main() {
     } );
   } );
 
+  group( 'CategoryMobx retry', () {
+    test( 'should clear the previous failure when loading again', () async {
+      // Arrange
+      when(() => categoryUseCase.getUserCategories()).thenAnswer((_) async => left(ServerFailure("toast.error.server")));
+      await store.getCategories();
+      StoreResult? resultWhileLoading = const StoreSuccess("");
+      when(() => categoryUseCase.getUserCategories()).thenAnswer((_) async {
+        resultWhileLoading = store.loadResult;
+        return right([buildCategory()]);
+      });
+
+      // Act
+      await store.getCategories(forceRefresh: true);
+
+      // Assert
+      expect(resultWhileLoading, isNull);
+      expect(store.loadResult, isNull);
+      expect(store.isLoaded, isTrue);
+    } );
+  } );
+
   group( 'CategoryMobx.reset', () {
     test( 'should clear everything kept in memory', () async {
       // Arrange

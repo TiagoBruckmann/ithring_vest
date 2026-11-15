@@ -29,6 +29,7 @@ import 'package:ithring_vest/design_system/style/theme/themes.dart';
 import 'package:ithring_vest/modules/auth/app/login/cubit/login_cubit.dart';
 import 'package:ithring_vest/modules/auth/app/register/cubit/register_cubit.dart';
 import 'package:ithring_vest/modules/auth/app/splash/cubit/splash_cubit.dart';
+import 'package:ithring_vest/modules/categories/app/cubit/category_form_cubit.dart';
 import 'package:ithring_vest/session.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:overlay_support/overlay_support.dart';
@@ -52,6 +53,7 @@ Future<void> setUpFlowEnvironment() async {
   registerFallbackValue(const AccountEntity.empty());
   registerFallbackValue(const CardEntity.empty());
   registerFallbackValue(<CategoryEntity>[]);
+  registerFallbackValue(const CategoryEntity.empty());
 }
 
 /// The real app wiring (stores, cubits, router, theme, i18n) with every UseCase mocked.
@@ -119,7 +121,8 @@ class AppHarness {
       ..registerLazySingleton<UserMobx>(() => UserMobx(getIt(), getIt(), getIt(), getIt(), getIt()))
       ..registerFactory<SplashCubit>(() => SplashCubit(getIt(), getIt()))
       ..registerFactory<LoginCubit>(() => LoginCubit(getIt(), getIt()))
-      ..registerFactory<RegisterCubit>(() => RegisterCubit(getIt(), getIt(), getIt(), getIt(), getIt()));
+      ..registerFactory<RegisterCubit>(() => RegisterCubit(getIt(), getIt(), getIt(), getIt(), getIt()))
+      ..registerFactory<CategoryFormCubit>(() => CategoryFormCubit(getIt(), getIt()));
   }
 
   void _stubDefaults() {
@@ -133,6 +136,13 @@ class AppHarness {
 
     when(categoryUseCase.getDefaultCategories).thenAnswer((_) async => right(defaultCategories));
     when(categoryUseCase.getUserCategories).thenAnswer((_) async => right(userCategories()));
+    // Pure rule (name length and repeated name): keeps the real behavior.
+    when(() => categoryUseCase.validateName(any(), takenNames: any(named: "takenNames"))).thenAnswer((invocation) {
+      return CategoryUseCase(MockCategoryRepo()).validateName(
+        invocation.positionalArguments.first as String,
+        takenNames: invocation.namedArguments[#takenNames] as Iterable<String>,
+      );
+    });
 
     when(accountUseCase.getUserAccounts).thenAnswer((_) async => right(hierarchy(accounts)));
     when(() => accountUseCase.getUserAccounts(isBlockedFilter: true)).thenAnswer((_) async => right(hierarchy(inactiveAccounts)));
