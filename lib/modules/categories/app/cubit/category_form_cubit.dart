@@ -76,7 +76,8 @@ class CategoryFormCubit extends Cubit<CategoryFormState> {
         failureMessage = failure.message;
         return [_userCoin()];
       },
-      ( coins ) => coins.isEmpty ? [_userCoin()] : coins,
+      // The repo returns a List<CoinModel>: copied so that firstWhere's orElse (and the state) accept any CoinEntity.
+      ( coins ) => coins.isEmpty ? [_userCoin()] : List<CoinEntity>.of(coins),
     );
 
     final icons = defaultsResponse.fold(

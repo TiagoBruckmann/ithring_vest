@@ -2,6 +2,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
+import 'package:ithring_vest/core/data/model/coin_model.dart';
 import 'package:ithring_vest/core/domain/entities/category_entity.dart';
 import 'package:ithring_vest/core/domain/entities/coin_entity.dart';
 import 'package:ithring_vest/core/domain/entities/user_entity.dart';
@@ -98,6 +99,24 @@ void main() {
           .having((state) => state.coins.single.acronym, "coin", "BRL")
           .having((state) => state.icons, "icons", isEmpty)
           .having((state) => state.icon, "icon", isNull),
+      ],
+    );
+
+    blocTest<CategoryFormCubit, CategoryFormState>(
+      'accepts the List<CoinModel> returned by the repo and falls back to the first coin without the user currency',
+      setUp: () {
+        final models = <CoinModel>[
+          CoinModel(name: usd.name, acronym: usd.acronym, symbol: usd.symbol, thousandSeparator: usd.thousandSeparator, decimalSeparator: usd.decimalSeparator, decimalPlaces: usd.decimalPlaces),
+        ];
+        when(() => coinUseCase.getCoins()).thenAnswer((_) async => right(models));
+      },
+      build: build,
+      act: ( cubit ) => cubit.load(),
+      expect: () => [
+        const CategoryFormLoadingState(),
+        isA<CategoryFormReadyState>()
+          .having((state) => state.coin.acronym, "coin", "USD")
+          .having((state) => state.coins, "coins", isA<List<CoinEntity>>()),
       ],
     );
 
