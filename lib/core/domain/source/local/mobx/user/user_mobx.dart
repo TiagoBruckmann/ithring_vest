@@ -3,6 +3,7 @@ import 'package:ithring_vest/core/domain/entities/user_entity.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/card/card_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/categories/category_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/releases/release_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/store_result.dart';
 import 'package:ithring_vest/core/domain/usecases/auth_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/financial_health_use_case.dart';
@@ -13,7 +14,7 @@ part 'user_mobx.g.dart';
 
 @lazySingleton
 class UserMobx extends _UserMobx with _$UserMobx {
-  UserMobx( super.accountMobx, super.categoryMobx, super.cardMobx, super.financialHealthUseCase, super.authUseCase );
+  UserMobx( super.accountMobx, super.categoryMobx, super.cardMobx, super.releaseMobx, super.financialHealthUseCase, super.authUseCase );
 
   /// Greeting key for an hour of the day (0-23): 5-11 morning, 12-17 afternoon, otherwise evening.
   static String greetingForHour( int hour ) {
@@ -34,10 +35,11 @@ abstract class _UserMobx with Store {
   final AccountMobx _accountMobx;
   final CategoryMobx _categoryMobx;
   final CardMobx _cardMobx;
+  final ReleaseMobx _releaseMobx;
   final FinancialHealthUseCase _financialHealthUseCase;
   final AuthUseCase _authUseCase;
 
-  _UserMobx( this._accountMobx, this._categoryMobx, this._cardMobx, this._financialHealthUseCase, this._authUseCase );
+  _UserMobx( this._accountMobx, this._categoryMobx, this._cardMobx, this._releaseMobx, this._financialHealthUseCase, this._authUseCase );
 
   @observable
   UserEntity user = UserEntity.empty();
@@ -81,6 +83,7 @@ abstract class _UserMobx with Store {
     await Future.wait([
       _accountMobx.getAccounts(forceRefresh: forceRefresh),
       _categoryMobx.getCategories(forceRefresh: forceRefresh),
+      _releaseMobx.getLastReleases(forceRefresh: forceRefresh),
     ]);
   }
 
@@ -108,6 +111,7 @@ abstract class _UserMobx with Store {
     _accountMobx.reset();
     _categoryMobx.reset();
     _cardMobx.reset();
+    _releaseMobx.reset();
     Session.user = UserEntity.empty();
     user = UserEntity.empty();
   }

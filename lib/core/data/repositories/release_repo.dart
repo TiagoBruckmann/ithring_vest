@@ -1,0 +1,39 @@
+import 'package:fpdart/fpdart.dart';
+import 'package:injectable/injectable.dart';
+import 'package:ithring_vest/core/data/datasource/release_data_source.dart';
+import 'package:ithring_vest/core/data/exceptions/exception_mapper.dart';
+import 'package:ithring_vest/core/data/model/release_model.dart';
+import 'package:ithring_vest/core/domain/entities/release_entity.dart';
+import 'package:ithring_vest/core/domain/failures/failure.dart';
+
+abstract class ReleaseRepo {
+  Future<Either<Failure, ReleaseEntity>> createRelease( ReleaseEntity release );
+  Future<Either<Failure, List<ReleaseEntity>>> getLastReleases( int limit );
+}
+
+@Injectable(as: ReleaseRepo)
+class ReleaseRepoImpl implements ReleaseRepo {
+  final ReleaseDataSource _dataSource;
+  ReleaseRepoImpl( this._dataSource );
+
+  @override
+  Future<Either<Failure, ReleaseEntity>> createRelease( ReleaseEntity release ) async {
+    try {
+      final model = ReleaseModel.fromEntity(release);
+      await _dataSource.createRelease(model);
+      return right(model);
+    } catch (e) {
+      return left(ExceptionMapper.toFailure(e));
+    }
+  }
+
+  @override
+  Future<Either<Failure, List<ReleaseEntity>>> getLastReleases( int limit ) async {
+    try {
+      final result = await _dataSource.getLastReleases(limit);
+      return right(result);
+    } catch (e) {
+      return left(ExceptionMapper.toFailure(e));
+    }
+  }
+}

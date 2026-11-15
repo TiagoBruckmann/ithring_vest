@@ -8,7 +8,7 @@ import 'package:ithring_vest/session.dart';
 
 abstract class CategoryDataSource {
   Future<List<CategoryModel>> getDefaultCategories();
-  Future<List<CategoryModel>> getUserCategories();
+  Future<List<CategoryModel>> getUserCategories( { String? monthKey } );
   Future<void> createUserCategories( List<CategoryModel> categories, { Map<String, dynamic>? userStatus } );
   Future<void> createUserCategory( CategoryModel category );
   Future<void> updateUserCategories( List<CategoryModel> categories, { Map<String, dynamic>? userStatus } );
@@ -26,7 +26,8 @@ class CategoryDataSourceImpl implements CategoryDataSource {
   static const moduleName = "Categories";
   static const int _batchLimit = 500;
 
-  CollectionReference<Map<String, dynamic>> _categories( String userId ) => db.collection("categories").doc(_currentMonthKey()).collection(userId);
+  /// [monthKey] (yyyy-MM) defaults to the current budget month.
+  CollectionReference<Map<String, dynamic>> _categories( String userId, { String? monthKey } ) => db.collection("categories").doc(monthKey ?? _currentMonthKey()).collection(userId);
 
   @override
   Future<List<CategoryModel>> getDefaultCategories() async {
@@ -47,11 +48,11 @@ class CategoryDataSourceImpl implements CategoryDataSource {
   }
 
   @override
-  Future<List<CategoryModel>> getUserCategories() async {
+  Future<List<CategoryModel>> getUserCategories( { String? monthKey } ) async {
     try {
       final userId = utils.validateUser(moduleName);
 
-      final snapshot = await _categories(userId).get();
+      final snapshot = await _categories(userId, monthKey: monthKey).get();
       return snapshot.docs
           .map((doc) => CategoryModel.fromJson(doc.data()))
           .toList()

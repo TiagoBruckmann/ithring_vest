@@ -15,8 +15,9 @@ class CategoryUseCase {
     return _repo.getDefaultCategories();
   }
 
-  Future<Either<Failure, List<CategoryEntity>>> getUserCategories() async {
-    return _repo.getUserCategories();
+  /// Categories of the budget month [monthKey] (yyyy-MM); the current month when null.
+  Future<Either<Failure, List<CategoryEntity>>> getUserCategories( { String? monthKey } ) async {
+    return _repo.getUserCategories(monthKey: monthKey);
   }
 
   /// When the user is in the categories register step, the step is advanced in the same write.

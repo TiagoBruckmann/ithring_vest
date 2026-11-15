@@ -1,0 +1,117 @@
+import 'package:fpdart/fpdart.dart';
+import 'package:injectable/injectable.dart';
+import 'package:ithring_vest/core/data/repositories/release_repo.dart';
+import 'package:ithring_vest/core/domain/entities/release_entity.dart';
+import 'package:ithring_vest/core/domain/enums/release_type_enum.dart';
+import 'package:ithring_vest/core/domain/failures/failure.dart';
+import 'package:ithring_vest/core/domain/source/local/app_clock.dart';
+import 'package:ithring_vest/design_system/formatters/coin_formatter.dart';
+
+@injectable
+class ReleaseUseCase {
+  final ReleaseRepo _repo;
+  final AppClock _clock;
+  ReleaseUseCase( this._repo, this._clock );
+
+  static const int descriptionMaxLength = 100;
+
+  /// Releases shown in the dashboard ("last transactions").
+  static const int lastReleasesLimit = 5;
+
+  Future<Either<Failure, List<ReleaseEntity>>> getLastReleases() async {
+    return _repo.getLastReleases(lastReleasesLimit);
+  }
+
+  /// i18n key of the problem with the description, or null when it is valid.
+  String? validateDescription( String value ) {
+    final description = value.trim();
+    if ( description.isEmpty || description.length > descriptionMaxLength ) {
+      return "validations.invalid.release_description";
+    }
+
+    return null;
+  }
+
+  /// Validates the product rules and saves the release with its effects on the balances.
+  Future<Either<Failure, ReleaseEntity>> createRelease( ReleaseEntity release ) async {
+    final error = _validate(release);
+    if ( error != null ) {
+      return left(BusinessRuleFailure(error));
+    }
+
+    return _repo.createRelease(release);
+  }
+
+  String? _validate( ReleaseEntity release ) {
+    final descriptionError = validateDescription(release.description);
+    if ( descriptionError != null ) {
+      return descriptionError;
+    }
+
+    if ( !_isValidAmount(release.amount) ) {
+      return "validations.invalid.release_amount";
+    }
+
+    // A future date is a scheduled release, which is not available yet.
+    if ( _day(release.date).isAfter(_day(_clock.now())) ) {
+      return "validations.invalid.release_date";
+    }
+
+    return switch ( release.type ) {
+      ReleaseTypeEnum.expense => _validateExpense(release),
+      ReleaseTypeEnum.revenue => _validateRevenue(release),
+      ReleaseTypeEnum.transfer => _validateTransfer(release),
+    };
+  }
+
+  String? _validateExpense( ReleaseEntity release ) {
+    if ( release.paymentMethodId.trim().isEmpty ) {
+      return "validations.required.release_payment_method";
+    }
+
+    if ( release.cardId.trim().isEmpty && release.accountId.trim().isEmpty ) {
+      return "validations.required.release_account";
+    }
+
+    return _requireCategory(release);
+  }
+
+  String? _validateRevenue( ReleaseEntity release ) {
+    if ( release.accountId.trim().isEmpty ) {
+      return "validations.required.release_account";
+    }
+
+    return _requireCategory(release);
+  }
+
+  String? _validateTransfer( ReleaseEntity release ) {
+    if ( release.accountId.trim().isEmpty || release.destinationAccountId.trim().isEmpty ) {
+      return "validations.required.release_transfer_accounts";
+    }
+
+    if ( release.accountId == release.destinationAccountId ) {
+      return "validations.invalid.release_same_account";
+    }
+
+    if ( !_isValidAmount(release.destinationAmount) ) {
+      return "validations.invalid.release_destination_amount";
+    }
+
+    return null;
+  }
+
+  String? _requireCategory( ReleaseEntity release ) {
+    if ( release.categoryId.trim().isEmpty ) {
+      return "validations.required.release_category";
+    }
+
+    return null;
+  }
+
+  bool _isValidAmount( int amount ) => amount > 0 && amount <= CoinFormatter.maxAmountInCents;
+
+  DateTime _day( DateTime value ) {
+    final local = value.toLocal();
+    return DateTime(local.year, local.month, local.day);
+  }
+}
