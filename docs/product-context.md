@@ -87,10 +87,34 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 
 ## 5. Lançamentos e investimentos
 
-- Tela de registro com **4 abas**: Despesa, Receita, Transferência e Investimento.
+- Tela de registro (módulo `releases`, item "Lançamento" da bottom bar) com as abas **Despesa, Receita e
+  Transferência**. A aba **Investimento** fica para uma próxima entrega.
+- Documentos em `releases/{yyyy-MM}/{uid}/{id}`, no **mês local da data do lançamento** (mesma regra das categorias).
+  Campos: `type` (`expense`/`revenue`/`transfer`), `description`, `amount` (int ×100, moeda da origem), `date` (ISO
+  UTC), `account_id`, `card_id`, `category_id`, `payment_method_id`, `destination_account_id`,
+  `destination_amount`, moeda da origem (`coin_*`) e do destino (`destination_coin_*`).
+- Efeitos, gravados numa **Transaction** junto com o lançamento:
+  - despesa no **crédito**: soma no `value_spent` do cartão (a conta não muda);
+  - demais despesas: subtrai do saldo da conta;
+  - receita: soma no saldo da conta;
+  - despesa e receita somam no `value_spent` da **categoria do mês da data** (e recalculam o `percentage`);
+  - transferência: subtrai da origem e soma o **valor recebido** no destino (sem categoria).
+- Saldo negativo e gasto acima do limite do cartão são **permitidos**; o card "Saldo após lançamento" mostra o valor
+  com a cor de alerta.
+- Regras do formulário: valor > 0 (até o máximo do `CoinFormatter`); descrição obrigatória com até 100 caracteres;
+  data hoje, ontem ou escolhida no calendário, **nunca futura** ("Agendar" é em breve); só contas ativas e cartões
+  ativos; destino da transferência diferente da origem. Se a categoria não existir no mês da data, o lançamento é
+  recusado.
+- A categoria precisa estar na **mesma moeda** da conta/cartão do lançamento (o seletor filtra pela moeda).
+- **Forma de pagamento** só na despesa, vinda da coleção `payment_methods`; receita e transferência não têm forma de
+  pagamento.
+- Parcelamento, recorrência e agendamento aparecem como "em breve". Não há edição nem exclusão de lançamentos
+  _(em aberto: desfazer os efeitos nos saldos)_.
+- O dashboard mostra os **5 lançamentos mais recentes do mês** ("Últimas transações").
 - Lançamento de **Investimento** atualiza **quantidade** e **preço médio** do ativo.
 - Classes de ativo: ações, FIIs, ETFs, renda fixa, cripto, internacionais e outras definidas no `ithring_vest_liquibase`.
-- Transferência entre contas de **moedas diferentes é permitida**, usando a taxa de conversão da Brapi.
+- Transferência entre contas de **moedas diferentes é permitida**. Enquanto não houver cotação, o usuário **informa o
+  valor recebido** no destino; com a Brapi, a taxa de conversão passará a ser usada.
 - Dados exibidos por ativo: ticker/identificação, quantidade, preço médio, preço atual e saldo.
 - Conta de investimentos pode ter vários ativos (área expansível). Estado vazio "Ativos (0)" deve ser visualmente distinto.
 - Lançamentos recorrentes/parcelados: existirão, regras _(em aberto)_.
@@ -176,16 +200,16 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 ## 9. Infraestrutura
 
 - **Não há back-end próprio nem Cloud Functions.** Toda regra de negócio roda no app.
-- Firestore Rules existem para controle de acesso, mas ficam **só no console do Firebase** (não há arquivo no repositório). Regra sugerida para a exclusão de conta: permitir `delete` em `accounts/{uid}/{uid}/{id}` só quando `resource.data.amount == 0` (subcontas e cartões são validados só no app). Para a exclusão de cartão: permitir `delete` em `cards/{uid}/{uid}/{id}` só quando `resource.data.value_spent == 0`. Para a exclusão de categoria: permitir `delete` em `categories/{month}/{uid}/{id}` só quando `resource.data.value_spent == 0` (o nome único no mês é validado só no app). As regras de desativação de conta (desativação das subcontas, cartão com gasto) são validadas só no app.
+- Firestore Rules existem para controle de acesso, mas ficam **só no console do Firebase** (não há arquivo no repositório). Regra sugerida para a exclusão de conta: permitir `delete` em `accounts/{uid}/{uid}/{id}` só quando `resource.data.amount == 0` (subcontas e cartões são validados só no app). Para a exclusão de cartão: permitir `delete` em `cards/{uid}/{uid}/{id}` só quando `resource.data.value_spent == 0`. Para a exclusão de categoria: permitir `delete` em `categories/{month}/{uid}/{id}` só quando `resource.data.value_spent == 0` (o nome único no mês é validado só no app). As regras de desativação de conta (desativação das subcontas, cartão com gasto) são validadas só no app. Para os lançamentos: `releases/{month}/{uid}/{id}` com `read` e `create` só para o próprio usuário e sem `update`/`delete` (não há edição nem exclusão); as validações de valor e de saldo ficam no app.
 - Ícones de contas e categorias vêm do Firestore (código do ícone): o build de release precisa de `--no-tree-shake-icons`.
 - `flutter_masked_text2` e todos os pacotes atuais do `pubspec.yaml` continuam na stack.
 - Conexão (app online-only): **bluetooth sozinho conta como sem internet**; junto com wifi, dados móveis ou outra conexão, é ignorado.
 
 ## 10. Estado atual
 
-- Coleção padrão `payment_methods` já existe no liquibase, mas ainda não é usada pelo app. _(em aberto: regra de uso)_
-- Nenhum módulo está pronto de fato. Módulos existentes: `auth`, `dashboard`, `wallet`, `categories` (listagem, criação, edição do limite e exclusão).
-- Ainda não implementados: Lançamentos, cotação Brapi, login com Google, OneSignal, tela de detalhes da saúde financeira e últimas transações (exibidas como "em breve").
+- Coleção padrão `payment_methods` é usada pela forma de pagamento das despesas (só leitura no app).
+- Nenhum módulo está pronto de fato. Módulos existentes: `auth`, `dashboard`, `wallet`, `categories` (listagem, criação, edição do limite e exclusão), `releases` (registro de despesa, receita e transferência).
+- Ainda não implementados: aba Investimento dos lançamentos, edição/exclusão de lançamentos, parcelamento, recorrência, agendamento, cotação Brapi, login com Google, OneSignal e tela de detalhes da saúde financeira.
 - Testes: meta de **100% de cobertura** de linhas em `lib/` (exceto arquivos gerados, `firebase_options.dart` e `main.dart`), com testes unitários, de widget, golden (light e dark) e de integração (`integration_test/`, UseCases mockados). Pacotes: `mocktail`, `bloc_test`, `fake_cloud_firestore`, `firebase_auth_mocks`, `firebase_core_platform_interface` e `integration_test`.
 - Fluxo de branches: a branch padrão é a `dev`; cada desenvolvimento é feito numa branch nova a partir dela, com PR para a `dev`. A `master` recebe só os merges de release.
 - Pontos que ainda violam as regras (não propagar):
