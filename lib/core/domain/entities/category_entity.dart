@@ -78,7 +78,8 @@ class CategoryEntity extends Equatable {
   bool get hasOwnCoin => ( coinAcronym ?? "" ).trim().isNotEmpty;
 
   /// Used percentage of the monthly limit, multiplied by 100 (same scale as
-  /// [CoinFormatter.intToPercentage]). Calculated at runtime: the persisted `percentage` is legacy.
+  /// [CoinFormatter.intToPercentage]). Calculated at runtime and persisted as `percentage` on every
+  /// write (kept for future use); the value read from the database is never written back.
   int get usedPercentage {
     if ( valueLimit <= 0 ) {
       return 0;
@@ -119,7 +120,8 @@ class CategoryEntity extends Equatable {
       "icon_color": icon?.color,
       "value_limit": valueLimit,
       "value_spent": valueSpent,
-      "percentage": percentage,
+      // Recalculated on every write (never the stale value read from the database).
+      "percentage": usedPercentage,
       "is_essential_expense": isEssentialExpense,
       "is_revenue": isRevenue,
       "created_at": DateTime.now().toUtc().toIso8601String(),
@@ -132,7 +134,7 @@ class CategoryEntity extends Equatable {
       ..._coinJson(),
       "value_limit": valueLimit,
       "value_spent": valueSpent,
-      "percentage": percentage,
+      "percentage": usedPercentage,
       "updated_at": DateTime.now().toUtc().toIso8601String(),
     };
   }

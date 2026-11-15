@@ -109,7 +109,8 @@ void main() {
       expect(json["icon_color"], testIcon.color);
       expect(json["value_limit"], 50000);
       expect(json["value_spent"], 1999);
-      expect(json["percentage"], 0);
+      // 19,99 of 500,00 = 3,99%.
+      expect(json["percentage"], 399);
       expect(json["is_essential_expense"], isTrue);
       expect(json["is_revenue"], isFalse);
       expect(DateTime.parse(json["created_at"] as String).isUtc, isTrue);
@@ -145,9 +146,21 @@ void main() {
       expect(json["coin_acronym"], "BRL");
       expect(json["value_limit"], 700);
       expect(json["value_spent"], 300);
-      expect(json["percentage"], 0);
+      // 3,00 of 7,00 = 42,85% (truncated).
+      expect(json["percentage"], 4285);
       expect(json.containsKey("name"), isFalse);
       expect(DateTime.parse(json["updated_at"] as String).isUtc, isTrue);
+    } );
+
+    test( 'should recalculate the percentage when the limit changes, ignoring the stored one', () {
+      // Arrange: stored as 50% of a 1.000,00 limit.
+      const stored = CategoryEntity("food", "food", null, false, true, 100000, 50000, 5000, 2);
+
+      // Act
+      final json = stored.copyWith(valueLimit: 200000).updateJson();
+
+      // Assert
+      expect(json["percentage"], 2500);
     } );
   } );
 
