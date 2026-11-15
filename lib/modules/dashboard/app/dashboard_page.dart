@@ -5,6 +5,7 @@ import 'package:ithring_vest/core/domain/enums/monthly_flow_type_enum.dart';
 import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/categories/category_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/releases/release_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/user/user_mobx.dart';
 import 'package:ithring_vest/core/routes/paths/auth_path.dart';
 import 'package:ithring_vest/design_system/widgets/bottom_navigation_bar_widget.dart';
@@ -13,6 +14,7 @@ import 'package:ithring_vest/design_system/widgets/exit_app_dialog.dart';
 import 'package:ithring_vest/design_system/widgets/financial_score_widget.dart';
 import 'package:ithring_vest/design_system/widgets/store_result_listener.dart';
 import 'package:ithring_vest/design_system/widgets/verify_connection_widget.dart';
+import 'package:ithring_vest/modules/dashboard/app/widgets/last_releases_widget.dart';
 import 'package:ithring_vest/modules/dashboard/app/widgets/monthly_flow_card_widget.dart';
 import 'package:ithring_vest/session.dart';
 
@@ -28,6 +30,7 @@ class _DashboardPageState extends State<DashboardPage> {
   final _categoryMobx = getIt<CategoryMobx>();
   final _accountMobx = getIt<AccountMobx>();
   final _userMobx = getIt<UserMobx>();
+  final _releaseMobx = getIt<ReleaseMobx>();
 
   static const String _hiddenValue = "••••••";
   bool _hideValues = false;
@@ -238,9 +241,9 @@ class _DashboardPageState extends State<DashboardPage> {
                       ),
                     ),
 
-                    Text(
-                      FlutterI18n.translate(context, "shared.coming_soon"),
-                      style: theme.textTheme.bodyMedium,
+                    LastReleasesWidget(
+                      releaseMobx: _releaseMobx,
+                      isHidden: _hideValues,
                     ),
 
                   ],
