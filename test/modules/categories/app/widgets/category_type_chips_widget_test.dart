@@ -38,6 +38,20 @@ void main() {
       expect(chip(tester, "Não essencial").labelStyle?.color, colors.nonEssentialExpense);
     } );
 
+    testWidgets( 'should fade the chips that are not selected', ( tester ) async {
+      // Arrange / Act
+      await pumpChips(tester, selected: CategoryTypeEnum.revenue, onSelected: ( _ ) {});
+
+      // Assert
+      double opacityOf( String label ) {
+        return tester.widget<AnimatedOpacity>(find.ancestor(of: find.widgetWithText(ChoiceChip, label), matching: find.byType(AnimatedOpacity))).opacity;
+      }
+
+      expect(opacityOf("Receita"), 1);
+      expect(opacityOf("Essencial"), CategoryTypeChipsWidget.unselectedOpacity);
+      expect(opacityOf("Não essencial"), CategoryTypeChipsWidget.unselectedOpacity);
+    } );
+
     testWidgets( 'should notify the tapped type', ( tester ) async {
       // Arrange
       CategoryTypeEnum? tapped;
