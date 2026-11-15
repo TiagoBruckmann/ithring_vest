@@ -373,7 +373,8 @@ abstract class _QuoteMobx with Store {
 - **`decimal_places` em `default_type_accounts`** é a **precisão da quantidade** do ativo (BTC = 8, ETH = 18, USDC = 6), não da moeda. Não use para formatar dinheiro. Quantidades com 18 casas **não cabem em `int` de 64 bits** como unidades mínimas (máx. ≈ 9,2 ETH): não modele quantidade de cripto como `int` sem decisão explícita.
 - Sem cotação, **não some moedas diferentes** (agregador, patrimônio, saúde financeira): veja `docs/product-context.md`. Com cotação, o patrimônio passa a ser exibido na **moeda padrão do usuário** (`users.coin_acronym`), convertido pela cotação do momento.
 - Cotações da Brapi são decimais: converta com **arredondamento explícito e documentado**, em **um único ponto**, nunca espalhado pela UI.
-- **Legado:** `AccountEntity.amount` e os valores de `CardEntity` ainda são `String` mascarada; use os getters em centavos e não propague o padrão. Os percentuais de cartão e categoria ainda são gravados no banco.
+- **Legado:** `AccountEntity.amount` e os valores de `CardEntity` ainda são `String` mascarada; use os getters em centavos e não propague o padrão.
+- **`percentage` de cartão e categoria:** gravado de propósito (uso futuro), mas sempre **recalculado em toda gravação** pelo `usedPercentage` da entity; nunca regrave o valor lido do banco. A UI exibe o `usedPercentage`.
 
 ### 7.3 Datas e horas
 

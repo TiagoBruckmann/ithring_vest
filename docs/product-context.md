@@ -103,6 +103,10 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 - O cartão é vinculado a uma conta **pai ou independente** (o seletor não exibe as contas filhas) e usa a moeda dela.
   Na edição, um cartão já vinculado a uma conta filha mantém o vínculo (nunca é re-vinculado sem ação do usuário).
 - Percentual usado do cartão = gasto ÷ limite, recalculado a cada gravação.
+- O campo `percentage` de cartões e categorias é gravado **de propósito** (será usado em funcionalidades futuras),
+  na escala ×100 do `CoinFormatter.intToPercentage` (5000 = 50%). Ele **precisa ser recalculado em toda gravação**
+  (criação e atualização: `CardEntity.usedPercentage` / `CategoryEntity.usedPercentage`); nunca regrave o valor lido do
+  banco. A UI continua exibindo o valor calculado em tempo de execução.
 - Bloquear/desbloquear cartão é **controle interno** do app. **Não há integração com bancos.**
 - **Não é permitido excluir** um cartão com gasto (`value_spent != 0`); o usuário vê uma mensagem com o motivo.
   A exclusão fica na edição do cartão, com confirmação.
@@ -115,7 +119,8 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 - Categorias de gasto: essenciais e não essenciais. Os documentos ficam por mês (`categories/{yyyy-MM}`), usando o mês **local** do usuário.
 - **Listagem de categorias** (item "Categorias" da bottom bar): filtros Todas / Essenciais / Não essenciais / Receitas e
   busca local pelo nome traduzido. O percentual usado (gasto ÷ limite) é **calculado em tempo de execução**
-  (`CategoryEntity.usedPercentage`); o campo `percentage` gravado não é exibido. Limite 0 mostra 0%; acima de 100%
+  (`CategoryEntity.usedPercentage`); o campo `percentage` gravado não é exibido, mas é recalculado a cada gravação
+  (veja a regra do `percentage` acima). Limite 0 mostra 0%; acima de 100%
   mostra o valor real e a barra fica cheia. Card "Saúde Financeira" ainda é "em breve".
 - **Criação de categoria** ("Nova categoria" na listagem): uma categoria por vez, numa única tela (diferente do
   onboarding, que cria N de uma vez). Campos: nome, tipo (Receita / Essencial / Não essencial), moeda (padrão: a do
@@ -184,7 +189,6 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 - Testes: meta de **100% de cobertura** de linhas em `lib/` (exceto arquivos gerados, `firebase_options.dart` e `main.dart`), com testes unitários, de widget, golden (light e dark) e de integração (`integration_test/`, UseCases mockados). Pacotes: `mocktail`, `bloc_test`, `fake_cloud_firestore`, `firebase_auth_mocks`, `firebase_core_platform_interface` e `integration_test`.
 - Fluxo de branches: a branch padrão é a `dev`; cada desenvolvimento é feito numa branch nova a partir dela, com PR para a `dev`. A `master` recebe só os merges de release.
 - Pontos que ainda violam as regras (não propagar):
-  - percentuais de cartão e categoria (`percentage`) ainda são gravados no banco;
   - `FieldsValidationUtils` traduz mensagens usando `Session.globalContext`.
 
 ## 11. Referências visuais

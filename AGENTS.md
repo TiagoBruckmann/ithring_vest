@@ -134,7 +134,7 @@ Em caso de ambiguidade que afete regra de negócio, segurança ou dados financei
 - Qualquer mudança que exija nova regra no Firestore Security Rules (ficam só no console) ou dado novo nas coleções padrão (feito no liquibase).
 - Alterar configuração do Firebase/App Check/OneSignal, `analysis_options.yaml`, CI (GitHub Actions), `android/` ou `ios/`.
 - Mudar regras de cálculo financeiro, arredondamento, conversão de moeda, estratégia de cotação ou fórmula da pontuação.
-- Refatorar código legado (ex.: valores de `AccountEntity`/`CardEntity` como `String` mascarada, `percentage` gravado em cartão/categoria, `Session.globalContext` no `FieldsValidationUtils`).
+- Refatorar código legado (ex.: valores de `AccountEntity`/`CardEntity` como `String` mascarada, `Session.globalContext` no `FieldsValidationUtils`).
 - Refatorações amplas ou renomeações em massa.
 
 ### 🚫 Nunca
