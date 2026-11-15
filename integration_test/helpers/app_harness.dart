@@ -5,13 +5,17 @@ import 'package:fpdart/fpdart.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/entities/card_entity.dart';
 import 'package:ithring_vest/core/domain/entities/category_entity.dart';
+import 'package:ithring_vest/core/domain/entities/release_entity.dart';
 import 'package:ithring_vest/core/domain/entities/user_entity.dart';
+import 'package:ithring_vest/core/domain/enums/release_type_enum.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
+import 'package:ithring_vest/core/domain/source/local/app_clock.dart';
 import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/card/card_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/categories/category_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/connection/connection_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/releases/release_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/user/user_mobx.dart';
 import 'package:ithring_vest/core/domain/usecases/account_aggregator.dart';
 import 'package:ithring_vest/core/domain/usecases/account_use_case.dart';
@@ -20,6 +24,8 @@ import 'package:ithring_vest/core/domain/usecases/card_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/category_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/coin_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/financial_health_use_case.dart';
+import 'package:ithring_vest/core/domain/usecases/payment_method_use_case.dart';
+import 'package:ithring_vest/core/domain/usecases/release_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/type_account_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/user_use_case.dart';
 import 'package:ithring_vest/core/routes/paths/auth_path.dart';
@@ -30,6 +36,7 @@ import 'package:ithring_vest/modules/auth/app/login/cubit/login_cubit.dart';
 import 'package:ithring_vest/modules/auth/app/register/cubit/register_cubit.dart';
 import 'package:ithring_vest/modules/auth/app/splash/cubit/splash_cubit.dart';
 import 'package:ithring_vest/modules/categories/app/cubit/category_form_cubit.dart';
+import 'package:ithring_vest/modules/releases/app/cubit/release_form_cubit.dart';
 import 'package:ithring_vest/session.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:overlay_support/overlay_support.dart';
@@ -54,6 +61,7 @@ Future<void> setUpFlowEnvironment() async {
   registerFallbackValue(const CardEntity.empty());
   registerFallbackValue(<CategoryEntity>[]);
   registerFallbackValue(const CategoryEntity.empty());
+  registerFallbackValue(ReleaseEntity(type: ReleaseTypeEnum.expense, description: "", amount: 0, date: DateTime(2026), coin: brl));
 }
 
 /// The real app wiring (stores, cubits, router, theme, i18n) with every UseCase mocked.
@@ -69,6 +77,11 @@ class AppHarness {
   final MockCoinUseCase coinUseCase = MockCoinUseCase();
   final MockTypeAccountUseCase typeAccountUseCase = MockTypeAccountUseCase();
   final MockUserUseCase userUseCase = MockUserUseCase();
+  final MockReleaseUseCase releaseUseCase = MockReleaseUseCase();
+  final MockPaymentMethodUseCase paymentMethodUseCase = MockPaymentMethodUseCase();
+
+  /// Releases returned for the dashboard ("last transactions").
+  List<ReleaseEntity> releases = [];
 
   /// Backing map of the mocked flutter_secure_storage.
   late Map<String, String> secureStorage;
@@ -83,6 +96,7 @@ class AppHarness {
   AccountMobx get accountMobx => getIt<AccountMobx>();
   CardMobx get cardMobx => getIt<CardMobx>();
   CategoryMobx get categoryMobx => getIt<CategoryMobx>();
+  ReleaseMobx get releaseMobx => getIt<ReleaseMobx>();
 
   Future<void> setUp({ Map<String, String>? storage }) async {
     await getIt.reset();
@@ -115,14 +129,19 @@ class AppHarness {
       ..registerFactory<CoinUseCase>(() => coinUseCase)
       ..registerFactory<TypeAccountUseCase>(() => typeAccountUseCase)
       ..registerFactory<UserUseCase>(() => userUseCase)
+      ..registerFactory<ReleaseUseCase>(() => releaseUseCase)
+      ..registerFactory<PaymentMethodUseCase>(() => paymentMethodUseCase)
+      ..registerLazySingleton<AppClock>(() => const AppClock())
+      ..registerLazySingleton<ReleaseMobx>(() => ReleaseMobx(getIt()))
       ..registerLazySingleton<CategoryMobx>(() => CategoryMobx(getIt(), getIt()))
       ..registerLazySingleton<AccountMobx>(() => AccountMobx(getIt(), getIt(), getIt(), getIt()))
       ..registerLazySingleton<CardMobx>(() => CardMobx(getIt(), getIt()))
-      ..registerLazySingleton<UserMobx>(() => UserMobx(getIt(), getIt(), getIt(), getIt(), getIt()))
+      ..registerLazySingleton<UserMobx>(() => UserMobx(getIt(), getIt(), getIt(), getIt(), getIt(), getIt()))
       ..registerFactory<SplashCubit>(() => SplashCubit(getIt(), getIt()))
       ..registerFactory<LoginCubit>(() => LoginCubit(getIt(), getIt()))
       ..registerFactory<RegisterCubit>(() => RegisterCubit(getIt(), getIt(), getIt(), getIt(), getIt()))
-      ..registerFactory<CategoryFormCubit>(() => CategoryFormCubit(getIt(), getIt()));
+      ..registerFactory<CategoryFormCubit>(() => CategoryFormCubit(getIt(), getIt()))
+      ..registerFactory<ReleaseFormCubit>(() => ReleaseFormCubit(getIt(), getIt(), getIt(), getIt(), getIt(), getIt(), getIt()));
   }
 
   void _stubDefaults() {
@@ -147,6 +166,15 @@ class AppHarness {
     when(accountUseCase.getUserAccounts).thenAnswer((_) async => right(hierarchy(accounts)));
     when(() => accountUseCase.getUserAccounts(isBlockedFilter: true)).thenAnswer((_) async => right(hierarchy(inactiveAccounts)));
     when(cardUseCase.getCards).thenAnswer((_) async => right(List.of(cards)));
+
+    when(releaseUseCase.getLastReleases).thenAnswer((_) async => right(List.of(releases)));
+    when(paymentMethodUseCase.getPaymentMethods).thenAnswer((_) async => right(paymentMethods));
+    when(() => categoryUseCase.getUserCategories(monthKey: any(named: "monthKey"))).thenAnswer((_) async => right(userCategories()));
+    // Pure rule (description length): keeps the real behavior.
+    when(() => releaseUseCase.validateDescription(any())).thenAnswer((invocation) {
+      final value = ( invocation.positionalArguments.first as String ).trim();
+      return ( value.isEmpty || value.length > ReleaseUseCase.descriptionMaxLength ) ? "validations.invalid.release_description" : null;
+    });
 
     // Pure rule (closing day before due day): keeps the real behavior.
     when(() => cardUseCase.isValidDates(any())).thenAnswer((invocation) {
