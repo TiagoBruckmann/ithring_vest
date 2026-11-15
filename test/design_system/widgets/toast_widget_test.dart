@@ -73,7 +73,7 @@ void main() {
       await showAndPump( tester, () => showInfo( 'info' ) );
 
       // Assert
-      expect( toastBackground( tester, Icons.info_outline ), theme.colorScheme.inversePrimary );
+      expect( toastBackground( tester, Icons.info_outline ), theme.colorScheme.tertiaryContainer );
       await settleToasts( tester );
     } );
 
