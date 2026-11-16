@@ -1,26 +1,40 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
+import 'package:ithring_vest/core/domain/entities/coin_entity.dart';
 import 'package:ithring_vest/core/domain/entities/release_entity.dart';
 import 'package:ithring_vest/design_system/style/release_type_style.dart';
 import 'package:ithring_vest/session.dart';
 
-/// One of the last releases of the dashboard: description, date and signed amount.
+/// A release of a list: description, date (or type) and signed amount.
+/// A transfer to another currency shows the amount received at the destination, with the amount
+/// sent (in the currency of the origin) below it.
 class ReleaseTileWidget extends StatelessWidget {
   final ReleaseEntity release;
   final bool isHidden;
-  const ReleaseTileWidget({ super.key, required this.release, this.isHidden = false });
+
+  /// Lists already grouped by day show the type of the release instead of the date.
+  final bool showDate;
+  const ReleaseTileWidget({ super.key, required this.release, this.isHidden = false, this.showDate = true });
 
   static const String hiddenValue = "••••••";
 
-  String _amount() {
-    final coin = release.coin;
-    final value = Session.coinFormatter.intToCoin(
-      release.amount,
+  static String _format( int value, CoinEntity coin ) {
+    return Session.coinFormatter.intToCoin(
+      value,
       leftSymbol: coin.symbol,
       thousandSeparator: coin.thousandSeparator,
       decimalSeparator: coin.decimalSeparator,
       decimalPlaces: coin.decimalPlaces,
     );
+  }
+
+  String _amount() {
+    final destinationCoin = release.destinationCoin;
+    if ( release.isCrossCurrencyTransfer && destinationCoin != null ) {
+      return _format(release.destinationAmount, destinationCoin);
+    }
+
+    final value = _format(release.amount, release.coin);
 
     if ( release.type.isExpense ) {
       return "- $value";
@@ -33,6 +47,15 @@ class ReleaseTileWidget extends StatelessWidget {
     return value;
   }
 
+  /// Amount sent in the currency of the origin, only for a transfer to another currency.
+  String? _originAmount() {
+    if ( isHidden || !release.isCrossCurrencyTransfer ) {
+      return null;
+    }
+
+    return _format(release.amount, release.coin);
+  }
+
   @override
   Widget build(BuildContext context) {
 
@@ -40,11 +63,12 @@ class ReleaseTileWidget extends StatelessWidget {
     final color = ReleaseTypeStyle.colorOf(context, release.type);
     final date = MaterialLocalizations.of(context).formatMediumDate(release.date.toLocal());
     final amount = ( isHidden ) ? hiddenValue : _amount();
+    final originAmount = _originAmount();
     final type = FlutterI18n.translate(context, "pages.releases.types.${release.type.name}");
 
     return Semantics(
       container: true,
-      label: "$type, ${release.description}, $date, $amount",
+      label: "$type, ${release.description}, $date, $amount${( originAmount == null ) ? "" : ", $originAmount"}",
       excludeSemantics: true,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
@@ -71,7 +95,7 @@ class ReleaseTileWidget extends StatelessWidget {
                   ),
 
                   Text(
-                    date,
+                    ( showDate ) ? date : type,
                     style: theme.textTheme.bodySmall,
                   ),
 
@@ -79,12 +103,25 @@ class ReleaseTileWidget extends StatelessWidget {
               ),
             ),
 
-            Text(
-              amount,
-              style: theme.textTheme.bodyLarge?.copyWith(
-                color: color,
-                fontWeight: FontWeight.bold,
-              ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+
+                Text(
+                  amount,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    color: color,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+
+                if ( originAmount != null )
+                  Text(
+                    originAmount,
+                    style: theme.textTheme.bodySmall,
+                  ),
+
+              ],
             ),
 
           ],

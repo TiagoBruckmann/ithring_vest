@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ithring_vest/core/domain/entities/coin_entity.dart';
 import 'package:ithring_vest/core/domain/entities/release_entity.dart';
 import 'package:ithring_vest/core/domain/enums/release_type_enum.dart';
 
@@ -64,6 +65,25 @@ void main() {
       expect(release.accountDeltas, {"checking": -100000, "avenue": 19826});
       expect(release.cardDelta, 0);
       expect(release.categoryDelta, 0);
+    } );
+  } );
+
+  group( 'ReleaseEntity.isCrossCurrencyTransfer', () {
+    test( 'should be true only for a transfer to another ISO currency', () {
+      // Act / Assert
+      expect(buildRelease(type: ReleaseTypeEnum.transfer, destinationCoin: usd).isCrossCurrencyTransfer, isTrue);
+      expect(buildRelease(type: ReleaseTypeEnum.transfer, destinationCoin: brl).isCrossCurrencyTransfer, isFalse);
+      expect(buildRelease(type: ReleaseTypeEnum.transfer).isCrossCurrencyTransfer, isFalse);
+      expect(buildRelease(destinationCoin: usd).isCrossCurrencyTransfer, isFalse);
+    } );
+
+    test( 'should compare the ISO code, never the symbol', () {
+      // Arrange: same "$" symbol, different currencies.
+      const cad = CoinEntity(name: "coins.CAD", acronym: "CAD", symbol: "\$", thousandSeparator: ",", decimalSeparator: ".", decimalPlaces: 2);
+      final release = buildRelease(type: ReleaseTypeEnum.transfer, coin: usd, destinationCoin: cad);
+
+      // Act / Assert
+      expect(release.isCrossCurrencyTransfer, isTrue);
     } );
   } );
 

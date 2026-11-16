@@ -8,6 +8,7 @@ import 'package:ithring_vest/core/domain/source/local/mobx/releases/release_mobx
 import 'package:ithring_vest/modules/dashboard/app/widgets/last_releases_widget.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../../../helpers/fixtures/coin_fixtures.dart';
 import '../../../../helpers/fixtures/release_fixtures.dart';
 import '../../../../helpers/mocks.dart';
 import '../../../../helpers/modules_test_helpers.dart';
@@ -21,6 +22,7 @@ void main() {
         buildRelease(id: "a"),
         buildRelease(id: "b", type: ReleaseTypeEnum.revenue, description: "Salário de maio", amount: 500000),
         buildRelease(id: "c", type: ReleaseTypeEnum.transfer, description: "Reserva", amount: 10000),
+        buildRelease(id: "d", type: ReleaseTypeEnum.transfer, description: "Envio para o exterior", amount: 100000, destinationAmount: 19826, destinationCoin: usd),
       ]));
       final store = ReleaseMobx(useCase);
       await store.getLastReleases();

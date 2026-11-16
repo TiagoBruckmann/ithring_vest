@@ -50,6 +50,12 @@ class ReleaseEntity extends Equatable {
 
   bool get isCredit => type.isExpense && cardId.trim().isNotEmpty;
 
+  /// Transfer to an account in another currency, compared by the ISO code (never by the symbol).
+  bool get isCrossCurrencyTransfer {
+    final destination = destinationCoin;
+    return type.isTransfer && destination != null && destination.acronym != coin.acronym;
+  }
+
   /// Budget month of the release (local month of [date]), e.g. "2026-11".
   String get monthKey => monthKeyOf(date);
 
