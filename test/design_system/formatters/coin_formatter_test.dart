@@ -137,7 +137,13 @@ void _additionalCoinFormatterTests() {
       final result = formatter.intToCoin( -1050, leftSymbol: 'R\$', thousandSeparator: '.', decimalSeparator: ',', decimalPlaces: 2 );
 
       // Assert
-      expect( result, contains( '10,50' ) );
+      expect( result, '-R\$ 10,50' );
+    } );
+
+    test( 'should keep the sign of negative values with thousands and without decimal places', () {
+      // Act / Assert
+      expect( formatter.intToCoin( -123456789, leftSymbol: 'R\$', thousandSeparator: '.', decimalSeparator: ',', decimalPlaces: 2 ), '-R\$ 1.234.567,89' );
+      expect( formatter.doubleToCoin( -1000, leftSymbol: '¥', thousandSeparator: ',', decimalSeparator: '.', decimalPlaces: 0 ), '-¥ 1,000' );
     } );
   } );
 
@@ -172,6 +178,17 @@ void _additionalCoinFormatterTests() {
   } );
 
   group( 'CoinFormatter.maskToInt edge cases', () {
+    test( 'should read the sign of a negative formatted value (round trip of intToCoin)', () {
+      // Arrange
+      final masked = formatter.intToCoin( -123456, leftSymbol: 'R\$', thousandSeparator: '.', decimalSeparator: ',', decimalPlaces: 2 );
+
+      // Act / Assert
+      expect( formatter.maskToInt( masked, thousandSeparator: '.', decimalSeparator: ',' ), -123456 );
+      expect( formatter.maskToInt( '-\$ 1,000.50', thousandSeparator: ',', decimalSeparator: '.' ), -100050 );
+      expect( formatter.maskToInt( '-R\$ 10,50' ), -1050 );
+      expect( formatter.maskToDouble( '-R\$ 10,50' ), -10.5 );
+    } );
+
     test( 'should return zero when the text has more than one decimal point', () {
       // Act / Assert
       expect( formatter.maskToInt( '1.2.3' ), 0 );
