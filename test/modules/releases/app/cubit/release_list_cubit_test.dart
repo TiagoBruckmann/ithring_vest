@@ -39,6 +39,14 @@ void main() {
     when(() => useCase.getMonthReleases(month, after: after)).thenAnswer((_) async => right(releases));
   }
 
+  group( 'ReleaseListState', () {
+    test( 'should have no props in the initial state', () {
+      // Act / Assert
+      expect(const ReleaseListInitialState().props, isEmpty);
+      expect(ReleaseListCubit(useCase, FixedClock(releaseNow)).state, const ReleaseListInitialState());
+    } );
+  } );
+
   group( 'ReleaseListCubit.load', () {
     blocTest<ReleaseListCubit, ReleaseListState>(
       'should load the first page of the current month',
