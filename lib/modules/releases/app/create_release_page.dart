@@ -9,6 +9,9 @@ import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx
 import 'package:ithring_vest/core/domain/source/local/mobx/card/card_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/categories/category_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/releases/release_mobx.dart';
+import 'package:ithring_vest/core/routes/paths/dash_path.dart';
+import 'package:ithring_vest/design_system/widgets/bottom_navigation_bar_widget.dart';
+import 'package:ithring_vest/design_system/widgets/exit_app_dialog.dart';
 import 'package:ithring_vest/design_system/widgets/toast_widget.dart';
 import 'package:ithring_vest/design_system/widgets/verify_connection_widget.dart';
 import 'package:ithring_vest/modules/releases/app/cubit/release_form_cubit.dart';
@@ -32,7 +35,8 @@ class CreateReleasePage extends StatelessWidget {
       unawaited(getIt<CardMobx>().getCards(forceRefresh: true));
       unawaited(getIt<CategoryMobx>().getCategories(forceRefresh: true));
       unawaited(getIt<ReleaseMobx>().getLastReleases(forceRefresh: true));
-      Session.navigation.pop();
+      // The page is a bottom bar tab: the dashboard shows the new release in the last transactions.
+      Session.navigation.go(DashPath().dashboard);
     }
   }
 
@@ -54,8 +58,13 @@ class CreateReleasePage extends StatelessWidget {
           final isSaving = state is ReleaseFormReadyState && state.isSaving;
 
           return VerifyConnectionWidget(
+            popFunction: () => showExitAppDialog(context),
+            canPop: false,
             isLoading: state is! ReleaseFormReadyState || isSaving,
             keyAppBar: "pages.releases.titles.${type.name}",
+            bottomNavigationBar: const BottomNavigationBarWidget(
+              selectedIndex: 2,
+            ),
             child: ( state is ReleaseFormReadyState )
               ? ReleaseFormWidget(cubit: cubit, state: state, today: today)
               : const SizedBox.shrink(),

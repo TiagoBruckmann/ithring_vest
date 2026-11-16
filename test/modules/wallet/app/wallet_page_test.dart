@@ -242,5 +242,19 @@ void main() {
       // Assert
       expect(find.text(routePlaceholder(WalletPath().addCard)), findsOneWidget);
     } );
+
+    testWidgets( 'should ask to close the app when the back button is pressed', ( tester ) async {
+      // Arrange
+      stubWallet();
+      await pumpWallet(tester);
+
+      // Act
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.byType(WalletPage), findsOneWidget);
+    } );
   } );
 }

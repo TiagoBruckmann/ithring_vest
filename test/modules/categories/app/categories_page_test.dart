@@ -261,5 +261,19 @@ void main() {
       // Assert
       expect(find.text(routePlaceholder(CategoriesPath().addCategory)), findsOneWidget);
     } );
+
+    testWidgets( 'should ask to close the app when the back button is pressed', ( tester ) async {
+      // Arrange
+      stubCategories();
+      await pumpApp(tester, const CategoriesPage(), routes: [CategoriesPath().addCategory]);
+
+      // Act
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.byType(CategoriesPage), findsOneWidget);
+    } );
   } );
 }

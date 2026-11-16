@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/routes/paths/categories_path.dart';
@@ -37,7 +35,7 @@ class BottomNavigationBarWidget extends StatelessWidget {
             }
 
             if ( index == 2 ) {
-              unawaited(Session.navigation.push(ReleasesPath().createRelease));
+              Session.navigation.go(ReleasesPath().createRelease);
               return;
             }
 

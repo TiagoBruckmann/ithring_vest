@@ -9,9 +9,10 @@ import 'package:ithring_vest/core/domain/entities/category_entity.dart';
 import 'package:ithring_vest/core/domain/entities/release_entity.dart';
 import 'package:ithring_vest/core/domain/enums/release_type_enum.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
+import 'package:ithring_vest/core/routes/paths/dash_path.dart';
 import 'package:ithring_vest/core/routes/paths/releases_path.dart';
+import 'package:ithring_vest/design_system/widgets/bottom_navigation_bar_widget.dart';
 import 'package:ithring_vest/modules/releases/routes/releases_route.dart';
-import 'package:ithring_vest/session.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../helpers/fixtures/coin_fixtures.dart';
@@ -35,17 +36,17 @@ void main() {
 
   tearDown( () async => env.tearDown() );
 
-  /// Opens the page over a home route, as the bottom bar does, so the save can pop it.
+  /// Opens the page as a bottom bar tab (no route below it); the save goes to the dashboard.
   Future<void> openPage( WidgetTester tester, { ReleaseTypeEnum? type } ) async {
     await pumpRouterApp(
       tester,
-      initialLocation: "/",
+      initialLocation: ReleasesPath().createRelease,
+      initialExtra: type,
       routes: [
-        GoRoute(path: "/", builder: ( context, state ) => const Scaffold(body: Text("home"))),
+        GoRoute(path: DashPath().dashboard, builder: ( context, state ) => const Scaffold(body: Text("home"))),
         ...ReleasesRoute.getInstance().routes,
       ],
     );
-    unawaited(Session.navigation.push(ReleasesPath().createRelease, object: type));
     await tester.pumpAndSettle();
   }
 
@@ -87,6 +88,30 @@ void main() {
       expect(find.text("Agendar (em breve)"), findsOneWidget);
       expect(find.text("Saldo após lançamento"), findsOneWidget);
       expect(find.text("Registrar despesa"), findsOneWidget);
+    } );
+
+    testWidgets( 'should show the bottom bar with the release item selected and no back button', ( tester ) async {
+      // Act
+      await openPage(tester);
+
+      // Assert
+      final bar = tester.widget<BottomNavigationBarWidget>(find.byType(BottomNavigationBarWidget));
+      expect(bar.selectedIndex, 2);
+      expect(find.byIcon(Icons.add_circle), findsOneWidget);
+      expect(find.byType(BackButton), findsNothing);
+    } );
+
+    testWidgets( 'should ask to close the app when the back button is pressed', ( tester ) async {
+      // Arrange
+      await openPage(tester);
+
+      // Act
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.text("Nova despesa"), findsOneWidget);
     } );
 
     testWidgets( 'should open in the tab informed by the route', ( tester ) async {
@@ -203,9 +228,9 @@ void main() {
 
       // Assert
       expect(find.text("O saldo da conta ficará negativo."), findsOneWidget);
-      // R$ 1.500,00 - R$ 2.000,00, formatted by the CoinFormatter.
-      final negative = Session.coinFormatter.intToCoin(-50000, leftSymbol: brl.symbol, thousandSeparator: brl.thousandSeparator, decimalSeparator: brl.decimalSeparator, decimalPlaces: brl.decimalPlaces);
-      expect(find.text(negative), findsOneWidget);
+      // R$ 1.500,00 - R$ 2.000,00: the sign must be shown.
+      expect(find.text("-R\$ 500,00"), findsOneWidget);
+      expect(find.text("R\$ 500,00"), findsNothing);
     } );
 
     testWidgets( 'should choose a category hidden in the row through "see all"', ( tester ) async {
