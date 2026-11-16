@@ -15,31 +15,33 @@ class PaymentMethodChipsWidget extends StatelessWidget {
 
     final theme = Theme.of(context);
 
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        spacing: 8,
+        children: [
 
-        for ( final method in paymentMethods )
-          ChoiceChip(
-            label: Text(FlutterI18n.translate(context, method.name)),
-            selected: method == selected,
-            showCheckmark: false,
-            onSelected: ( _ ) => onSelected(method),
-            labelStyle: theme.textTheme.bodyMedium?.copyWith(
-              color: ( method == selected ) ? color : null,
-              fontWeight: ( method == selected ) ? FontWeight.w600 : null,
+          for ( final method in paymentMethods )
+            ChoiceChip(
+              label: Text(FlutterI18n.translate(context, method.name)),
+              selected: method == selected,
+              showCheckmark: false,
+              onSelected: ( _ ) => onSelected(method),
+              labelStyle: theme.textTheme.bodyMedium?.copyWith(
+                color: ( method == selected ) ? color : null,
+                fontWeight: ( method == selected ) ? FontWeight.w600 : null,
+              ),
+              selectedColor: color.withValues(alpha: 0.2),
+              side: BorderSide(
+                color: ( method == selected ) ? color : theme.colorScheme.onSurface.withValues(alpha: 0.2),
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
             ),
-            selectedColor: color.withValues(alpha: 0.2),
-            side: BorderSide(
-              color: ( method == selected ) ? color : theme.colorScheme.onSurface.withValues(alpha: 0.2),
-            ),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-          ),
 
-      ],
+        ],
+      ),
     );
   }
 }
