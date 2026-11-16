@@ -39,6 +39,7 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
   - o parse de valores mascarados usa os **separadores da moeda do documento** (`maskToInt(value, thousandSeparator:, decimalSeparator:)`);
   - a conversão texto → `int` é feita com aritmética inteira (sem erro de `double`: `R$ 19,99` → `1999`) e **trunca** o que passar da 2ª casa decimal;
   - **valor máximo: 999.999.999.999,99** em qualquer moeda (`CoinFormatter.maxAmountInCents`). Os campos de valor (saldo da conta, limite do cartão e da categoria) mostram "valor acima do máximo"; o `CoinFormatter` nunca devolve 0 nem valor negativo por estouro (lança `FormatException`). O campo mascarado (`flutter_masked_text2`) já ignora dígitos acima do teto;
+  - valores negativos (ex.: saldo negativo) são exibidos com o sinal antes do símbolo (`-R$ 500,00`) e lidos de volta pelo `maskToInt` preservando o sinal;
   - armazenar na menor unidade real de cada moeda (JPY sem centavos) _(em aberto)_.
 - **Enquanto não houver cotação**, valores em moedas diferentes **não são somados**:
   - o agregador da conta pai soma só as filhas na mesma moeda do pai;
@@ -110,7 +111,19 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
   pagamento.
 - Parcelamento, recorrência e agendamento aparecem como "em breve". Não há edição nem exclusão de lançamentos
   _(em aberto: desfazer os efeitos nos saldos)_.
-- O dashboard mostra os **5 lançamentos mais recentes do mês** ("Últimas transações").
+- O dashboard mostra os **5 lançamentos mais recentes do mês** ("Últimas transações"). Uma transferência entre
+  moedas diferentes (comparadas pelo código ISO) mostra o **valor recebido** no destino e, abaixo, o valor enviado na
+  moeda de origem; com os valores ocultos, aparece só o valor mascarado.
+- Depois de registrar um lançamento, o app vai para o dashboard.
+- **Tela "Lançamentos"** (botão "Ver todos" ao lado de "Últimas transações" no dashboard): todos os lançamentos de um
+  mês de orçamento, do mais recente para o mais antigo, **agrupados por dia** (cabeçalho `dd/MM`; o tile mostra o tipo
+  no lugar da data).
+  - Paginação por **rolagem infinita**, **15 por página** (`ReleaseUseCase.pageSize`); o cursor é o documento do último
+    lançamento carregado (`startAfterDocument`), que desempata datas iguais pelo id. Se a próxima página falhar, a lista
+    mostra "Tentar novamente" no fim e **não** repete o pedido sozinha.
+  - **Seletor de mês** (‹ mês ›): abre no mês corrente; volta livremente; não avança além do mês corrente.
+  - Abre com os valores **ocultos se estiverem ocultos no dashboard**, e tem o próprio botão de mostrar/ocultar.
+  - É aberta por cima do dashboard (com voltar e sem bottom bar); toque no lançamento ainda não faz nada (não há edição).
 - Lançamento de **Investimento** atualiza **quantidade** e **preço médio** do ativo.
 - Classes de ativo: ações, FIIs, ETFs, renda fixa, cripto, internacionais e outras definidas no `ithring_vest_liquibase`.
 - Transferência entre contas de **moedas diferentes é permitida**. Enquanto não houver cotação, o usuário **informa o
@@ -195,6 +208,8 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 - Logout limpa todos os dados do usuário em memória (stores MobX e `Session.user`).
 - Cadastro em etapas (`step_missing`): `categories` → `categoriesSelected` → `accounts` → `creditCard` → concluído. Cada etapa grava o dado e o avanço da etapa no mesmo `WriteBatch`. Pular o cartão conclui o cadastro.
 - Rotas protegidas por `redirect` central no `go_router`: sem usuário → apresentação; cadastro incompleto → cadastro.
+- As telas da bottom bar (Início, Lançamento, Carteira e Categorias) são **abas**: abertas com `go`, sem botão de voltar
+  na AppBar, e o voltar do sistema pede confirmação para sair do app (`showExitAppDialog`).
 - Nenhum dado pessoal sai para serviços de terceiros (ex.: avatar é gerado localmente com as iniciais).
 
 ## 9. Infraestrutura
@@ -208,7 +223,7 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 ## 10. Estado atual
 
 - Coleção padrão `payment_methods` é usada pela forma de pagamento das despesas (só leitura no app).
-- Nenhum módulo está pronto de fato. Módulos existentes: `auth`, `dashboard`, `wallet`, `categories` (listagem, criação, edição do limite e exclusão), `releases` (registro de despesa, receita e transferência).
+- Nenhum módulo está pronto de fato. Módulos existentes: `auth`, `dashboard`, `wallet`, `categories` (listagem, criação, edição do limite e exclusão), `releases` (registro de despesa, receita e transferência; tela "Lançamentos" com a lista paginada do mês).
 - Ainda não implementados: aba Investimento dos lançamentos, edição/exclusão de lançamentos, parcelamento, recorrência, agendamento, cotação Brapi, login com Google, OneSignal e tela de detalhes da saúde financeira.
 - Testes: meta de **100% de cobertura** de linhas em `lib/` (exceto arquivos gerados, `firebase_options.dart` e `main.dart`), com testes unitários, de widget, golden (light e dark) e de integração (`integration_test/`, UseCases mockados). Pacotes: `mocktail`, `bloc_test`, `fake_cloud_firestore`, `firebase_auth_mocks`, `firebase_core_platform_interface` e `integration_test`.
 - Fluxo de branches: a branch padrão é a `dev`; cada desenvolvimento é feito numa branch nova a partir dela, com PR para a `dev`. A `master` recebe só os merges de release.
