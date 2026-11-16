@@ -29,6 +29,7 @@ import 'package:ithring_vest/modules/auth/app/register/cubit/register_cubit.dart
 import 'package:ithring_vest/modules/auth/app/splash/cubit/splash_cubit.dart';
 import 'package:ithring_vest/modules/categories/app/cubit/category_form_cubit.dart';
 import 'package:ithring_vest/modules/releases/app/cubit/release_form_cubit.dart';
+import 'package:ithring_vest/modules/releases/app/cubit/release_list_cubit.dart';
 import 'package:ithring_vest/session.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:overlay_support/overlay_support.dart';
@@ -81,6 +82,8 @@ class ModulesTestEnv {
     registerFallbackValue(<CategoryEntity>[]);
     registerFallbackValue(sampleCard());
     registerFallbackValue(sampleAccount());
+    registerFallbackValue(DateTime(2000));
+    registerFallbackValue(buildRelease());
 
     mockSecureStorage();
     await getIt.reset();
@@ -96,6 +99,7 @@ class ModulesTestEnv {
     when(categoryUseCase.getDefaultCategories).thenAnswer((_) async => right(sampleDefaultCategories()));
     when(() => categoryUseCase.getUserCategories(monthKey: any(named: "monthKey"))).thenAnswer((_) async => right(<CategoryEntity>[]));
     when(releaseUseCase.getLastReleases).thenAnswer((_) async => right(<ReleaseEntity>[]));
+    when(() => releaseUseCase.getMonthReleases(any(), after: any(named: "after"))).thenAnswer((_) async => right(<ReleaseEntity>[]));
     when(paymentMethodUseCase.getPaymentMethods).thenAnswer((_) async => right(<PaymentMethodEntity>[...samplePaymentMethods]));
     when(() => releaseUseCase.validateDescription(any())).thenAnswer((invocation) {
       final value = ( invocation.positionalArguments.first as String ).trim();
@@ -124,7 +128,8 @@ class ModulesTestEnv {
       ..registerFactory<SplashCubit>(() => SplashCubit(authUseCase, cubitUserMobx))
       ..registerFactory<RegisterCubit>(() => RegisterCubit(categoryUseCase, authUseCase, coinUseCase, userUseCase, cubitUserMobx))
       ..registerFactory<CategoryFormCubit>(() => CategoryFormCubit(categoryUseCase, coinUseCase))
-      ..registerFactory<ReleaseFormCubit>(() => ReleaseFormCubit(releaseUseCase, accountUseCase, cardUseCase, categoryUseCase, paymentMethodUseCase, const AccountAggregator(), clock));
+      ..registerFactory<ReleaseFormCubit>(() => ReleaseFormCubit(releaseUseCase, accountUseCase, cardUseCase, categoryUseCase, paymentMethodUseCase, const AccountAggregator(), clock))
+      ..registerFactory<ReleaseListCubit>(() => ReleaseListCubit(releaseUseCase, clock));
   }
 
   Future<void> tearDown() async {

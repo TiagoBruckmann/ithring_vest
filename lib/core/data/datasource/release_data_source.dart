@@ -11,6 +11,7 @@ import 'package:ithring_vest/session.dart';
 abstract class ReleaseDataSource {
   Future<void> createRelease( ReleaseModel release );
   Future<List<ReleaseModel>> getLastReleases( int limit );
+  Future<List<ReleaseModel>> getMonthReleases({ required String monthKey, required int limit, ReleaseModel? startAfter });
 }
 
 @Injectable(as: ReleaseDataSource)
@@ -118,6 +119,49 @@ class ReleaseDataSourceImpl implements ReleaseDataSource {
       throw ServerExceptions(e.message ?? e.toString());
     } catch (e, st) {
       Session.crash.onError("getLastReleases_error", error: e, stackTrace: st);
+      throw GeneralException(e.toString());
+    }
+  }
+
+  /// One page of the releases of a budget month ([monthKey], e.g. "2026-11"), most recent first;
+  /// [startAfter] is the last release of the previous page.
+  ///
+  /// The cursor is the snapshot of that release: the SDK adds the document id to it, so releases
+  /// with the same date are never skipped or repeated between pages. It costs one extra read per
+  /// page, but needs only the automatic single-field index of `date` (a composite index is not
+  /// possible, because the collection id is the uid of each user).
+  @override
+  Future<List<ReleaseModel>> getMonthReleases({ required String monthKey, required int limit, ReleaseModel? startAfter }) async {
+    try {
+      final userId = utils.validateUser(moduleName);
+      final releases = _releases(userId, monthKey);
+
+      Query<Map<String, dynamic>> query = releases.orderBy("date", descending: true);
+
+      if ( startAfter != null ) {
+        final cursor = await releases.doc(startAfter.id).get();
+        if ( !cursor.exists ) {
+          throw GeneralException("toast.error.release_not_found");
+        }
+
+        query = query.startAfterDocument(cursor);
+      }
+
+      final snapshot = await query.limit(limit).get();
+
+      return snapshot.docs
+          .map((doc) => ReleaseModel.fromJson(doc.data()))
+          .toList();
+
+    } on UnauthorizedException {
+      rethrow;
+    } on GeneralException {
+      rethrow;
+    } on FirebaseException catch (e, st) {
+      Session.crash.onError("getMonthReleases_FirebaseException", error: e, stackTrace: st);
+      throw ServerExceptions(e.message ?? e.toString());
+    } catch (e, st) {
+      Session.crash.onError("getMonthReleases_error", error: e, stackTrace: st);
       throw GeneralException(e.toString());
     }
   }

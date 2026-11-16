@@ -1,5 +1,19 @@
 {
   "shared": {
+    "months": {
+      "1": "January",
+      "2": "February",
+      "3": "March",
+      "4": "April",
+      "5": "May",
+      "6": "June",
+      "7": "July",
+      "8": "August",
+      "9": "September",
+      "10": "October",
+      "11": "November",
+      "12": "December"
+    },
     "btn_continue": "Continue",
     "btn_confirm": "Confirm",
     "btn_cancel": "Cancel",
@@ -150,6 +164,16 @@
       "releases_not_loaded": "Could not load the last releases."
     },
     "releases": {
+      "list": {
+        "app_bar": "Releases",
+        "month": "{month} {year}",
+        "previous_month": "Previous month",
+        "next_month": "Next month",
+        "day": "{month}/{day}",
+        "empty": "No releases this month.",
+        "load_error": "Could not load the releases.",
+        "retry": "Try again"
+      },
       "titles": {
         "expense": "New expense",
         "revenue": "New revenue",
@@ -326,7 +350,8 @@
       "category_with_expense": "A category with expenses in the month cannot be deleted.",
       "release_account_not_found": "The account of the release was not found. Refresh the screen and try again.",
       "release_card_not_found": "The card of the release was not found. Refresh the screen and try again.",
-      "release_category_not_found": "The category does not exist in the month of the chosen date. Choose another date or category."
+      "release_category_not_found": "The category does not exist in the month of the chosen date. Choose another date or category.",
+      "release_not_found": "Could not load more releases. Refresh the list and try again."
     },
     "success": {
       "user_created": "User created successfully! Follow the next steps to use the app.",

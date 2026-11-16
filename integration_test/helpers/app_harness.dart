@@ -37,6 +37,7 @@ import 'package:ithring_vest/modules/auth/app/register/cubit/register_cubit.dart
 import 'package:ithring_vest/modules/auth/app/splash/cubit/splash_cubit.dart';
 import 'package:ithring_vest/modules/categories/app/cubit/category_form_cubit.dart';
 import 'package:ithring_vest/modules/releases/app/cubit/release_form_cubit.dart';
+import 'package:ithring_vest/modules/releases/app/cubit/release_list_cubit.dart';
 import 'package:ithring_vest/session.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:overlay_support/overlay_support.dart';
@@ -61,6 +62,7 @@ Future<void> setUpFlowEnvironment() async {
   registerFallbackValue(const CardEntity.empty());
   registerFallbackValue(<CategoryEntity>[]);
   registerFallbackValue(const CategoryEntity.empty());
+  registerFallbackValue(DateTime(2000));
   registerFallbackValue(ReleaseEntity(type: ReleaseTypeEnum.expense, description: "", amount: 0, date: DateTime(2026), coin: brl));
 }
 
@@ -141,7 +143,18 @@ class AppHarness {
       ..registerFactory<LoginCubit>(() => LoginCubit(getIt(), getIt()))
       ..registerFactory<RegisterCubit>(() => RegisterCubit(getIt(), getIt(), getIt(), getIt(), getIt()))
       ..registerFactory<CategoryFormCubit>(() => CategoryFormCubit(getIt(), getIt()))
-      ..registerFactory<ReleaseFormCubit>(() => ReleaseFormCubit(getIt(), getIt(), getIt(), getIt(), getIt(), getIt(), getIt()));
+      ..registerFactory<ReleaseFormCubit>(() => ReleaseFormCubit(getIt(), getIt(), getIt(), getIt(), getIt(), getIt(), getIt()))
+      ..registerFactory<ReleaseListCubit>(() => ReleaseListCubit(getIt(), getIt()));
+  }
+
+  /// Same paging as the data source: releases of the budget month, most recent first, 15 per page
+  /// after the last release of the previous page.
+  List<ReleaseEntity> _monthPage( DateTime month, ReleaseEntity? after ) {
+    final monthKey = ReleaseEntity.monthKeyOf(month);
+    final ordered = releases.where((release) => release.monthKey == monthKey).toList()
+      ..sort((a, b) => b.date.compareTo(a.date));
+    final start = ( after == null ) ? 0 : ordered.indexWhere((release) => release.id == after.id) + 1;
+    return ordered.skip(start).take(ReleaseUseCase.pageSize).toList();
   }
 
   void _stubDefaults() {
@@ -168,6 +181,9 @@ class AppHarness {
     when(cardUseCase.getCards).thenAnswer((_) async => right(List.of(cards)));
 
     when(releaseUseCase.getLastReleases).thenAnswer((_) async => right(List.of(releases)));
+    when(() => releaseUseCase.getMonthReleases(any(), after: any(named: "after"))).thenAnswer((invocation) async {
+      return right(_monthPage(invocation.positionalArguments.first as DateTime, invocation.namedArguments[#after] as ReleaseEntity?));
+    });
     when(paymentMethodUseCase.getPaymentMethods).thenAnswer((_) async => right(paymentMethods));
     when(() => categoryUseCase.getUserCategories(monthKey: any(named: "monthKey"))).thenAnswer((_) async => right(userCategories()));
     // Pure rule (description length): keeps the real behavior.

@@ -139,4 +139,33 @@ void main() {
       verify(() => repo.getLastReleases(ReleaseUseCase.lastReleasesLimit)).called(1);
     } );
   } );
+
+  group( 'ReleaseUseCase.getMonthReleases', () {
+    test( 'should ask the repo for a page of 15 of the budget month, after the informed release', () async {
+      // Arrange
+      final last = buildRelease(id: "last");
+      when(() => repo.getMonthReleases(monthKey: any(named: "monthKey"), limit: any(named: "limit"), startAfter: any(named: "startAfter")))
+        .thenAnswer((_) async => right([buildRelease()]));
+
+      // Act
+      final result = await useCase.getMonthReleases(DateTime(2026, 3, 20), after: last);
+
+      // Assert
+      expect(result.getRight().toNullable(), [buildRelease()]);
+      expect(ReleaseUseCase.pageSize, 15);
+      verify(() => repo.getMonthReleases(monthKey: "2026-03", limit: 15, startAfter: last)).called(1);
+    } );
+
+    test( 'should ask the first page without a cursor', () async {
+      // Arrange
+      when(() => repo.getMonthReleases(monthKey: any(named: "monthKey"), limit: any(named: "limit"), startAfter: any(named: "startAfter")))
+        .thenAnswer((_) async => right(const []));
+
+      // Act
+      await useCase.getMonthReleases(DateTime(2026, 11));
+
+      // Assert
+      verify(() => repo.getMonthReleases(monthKey: "2026-11", limit: 15)).called(1);
+    } );
+  } );
 }

@@ -9,6 +9,7 @@ import 'package:ithring_vest/core/domain/failures/failure.dart';
 abstract class ReleaseRepo {
   Future<Either<Failure, ReleaseEntity>> createRelease( ReleaseEntity release );
   Future<Either<Failure, List<ReleaseEntity>>> getLastReleases( int limit );
+  Future<Either<Failure, List<ReleaseEntity>>> getMonthReleases({ required String monthKey, required int limit, ReleaseEntity? startAfter });
 }
 
 @Injectable(as: ReleaseRepo)
@@ -31,6 +32,20 @@ class ReleaseRepoImpl implements ReleaseRepo {
   Future<Either<Failure, List<ReleaseEntity>>> getLastReleases( int limit ) async {
     try {
       final result = await _dataSource.getLastReleases(limit);
+      return right(result);
+    } catch (e) {
+      return left(ExceptionMapper.toFailure(e));
+    }
+  }
+
+  @override
+  Future<Either<Failure, List<ReleaseEntity>>> getMonthReleases({ required String monthKey, required int limit, ReleaseEntity? startAfter }) async {
+    try {
+      final result = await _dataSource.getMonthReleases(
+        monthKey: monthKey,
+        limit: limit,
+        startAfter: ( startAfter == null ) ? null : ReleaseModel.fromEntity(startAfter),
+      );
       return right(result);
     } catch (e) {
       return left(ExceptionMapper.toFailure(e));

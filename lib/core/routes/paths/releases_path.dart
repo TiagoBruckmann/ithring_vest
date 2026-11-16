@@ -6,4 +6,5 @@ class ReleasesPath {
   factory ReleasesPath() => _instance;
 
   final String createRelease = "/create-release";
+  final String releases = "/releases";
 }

@@ -71,4 +71,47 @@ void main() {
       expect(result.getLeft().toNullable(), isA<ServerFailure>());
     } );
   } );
+
+  group( 'ReleaseRepoImpl.getMonthReleases', () {
+    test( 'should return the page of the data source, with the cursor converted to a model', () async {
+      // Arrange
+      final release = ReleaseModel.fromEntity(buildRelease());
+      final last = buildRelease(id: "last");
+      when(() => releaseDataSource.getMonthReleases(monthKey: any(named: "monthKey"), limit: any(named: "limit"), startAfter: any(named: "startAfter")))
+        .thenAnswer((_) async => [release]);
+
+      // Act
+      final result = await ReleaseRepoImpl(releaseDataSource).getMonthReleases(monthKey: "2026-11", limit: 15, startAfter: last);
+
+      // Assert
+      expect(result.getRight().toNullable(), [release]);
+      final cursor = verify(() => releaseDataSource.getMonthReleases(monthKey: "2026-11", limit: 15, startAfter: captureAny(named: "startAfter")))
+        .captured.single as ReleaseModel;
+      expect(cursor.id, "last");
+      expect(cursor.date, last.date);
+    } );
+
+    test( 'should ask the first page without a cursor', () async {
+      // Arrange
+      when(() => releaseDataSource.getMonthReleases(monthKey: "2026-11", limit: 15)).thenAnswer((_) async => []);
+
+      // Act
+      final result = await ReleaseRepoImpl(releaseDataSource).getMonthReleases(monthKey: "2026-11", limit: 15);
+
+      // Assert
+      expect(result.getRight().toNullable(), isEmpty);
+      verify(() => releaseDataSource.getMonthReleases(monthKey: "2026-11", limit: 15)).called(1);
+    } );
+
+    test( 'should convert a server error into a failure', () async {
+      // Arrange
+      when(() => releaseDataSource.getMonthReleases(monthKey: "2026-11", limit: 15)).thenThrow(ServerExceptions("unavailable"));
+
+      // Act
+      final result = await ReleaseRepoImpl(releaseDataSource).getMonthReleases(monthKey: "2026-11", limit: 15);
+
+      // Assert
+      expect(result.getLeft().toNullable(), isA<ServerFailure>());
+    } );
+  } );
 }

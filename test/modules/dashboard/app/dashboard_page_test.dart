@@ -3,8 +3,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
 import 'package:ithring_vest/core/routes/paths/auth_path.dart';
+import 'package:ithring_vest/core/routes/paths/dash_path.dart';
 import 'package:ithring_vest/design_system/widgets/financial_score_widget.dart';
 import 'package:ithring_vest/modules/dashboard/app/dashboard_page.dart';
+import 'package:ithring_vest/modules/dashboard/routes/dash_route.dart';
+import 'package:ithring_vest/modules/releases/app/releases_page.dart';
+import 'package:ithring_vest/modules/releases/routes/releases_route.dart';
 import 'package:ithring_vest/session.dart';
 import 'package:mobx/mobx.dart' show runInAction;
 import 'package:mocktail/mocktail.dart';
@@ -32,6 +36,50 @@ void main() {
       routes: [AuthPath.loginPath.presentation],
     );
   }
+
+  group( 'DashboardPage "see all"', () {
+    Future<void> pumpWithReleasesRoute( WidgetTester tester ) async {
+      await pumpRouterApp(
+        tester,
+        initialLocation: DashPath().dashboard,
+        routes: [...DashRoute.getInstance().routes, ...ReleasesRoute.getInstance().routes],
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> tapSeeAll( WidgetTester tester ) async {
+      await tester.ensureVisible(find.text("Ver todos"));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text("Ver todos"));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets( 'should open the releases of the month with the values shown', ( tester ) async {
+      // Arrange
+      await pumpWithReleasesRoute(tester);
+
+      // Act
+      await tapSeeAll(tester);
+
+      // Assert
+      final page = tester.widget<ReleasesPage>(find.byType(ReleasesPage));
+      expect(page.isHidden, isFalse);
+      expect(find.byType(BackButton), findsOneWidget);
+    } );
+
+    testWidgets( 'should open the releases with the values hidden when they are hidden in the dashboard', ( tester ) async {
+      // Arrange
+      await pumpWithReleasesRoute(tester);
+      await tester.tap(find.byTooltip("Ocultar valores"));
+      await tester.pumpAndSettle();
+
+      // Act
+      await tapSeeAll(tester);
+
+      // Assert
+      expect(tester.widget<ReleasesPage>(find.byType(ReleasesPage)).isHidden, isTrue);
+    } );
+  } );
 
   group( 'DashboardPage', () {
     testWidgets( 'should load the user data and show the patrimony, main account and monthly flow', ( tester ) async {

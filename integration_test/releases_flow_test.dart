@@ -7,6 +7,7 @@ import 'package:ithring_vest/core/domain/enums/release_type_enum.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
 import 'package:ithring_vest/modules/dashboard/app/dashboard_page.dart';
 import 'package:ithring_vest/modules/releases/app/create_release_page.dart';
+import 'package:ithring_vest/modules/releases/app/releases_page.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'helpers/app_harness.dart';
@@ -132,6 +133,76 @@ void main() {
       // Assert
       expect(find.byType(CreateReleasePage), findsOneWidget);
       expect(find.text(tr("toast.error.release_category_not_found")), findsOneWidget);
+
+      await finishFlow(tester);
+    } );
+  } );
+
+  group( 'Releases list flow', () {
+    /// 20 releases on the 1st of the current month (two pages) and one in the previous month.
+    List<ReleaseEntity> monthReleases() {
+      final now = DateTime.now();
+      return [
+        for ( int i = 0; i < 20; i++ )
+          ReleaseEntity(
+            id: "r$i",
+            type: ReleaseTypeEnum.expense,
+            description: "Gasto $i",
+            amount: 1000 + i,
+            date: DateTime(now.year, now.month, 1, 23).subtract(Duration(minutes: i)),
+            coin: brl,
+            accountId: "checking",
+            categoryId: "house",
+            paymentMethodId: "pix",
+          ),
+        ReleaseEntity(
+          id: "old",
+          type: ReleaseTypeEnum.revenue,
+          description: "Salário antigo",
+          amount: 500000,
+          date: DateTime(now.year, now.month - 1, 5, 12),
+          coin: brl,
+          accountId: "checking",
+          categoryId: "salary",
+        ),
+      ];
+    }
+
+    testWidgets( 'should open every release of the month from the dashboard, loading 15 at a time', ( tester ) async {
+      // Arrange
+      app.releases = monthReleases();
+      await pumpIthringVestApp(tester);
+      expect(find.byType(DashboardPage), findsOneWidget);
+
+      // Act
+      await tapVisible(tester, find.text(tr("pages.dashboard.see_all")));
+
+      // Assert: the first page, under the header of the day.
+      expect(find.byType(ReleasesPage), findsOneWidget);
+      final firstDay = DateTime(DateTime.now().year, DateTime.now().month);
+      final header = tr("pages.releases.list.day", params: {
+        "day": "01",
+        "month": firstDay.month.toString().padLeft(2, "0"),
+      });
+      expect(find.text(header), findsOneWidget);
+      expect(find.text("Gasto 0"), findsOneWidget);
+
+      // Act: the end of the list loads the second page.
+      await tester.drag(find.byType(ListView), const Offset(0, -5000));
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(ListView), const Offset(0, -5000));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text("Gasto 19"), findsOneWidget);
+      verify(() => app.releaseUseCase.getMonthReleases(any(), after: any(named: "after", that: isNotNull))).called(1);
+
+      // Act: the previous month.
+      await tapVisible(tester, find.byTooltip(tr("pages.releases.list.previous_month")));
+
+      // Assert
+      expect(find.text("Salário antigo"), findsOneWidget);
+      expect(find.text("Gasto 0"), findsNothing);
 
       await finishFlow(tester);
     } );

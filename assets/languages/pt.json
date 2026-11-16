@@ -1,5 +1,19 @@
 {
   "shared": {
+    "months": {
+      "1": "Janeiro",
+      "2": "Fevereiro",
+      "3": "Março",
+      "4": "Abril",
+      "5": "Maio",
+      "6": "Junho",
+      "7": "Julho",
+      "8": "Agosto",
+      "9": "Setembro",
+      "10": "Outubro",
+      "11": "Novembro",
+      "12": "Dezembro"
+    },
     "btn_continue": "Continuar",
     "btn_confirm": "Confirmar",
     "btn_cancel": "Cancelar",
@@ -143,13 +157,23 @@
       "main_account": "Conta principal",
       "monthly_flow": "Fluxo Mensal",
       "last_transactions": "Últimas transações",
-      "see_all": "Ver todas",
+      "see_all": "Ver todos",
       "show_values": "Mostrar valores",
       "hide_values": "Ocultar valores",
       "no_releases": "Nenhum lançamento neste mês.",
       "releases_not_loaded": "Não foi possível carregar os últimos lançamentos."
     },
     "releases": {
+      "list": {
+        "app_bar": "Lançamentos",
+        "month": "{month} de {year}",
+        "previous_month": "Mês anterior",
+        "next_month": "Próximo mês",
+        "day": "{day}/{month}",
+        "empty": "Nenhum lançamento neste mês.",
+        "load_error": "Não foi possível carregar os lançamentos.",
+        "retry": "Tentar novamente"
+      },
       "titles": {
         "expense": "Nova despesa",
         "revenue": "Nova receita",
@@ -326,7 +350,8 @@
       "category_with_expense": "Não é possível excluir uma categoria com gasto no mês.",
       "release_account_not_found": "A conta do lançamento não foi encontrada. Atualize a tela e tente novamente.",
       "release_card_not_found": "O cartão do lançamento não foi encontrado. Atualize a tela e tente novamente.",
-      "release_category_not_found": "A categoria não existe no mês da data escolhida. Escolha outra data ou categoria."
+      "release_category_not_found": "A categoria não existe no mês da data escolhida. Escolha outra data ou categoria.",
+      "release_not_found": "Não foi possível carregar mais lançamentos. Atualize a lista e tente novamente."
     },
     "success": {
       "user_created": "usuário criado com sucesso! Siga as próximas etapas para usar o app.",

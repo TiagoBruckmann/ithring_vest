@@ -22,6 +22,15 @@ class ReleaseUseCase {
     return _repo.getLastReleases(lastReleasesLimit);
   }
 
+  /// Releases loaded per page in the releases list.
+  static const int pageSize = 15;
+
+  /// One page of the releases of the budget month of [month], most recent first. [after] is the
+  /// last release already loaded (null for the first page).
+  Future<Either<Failure, List<ReleaseEntity>>> getMonthReleases( DateTime month, { ReleaseEntity? after } ) async {
+    return _repo.getMonthReleases(monthKey: ReleaseEntity.monthKeyOf(month), limit: pageSize, startAfter: after);
+  }
+
   /// i18n key of the problem with the description, or null when it is valid.
   String? validateDescription( String value ) {
     final description = value.trim();

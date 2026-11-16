@@ -206,4 +206,92 @@ void main() {
       await expectLater(dataSource.getLastReleases(5), throwsA(isA<GeneralException>()));
     } );
   } );
+
+  group( 'ReleaseDataSourceImpl.getMonthReleases', () {
+    /// 20 releases in November (two per day from the 1st to the 10th, at the same time) and one in October.
+    Future<void> seedMonth() async {
+      for ( int day = 1; day <= 10; day++ ) {
+        for ( final suffix in ["a", "b"] ) {
+          final id = "r${day.toString().padLeft(2, "0")}$suffix";
+          await seed("releases/2026-11/uid/$id", model(buildRelease(id: id, date: DateTime(2026, 11, day, 12))).toJson());
+        }
+      }
+      await seed("releases/2026-10/uid/old", model(buildRelease(id: "old", date: DateTime(2026, 10, 30))).toJson());
+    }
+
+    test( 'should return the first page of the month, most recent first', () async {
+      // Arrange
+      await seedMonth();
+
+      // Act
+      final result = await dataSource.getMonthReleases(monthKey: "2026-11", limit: 3);
+
+      // Assert: the two releases of the 10th (same date) and one of the 9th.
+      expect(result.map((release) => release.id.substring(0, 3)), ["r10", "r10", "r09"]);
+    } );
+
+    test( 'should throw GeneralException when the cursor release does not exist', () async {
+      // Arrange
+      await seedMonth();
+
+      // Act / Assert
+      await expectLater(
+        dataSource.getMonthReleases(monthKey: "2026-11", limit: 3, startAfter: model(buildRelease(id: "missing"))),
+        throwsA(isA<GeneralException>().having((e) => e.message, "message", "toast.error.release_not_found")),
+      );
+    } );
+
+    test( 'should continue after the last release of the previous page, without skipping or repeating', () async {
+      // Arrange
+      await seedMonth();
+      final ids = <String>[];
+      ReleaseModel? last;
+
+      // Act
+      while ( true ) {
+        final page = await dataSource.getMonthReleases(monthKey: "2026-11", limit: 3, startAfter: last);
+        ids.addAll(page.map((release) => release.id));
+        if ( page.length < 3 ) {
+          break;
+        }
+        last = page.last;
+      }
+
+      // Assert
+      expect(ids.length, 20);
+      expect(ids.toSet().length, 20);
+      expect(ids.map((id) => id.substring(0, 3)).toList(), [
+        for ( int day = 10; day >= 1; day-- ) ...List.filled(2, "r${day.toString().padLeft(2, "0")}"),
+      ]);
+      expect(ids, isNot(contains("old")));
+    } );
+
+    test( 'should read only the informed month', () async {
+      // Arrange
+      await seedMonth();
+
+      // Act
+      final result = await dataSource.getMonthReleases(monthKey: "2026-10", limit: 15);
+
+      // Assert
+      expect(result.map((release) => release.id), ["old"]);
+      expect(await dataSource.getMonthReleases(monthKey: "2026-09", limit: 15), isEmpty);
+    } );
+
+    test( 'should rethrow UnauthorizedException when there is no signed in user', () async {
+      await expectLater(unauthorized().getMonthReleases(monthKey: "2026-11", limit: 15), throwsA(isA<UnauthorizedException>()));
+    } );
+
+    test( 'should throw ServerExceptions when Firestore fails', () async {
+      await expectLater(failing(firestoreError()).getMonthReleases(monthKey: "2026-11", limit: 15), throwsA(isA<ServerExceptions>()));
+    } );
+
+    test( 'should throw GeneralException on a corrupted document', () async {
+      // Arrange
+      await seed("releases/2026-11/uid/broken", {"id": "broken", "date": "2026-11-01T00:00:00.000Z"});
+
+      // Act / Assert
+      await expectLater(dataSource.getMonthReleases(monthKey: "2026-11", limit: 15), throwsA(isA<GeneralException>()));
+    } );
+  } );
 }
