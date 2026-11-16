@@ -2,6 +2,7 @@ import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/entities/card_entity.dart';
 import 'package:ithring_vest/core/domain/entities/category_entity.dart';
 import 'package:ithring_vest/core/domain/entities/coin_entity.dart';
+import 'package:ithring_vest/core/domain/entities/payment_method_entity.dart';
 import 'package:ithring_vest/core/domain/entities/type_account_entity.dart';
 import 'package:ithring_vest/core/domain/entities/user_entity.dart';
 import 'package:ithring_vest/core/domain/usecases/account_aggregator.dart';
@@ -129,3 +130,8 @@ List<CategoryEntity> userCategories({ int revenue = 500000, int essential = 2000
     CategoryEntity("house", "Moradia", null, false, true, essential, spentEssential, 0, 2, coinSymbol: brl.symbol, thousandSeparator: brl.thousandSeparator, decimalSeparator: brl.decimalSeparator, coinAcronym: brl.acronym, isSelected: true),
   ];
 }
+
+/// Payment methods of the expenses (default collection `payment_methods`).
+const pixMethod = PaymentMethodEntity(id: "pix", name: "payment_method.pix");
+const creditMethod = PaymentMethodEntity(id: "credit", name: PaymentMethodEntity.creditName);
+const paymentMethods = [pixMethod, creditMethod];

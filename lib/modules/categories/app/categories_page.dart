@@ -10,6 +10,7 @@ import 'package:ithring_vest/core/routes/paths/categories_path.dart';
 import 'package:ithring_vest/design_system/widgets/bottom_navigation_bar_widget.dart';
 import 'package:ithring_vest/design_system/widgets/category_card_widget.dart';
 import 'package:ithring_vest/design_system/widgets/default_icon_button.dart';
+import 'package:ithring_vest/design_system/widgets/exit_app_dialog.dart';
 import 'package:ithring_vest/design_system/widgets/store_result_listener.dart';
 import 'package:ithring_vest/design_system/widgets/toast_widget.dart';
 import 'package:ithring_vest/design_system/widgets/verify_connection_widget.dart';
@@ -64,6 +65,8 @@ class _CategoriesPageState extends State<CategoriesPage> {
     return StoreResultListener(
       select: () => _categoryMobx.loadResult,
       child: VerifyConnectionWidget(
+        popFunction: () => showExitAppDialog(context),
+        canPop: false,
         keyAppBar: "pages.categories.app_bar",
         actionWidgets: [
 

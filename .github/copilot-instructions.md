@@ -342,8 +342,9 @@ abstract class _QuoteMobx with Store {
 - Siga a estrutura **existente** de coleções (veja os DataSources antes de criar uma nova):
   - dados do usuário: `<coleção>/{uid}/{uid}/{docId}` (ex.: `accounts`, `cards`);
   - categorias por período: `categories/{date}/{uid}/{docId}`;
+  - lançamentos por período: `releases/{yyyy-MM}/{uid}/{docId}` (mês local da data do lançamento);
   - perfil: `users/{uid}`;
-  - coleções padrão (somente leitura no app, mantidas pelo `ithring_vest_liquibase`): `coins`, `default_type_accounts`, `default_categories`, `payment_methods` (ainda não usada pelo app).
+  - coleções padrão (somente leitura no app, mantidas pelo `ithring_vest_liquibase`): `coins`, `default_type_accounts`, `default_categories`, `payment_methods` (forma de pagamento das despesas).
 - Nova coleção, campo ou mudança de forma de documento = **mudança de esquema**: pergunte antes e diga se exige migration no liquibase. O app **ainda não foi lançado** (não há dados reais), então hoje não é preciso compatibilidade retroativa; depois do lançamento, passa a ser obrigatória.
 - **Security Rules não estão no repositório.** Quando uma mudança precisar de regra nova, escreva a regra sugerida na resposta para o usuário aplicar no console.
 - Acesso ao Firestore **somente** em `core/data/datasource`.

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ithring_vest/core/routes/paths/categories_path.dart';
 import 'package:ithring_vest/core/routes/paths/dash_path.dart';
+import 'package:ithring_vest/core/routes/paths/releases_path.dart';
 import 'package:ithring_vest/core/routes/paths/wallet_path.dart';
 import 'package:ithring_vest/design_system/widgets/bottom_navigation_bar_widget.dart';
 
@@ -11,12 +12,13 @@ void main() {
   final dashboard = DashPath().dashboard;
   final wallet = WalletPath().wallet;
   final categories = CategoriesPath().categories;
+  final createRelease = ReleasesPath().createRelease;
 
   Future<void> pumpBar( WidgetTester tester, { int selectedIndex = 0 } ) {
     return pumpApp(
       tester,
       Scaffold( bottomNavigationBar: BottomNavigationBarWidget( selectedIndex: selectedIndex ) ),
-      routes: [dashboard, wallet, categories],
+      routes: [dashboard, wallet, categories, createRelease],
     );
   }
 
@@ -78,6 +80,18 @@ void main() {
       expect( find.text( routePlaceholder( categories ) ), findsOneWidget );
     } );
 
+    testWidgets( 'should open the release page when release is tapped', ( tester ) async {
+      // Arrange
+      await pumpBar( tester );
+
+      // Act
+      await tester.tap( find.byIcon( Icons.add_circle_outline ) );
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect( find.text( routePlaceholder( createRelease ) ), findsOneWidget );
+    } );
+
     testWidgets( 'should show the categories item active when it is selected', ( tester ) async {
       // Arrange / Act
       await pumpBar( tester, selectedIndex: 4 );
@@ -87,21 +101,20 @@ void main() {
       expect( find.byIcon( Icons.category_outlined ), findsNothing );
     } );
 
-    for ( final icon in [Icons.pie_chart_outline_rounded, Icons.add_circle_outline] ) {
-      testWidgets( 'should stay on the page when the not implemented item $icon is tapped', ( tester ) async {
-        // Arrange
-        await pumpBar( tester );
+    testWidgets( 'should stay on the page when the not implemented analysis item is tapped', ( tester ) async {
+      // Arrange
+      await pumpBar( tester );
 
-        // Act
-        await tester.tap( find.byIcon( icon ) );
-        await tester.pumpAndSettle();
+      // Act
+      await tester.tap( find.byIcon( Icons.pie_chart_outline_rounded ) );
+      await tester.pumpAndSettle();
 
-        // Assert
-        expect( find.byType( BottomNavigationBarWidget ), findsOneWidget );
-        expect( find.text( routePlaceholder( dashboard ) ), findsNothing );
-        expect( find.text( routePlaceholder( wallet ) ), findsNothing );
-        expect( find.text( routePlaceholder( categories ) ), findsNothing );
-      } );
-    }
+      // Assert
+      expect( find.byType( BottomNavigationBarWidget ), findsOneWidget );
+      expect( find.text( routePlaceholder( dashboard ) ), findsNothing );
+      expect( find.text( routePlaceholder( wallet ) ), findsNothing );
+      expect( find.text( routePlaceholder( categories ) ), findsNothing );
+      expect( find.text( routePlaceholder( createRelease ) ), findsNothing );
+    } );
   } );
 }

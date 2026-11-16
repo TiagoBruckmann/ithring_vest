@@ -2,10 +2,14 @@ import 'package:ithring_vest/core/data/datasource/account_data_source.dart';
 import 'package:ithring_vest/core/data/datasource/auth_data_source.dart';
 import 'package:ithring_vest/core/data/datasource/card_data_source.dart';
 import 'package:ithring_vest/core/data/datasource/category_data_source.dart';
+import 'package:ithring_vest/core/data/datasource/payment_method_data_source.dart';
+import 'package:ithring_vest/core/data/datasource/release_data_source.dart';
 import 'package:ithring_vest/core/data/repositories/account_repo.dart';
 import 'package:ithring_vest/core/data/repositories/auth_repo.dart';
 import 'package:ithring_vest/core/data/repositories/card_repo.dart';
 import 'package:ithring_vest/core/data/repositories/category_repo.dart';
+import 'package:ithring_vest/core/data/repositories/payment_method_repo.dart';
+import 'package:ithring_vest/core/data/repositories/release_repo.dart';
 import 'package:ithring_vest/core/data/repositories/user_repo.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/card/card_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/user/user_mobx.dart';
@@ -13,6 +17,8 @@ import 'package:ithring_vest/core/domain/usecases/account_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/auth_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/category_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/coin_use_case.dart';
+import 'package:ithring_vest/core/domain/usecases/payment_method_use_case.dart';
+import 'package:ithring_vest/core/domain/usecases/release_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/type_account_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/user_use_case.dart';
 import 'package:mocktail/mocktail.dart';
@@ -50,3 +56,15 @@ class MockAccountUseCase extends Mock implements AccountUseCase {}
 class MockTypeAccountUseCase extends Mock implements TypeAccountUseCase {}
 
 class MockCardMobx extends Mock implements CardMobx {}
+
+class MockReleaseDataSource extends Mock implements ReleaseDataSource {}
+
+class MockPaymentMethodDataSource extends Mock implements PaymentMethodDataSource {}
+
+class MockReleaseRepo extends Mock implements ReleaseRepo {}
+
+class MockPaymentMethodRepo extends Mock implements PaymentMethodRepo {}
+
+class MockReleaseUseCase extends Mock implements ReleaseUseCase {}
+
+class MockPaymentMethodUseCase extends Mock implements PaymentMethodUseCase {}

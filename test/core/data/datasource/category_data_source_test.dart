@@ -93,6 +93,18 @@ void main() {
       expect(result.first.valueLimit, 50000);
     } );
 
+    test( 'should read the categories of the informed budget month', () async {
+      // Arrange
+      await seed(categoryJson(id: "house", isEssentialExpense: true));
+      await db.collection("categories").doc("2026-02").collection("uid").doc("old").set(categoryJson(id: "old"));
+
+      // Act
+      final result = await dataSource.getUserCategories(monthKey: "2026-02");
+
+      // Assert
+      expect(result.map((category) => category.id), ["old"]);
+    } );
+
     test( 'should rethrow UnauthorizedException when there is no signed in user', () async {
       await expectLater(unauthorized().getUserCategories(), throwsA(isA<UnauthorizedException>()));
     } );

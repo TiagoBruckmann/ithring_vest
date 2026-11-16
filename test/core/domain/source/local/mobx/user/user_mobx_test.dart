@@ -2,11 +2,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/entities/category_entity.dart';
+import 'package:ithring_vest/core/domain/entities/release_entity.dart';
 import 'package:ithring_vest/core/domain/entities/user_entity.dart';
 import 'package:ithring_vest/core/domain/enums/step_missing_enum.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/categories/category_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/releases/release_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/store_result.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/user/user_mobx.dart';
 import 'package:ithring_vest/core/domain/usecases/account_aggregator.dart';
@@ -17,6 +19,7 @@ import 'package:mocktail/mocktail.dart';
 
 import '../../../../../../helpers/firebase_platform_mocks.dart';
 import '../../../../../../helpers/fixtures/account_fixtures.dart';
+import '../../../../../../helpers/fixtures/release_fixtures.dart';
 import '../../../../../../helpers/fixtures/user_fixtures.dart';
 import '../../../../../../helpers/mocks.dart';
 
@@ -25,6 +28,8 @@ void main() {
   late MockCategoryUseCase categoryUseCase;
   late MockAuthUseCase authUseCase;
   late MockCardMobx cardMobx;
+  late MockReleaseUseCase releaseUseCase;
+  late ReleaseMobx releaseMobx;
   late AccountMobx accountMobx;
   late CategoryMobx categoryMobx;
   late UserMobx store;
@@ -43,9 +48,12 @@ void main() {
     categoryUseCase = MockCategoryUseCase();
     authUseCase = MockAuthUseCase();
     cardMobx = MockCardMobx();
+    releaseUseCase = MockReleaseUseCase();
+    releaseMobx = ReleaseMobx(releaseUseCase);
+    when(releaseUseCase.getLastReleases).thenAnswer((_) async => right(<ReleaseEntity>[buildRelease()]));
     accountMobx = AccountMobx(accountUseCase, MockTypeAccountUseCase(), MockCoinUseCase(), aggregator);
     categoryMobx = CategoryMobx(categoryUseCase, healthUseCase);
-    store = UserMobx(accountMobx, categoryMobx, cardMobx, healthUseCase, authUseCase);
+    store = UserMobx(accountMobx, categoryMobx, cardMobx, releaseMobx, healthUseCase, authUseCase);
     runInAction(() => store.user = buildUser());
   } );
 
@@ -106,6 +114,8 @@ void main() {
       expect(store.result, isA<StoreSuccess>());
       expect(accountMobx.accountList, isEmpty);
       expect(categoryMobx.isLoaded, isFalse);
+      expect(releaseMobx.lastReleases, isEmpty);
+      expect(releaseMobx.isLoaded, isFalse);
       expect(Session.user.id, isEmpty);
       expect(store.user, UserEntity.empty());
       verify(() => cardMobx.reset()).called(1);
@@ -124,6 +134,7 @@ void main() {
       expect(( store.result as StoreFailure ).message, "toast.error.server");
       expect(accountMobx.accountList, hasLength(1));
       expect(Session.user.id, "uid");
+      expect(releaseMobx.lastReleases, hasLength(1));
       verifyNever(() => cardMobx.reset());
     } );
   } );
@@ -171,7 +182,7 @@ void main() {
   } );
 
   group( 'UserMobx.loadUserData', () {
-    test( 'should reload accounts and categories when forced', () async {
+    test( 'should reload accounts, categories and the last releases when forced', () async {
       // Arrange
       stubData(categories: [], accounts: []);
       await store.loadUserData();
@@ -182,6 +193,7 @@ void main() {
       // Assert
       verify(() => accountUseCase.getUserAccounts()).called(2);
       verify(() => categoryUseCase.getUserCategories()).called(2);
+      verify(() => releaseUseCase.getLastReleases()).called(2);
     } );
   } );
 

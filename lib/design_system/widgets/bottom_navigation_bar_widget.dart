@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/routes/paths/categories_path.dart';
 import 'package:ithring_vest/core/routes/paths/dash_path.dart';
+import 'package:ithring_vest/core/routes/paths/releases_path.dart';
 import 'package:ithring_vest/core/routes/paths/wallet_path.dart';
 import 'package:ithring_vest/design_system/style/theme/app_semantic_colors.dart';
 import 'package:ithring_vest/session.dart';
@@ -30,6 +31,11 @@ class BottomNavigationBarWidget extends StatelessWidget {
           onTap: () {
             if ( index == 0 ) {
               Session.navigation.go(DashPath().dashboard);
+              return;
+            }
+
+            if ( index == 2 ) {
+              Session.navigation.go(ReleasesPath().createRelease);
               return;
             }
 

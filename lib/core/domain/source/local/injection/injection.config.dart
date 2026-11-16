@@ -25,6 +25,10 @@ import 'package:ithring_vest/core/data/datasource/category_data_source.dart'
     as _i830;
 import 'package:ithring_vest/core/data/datasource/coin_data_source.dart'
     as _i363;
+import 'package:ithring_vest/core/data/datasource/payment_method_data_source.dart'
+    as _i466;
+import 'package:ithring_vest/core/data/datasource/release_data_source.dart'
+    as _i84;
 import 'package:ithring_vest/core/data/datasource/type_account_data_source.dart'
     as _i53;
 import 'package:ithring_vest/core/data/datasource/user_data_source.dart'
@@ -37,6 +41,9 @@ import 'package:ithring_vest/core/data/repositories/card_repo.dart' as _i156;
 import 'package:ithring_vest/core/data/repositories/category_repo.dart'
     as _i476;
 import 'package:ithring_vest/core/data/repositories/coin_repo.dart' as _i812;
+import 'package:ithring_vest/core/data/repositories/payment_method_repo.dart'
+    as _i282;
+import 'package:ithring_vest/core/data/repositories/release_repo.dart' as _i966;
 import 'package:ithring_vest/core/data/repositories/type_account_repo.dart'
     as _i902;
 import 'package:ithring_vest/core/data/repositories/user_repo.dart' as _i788;
@@ -51,6 +58,8 @@ import 'package:ithring_vest/core/domain/source/local/mobx/categories/category_m
     as _i992;
 import 'package:ithring_vest/core/domain/source/local/mobx/connection/connection_mobx.dart'
     as _i311;
+import 'package:ithring_vest/core/domain/source/local/mobx/releases/release_mobx.dart'
+    as _i35;
 import 'package:ithring_vest/core/domain/source/local/mobx/user/user_mobx.dart'
     as _i477;
 import 'package:ithring_vest/core/domain/usecases/account_aggregator.dart'
@@ -64,6 +73,10 @@ import 'package:ithring_vest/core/domain/usecases/category_use_case.dart'
 import 'package:ithring_vest/core/domain/usecases/coin_use_case.dart' as _i912;
 import 'package:ithring_vest/core/domain/usecases/financial_health_use_case.dart'
     as _i726;
+import 'package:ithring_vest/core/domain/usecases/payment_method_use_case.dart'
+    as _i1043;
+import 'package:ithring_vest/core/domain/usecases/release_use_case.dart'
+    as _i402;
 import 'package:ithring_vest/core/domain/usecases/type_account_use_case.dart'
     as _i527;
 import 'package:ithring_vest/core/domain/usecases/user_use_case.dart' as _i25;
@@ -75,6 +88,10 @@ import 'package:ithring_vest/modules/auth/app/splash/cubit/splash_cubit.dart'
     as _i814;
 import 'package:ithring_vest/modules/categories/app/cubit/category_form_cubit.dart'
     as _i588;
+import 'package:ithring_vest/modules/releases/app/cubit/release_form_cubit.dart'
+    as _i528;
+import 'package:ithring_vest/modules/releases/app/cubit/release_list_cubit.dart'
+    as _i719;
 
 extension GetItInjectableX on _i174.GetIt {
 // initializes the registration of main-scope dependencies inside of GetIt
@@ -102,6 +119,11 @@ extension GetItInjectableX on _i174.GetIt {
         ));
     gh.factory<_i372.FirebaseUtils>(
         () => _i372.FirebaseUtilsImpl(gh<_i59.FirebaseAuth>()));
+    gh.factory<_i84.ReleaseDataSource>(() => _i84.ReleaseDataSourceImpl(
+          gh<_i974.FirebaseFirestore>(),
+          gh<_i372.FirebaseUtils>(),
+          gh<_i729.AppClock>(),
+        ));
     gh.factory<_i53.TypeAccountDataSource>(
         () => _i53.TypeAccountDataSourceImpl(gh<_i974.FirebaseFirestore>()));
     gh.factory<_i830.CategoryDataSource>(() => _i830.CategoryDataSourceImpl(
@@ -113,8 +135,18 @@ extension GetItInjectableX on _i174.GetIt {
         () => _i471.AuthRepoImpl(gh<_i975.AuthDataSource>()));
     gh.factory<_i363.CoinDataSource>(
         () => _i363.CoinDataSourceImpl(gh<_i974.FirebaseFirestore>()));
+    gh.factory<_i466.PaymentMethodDataSource>(
+        () => _i466.PaymentMethodDataSourceImpl(gh<_i974.FirebaseFirestore>()));
+    gh.factory<_i966.ReleaseRepo>(
+        () => _i966.ReleaseRepoImpl(gh<_i84.ReleaseDataSource>()));
     gh.factory<_i902.TypeAccountRepo>(
         () => _i902.TypeAccountRepoImpl(gh<_i53.TypeAccountDataSource>()));
+    gh.factory<_i282.PaymentMethodRepo>(
+        () => _i282.PaymentMethodRepoImpl(gh<_i466.PaymentMethodDataSource>()));
+    gh.factory<_i402.ReleaseUseCase>(() => _i402.ReleaseUseCase(
+          gh<_i966.ReleaseRepo>(),
+          gh<_i729.AppClock>(),
+        ));
     gh.factory<_i812.CoinRepo>(
         () => _i812.CoinRepoImpl(gh<_i363.CoinDataSource>()));
     gh.factory<_i787.UserDataSource>(() => _i787.UserDataSourceImpl(
@@ -135,6 +167,8 @@ extension GetItInjectableX on _i174.GetIt {
         () => _i618.AuthUseCase(gh<_i471.AuthRepo>()));
     gh.factory<_i476.CategoryRepo>(
         () => _i476.CategoryRepoImpl(gh<_i830.CategoryDataSource>()));
+    gh.lazySingleton<_i35.ReleaseMobx>(
+        () => _i35.ReleaseMobx(gh<_i402.ReleaseUseCase>()));
     gh.factory<_i999.CategoryUseCase>(
         () => _i999.CategoryUseCase(gh<_i476.CategoryRepo>()));
     gh.lazySingleton<_i992.CategoryMobx>(() => _i992.CategoryMobx(
@@ -147,6 +181,12 @@ extension GetItInjectableX on _i174.GetIt {
         () => _i788.UserRepoImpl(gh<_i787.UserDataSource>()));
     gh.factory<_i912.CoinUseCase>(
         () => _i912.CoinUseCase(gh<_i812.CoinRepo>()));
+    gh.factory<_i719.ReleaseListCubit>(() => _i719.ReleaseListCubit(
+          gh<_i402.ReleaseUseCase>(),
+          gh<_i729.AppClock>(),
+        ));
+    gh.factory<_i1043.PaymentMethodUseCase>(
+        () => _i1043.PaymentMethodUseCase(gh<_i282.PaymentMethodRepo>()));
     gh.factory<_i588.CategoryFormCubit>(() => _i588.CategoryFormCubit(
           gh<_i999.CategoryUseCase>(),
           gh<_i912.CoinUseCase>(),
@@ -161,6 +201,15 @@ extension GetItInjectableX on _i174.GetIt {
         ));
     gh.factory<_i584.CardUseCase>(
         () => _i584.CardUseCase(gh<_i156.CardRepo>()));
+    gh.factory<_i528.ReleaseFormCubit>(() => _i528.ReleaseFormCubit(
+          gh<_i402.ReleaseUseCase>(),
+          gh<_i69.AccountUseCase>(),
+          gh<_i584.CardUseCase>(),
+          gh<_i999.CategoryUseCase>(),
+          gh<_i1043.PaymentMethodUseCase>(),
+          gh<_i673.AccountAggregator>(),
+          gh<_i729.AppClock>(),
+        ));
     gh.lazySingleton<_i33.AccountMobx>(() => _i33.AccountMobx(
           gh<_i69.AccountUseCase>(),
           gh<_i527.TypeAccountUseCase>(),
@@ -175,6 +224,7 @@ extension GetItInjectableX on _i174.GetIt {
           gh<_i33.AccountMobx>(),
           gh<_i992.CategoryMobx>(),
           gh<_i242.CardMobx>(),
+          gh<_i35.ReleaseMobx>(),
           gh<_i726.FinancialHealthUseCase>(),
           gh<_i618.AuthUseCase>(),
         ));

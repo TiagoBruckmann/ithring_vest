@@ -8,6 +8,7 @@ import 'package:ithring_vest/core/routes/paths/wallet_path.dart';
 import 'package:ithring_vest/design_system/widgets/app_icon_widget.dart';
 import 'package:ithring_vest/design_system/widgets/bottom_navigation_bar_widget.dart';
 import 'package:ithring_vest/design_system/widgets/default_icon_button.dart';
+import 'package:ithring_vest/design_system/widgets/exit_app_dialog.dart';
 import 'package:ithring_vest/design_system/widgets/store_result_listener.dart';
 import 'package:ithring_vest/design_system/widgets/verify_connection_widget.dart';
 import 'package:ithring_vest/modules/wallet/app/widgets/credit_card_widget.dart';
@@ -50,6 +51,8 @@ class _WalletPageState extends State<WalletPage> {
         final isLoadingInactive = _accountMobx.showInactive && !_accountMobx.isInactiveLoaded;
 
         return VerifyConnectionWidget(
+          popFunction: () => showExitAppDialog(context),
+          canPop: false,
           keyAppBar: "pages.wallet.app_bar",
           fabFunction: () => Session.navigation.push(WalletPath().addAccount),
           actionWidgets: [

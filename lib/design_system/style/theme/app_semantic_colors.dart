@@ -2,18 +2,26 @@ import 'package:flutter/material.dart';
 import 'package:ithring_vest/design_system/style/theme/app_colors_dark.dart';
 import 'package:ithring_vest/design_system/style/theme/app_colors_light.dart';
 
-/// Product colors that have no slot in [ColorScheme] (category kinds, subtle borders).
+/// Product colors that have no slot in [ColorScheme] (category and release kinds, subtle borders).
 class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
   final Color revenue;
   final Color essentialExpense;
   final Color nonEssentialExpense;
   final Color subtleBorder;
 
+  /// Expense release (the revenue release uses [revenue]).
+  final Color expense;
+
+  /// Transfer release.
+  final Color transfer;
+
   const AppSemanticColors({
     required this.revenue,
     required this.essentialExpense,
     required this.nonEssentialExpense,
     required this.subtleBorder,
+    required this.expense,
+    required this.transfer,
   });
 
   static const dark = AppSemanticColors(
@@ -21,6 +29,8 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
     essentialExpense: AppColorsDark.primaryBlue,
     nonEssentialExpense: AppColorsDark.neonPurple,
     subtleBorder: AppColorsDark.elevatedCardBackground,
+    expense: AppColorsDark.expenses,
+    transfer: AppColorsDark.primaryBlue,
   );
 
   static const light = AppSemanticColors(
@@ -28,6 +38,8 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
     essentialExpense: AppColorsLight.primaryBlue,
     nonEssentialExpense: AppColorsLight.primaryPurple,
     subtleBorder: AppColorsLight.neonBlue,
+    expense: AppColorsLight.expenses,
+    transfer: AppColorsLight.darkBlue,
   );
 
   static AppSemanticColors of( BuildContext context ) {
@@ -36,12 +48,14 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
   }
 
   @override
-  AppSemanticColors copyWith({ Color? revenue, Color? essentialExpense, Color? nonEssentialExpense, Color? subtleBorder }) {
+  AppSemanticColors copyWith({ Color? revenue, Color? essentialExpense, Color? nonEssentialExpense, Color? subtleBorder, Color? expense, Color? transfer }) {
     return AppSemanticColors(
       revenue: revenue ?? this.revenue,
       essentialExpense: essentialExpense ?? this.essentialExpense,
       nonEssentialExpense: nonEssentialExpense ?? this.nonEssentialExpense,
       subtleBorder: subtleBorder ?? this.subtleBorder,
+      expense: expense ?? this.expense,
+      transfer: transfer ?? this.transfer,
     );
   }
 
@@ -56,6 +70,8 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
       essentialExpense: Color.lerp(essentialExpense, other.essentialExpense, t) ?? essentialExpense,
       nonEssentialExpense: Color.lerp(nonEssentialExpense, other.nonEssentialExpense, t) ?? nonEssentialExpense,
       subtleBorder: Color.lerp(subtleBorder, other.subtleBorder, t) ?? subtleBorder,
+      expense: Color.lerp(expense, other.expense, t) ?? expense,
+      transfer: Color.lerp(transfer, other.transfer, t) ?? transfer,
     );
   }
 }

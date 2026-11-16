@@ -125,14 +125,18 @@ class CoinFormatter {
   String _coinMask( double value, { String? leftSymbol, String? thousandSeparator, String? decimalSeparator, int? decimalPlaces }) {
     final precision = decimalPlaces ?? 2;
 
-    return MoneyMaskedTextController(
+    // The mask keeps only digits (its listener re-reads the text), so it would drop the sign:
+    // the absolute value is masked and the sign goes before the symbol ("-R$ 10,50").
+    final masked = MoneyMaskedTextController(
       leftSymbol: "${leftSymbol ?? Session.user.coinSymbol} ",
-      initialValue: value,
+      initialValue: value.abs(),
       thousandSeparator: thousandSeparator ?? Session.user.thousandSeparator,
       // Without decimal places (e.g. JPY) the mask would end with a dangling separator ("1,000.").
       decimalSeparator: ( precision == 0 ) ? "" : decimalSeparator ?? Session.user.decimalSeparator,
       precision: precision,
     ).text;
+
+    return ( value < 0 ) ? "-$masked" : masked;
   }
 
   String _percentageMask( double value, { int precision = 2 }) {
@@ -169,14 +173,19 @@ class CoinFormatter {
     // Ignores the currency symbol, which may contain separator characters (e.g. "S/."), but keeps a
     // leading decimal separator (".5" is 0.50, not 5.00) when it starts the text or follows a space.
     final start = _hasLeadingDecimalSeparator(value, firstDigit, decimalSeparator) ? firstDigit - 1 : firstDigit;
-    String number = value.substring(start);
+    // A negative value (e.g. a negative balance, "-R$ 10,50") has the sign before the symbol.
+    final sign = value.substring(0, start).contains("-") ? "-" : "";
 
+    return "$sign${_unsignedNumber(value.substring(start), thousandSeparator: thousandSeparator, decimalSeparator: decimalSeparator)}";
+  }
+
+  String _unsignedNumber( String number, { String? thousandSeparator, String? decimalSeparator }) {
     if ( decimalSeparator != null && decimalSeparator.isNotEmpty ) {
-      if ( thousandSeparator != null && thousandSeparator.isNotEmpty ) {
-        number = number.replaceAll(thousandSeparator, "");
-      }
+      final withoutThousands = ( thousandSeparator != null && thousandSeparator.isNotEmpty )
+          ? number.replaceAll(thousandSeparator, "")
+          : number;
 
-      return number
+      return withoutThousands
           .replaceAll(RegExp('[^0-9${RegExp.escape(decimalSeparator)}]'), "")
           .replaceAll(decimalSeparator, ".");
     }

@@ -8,7 +8,7 @@ import 'package:ithring_vest/core/domain/failures/failure.dart';
 
 abstract class CategoryRepo {
   Future<Either<Failure, List<CategoryEntity>>> getDefaultCategories();
-  Future<Either<Failure, List<CategoryEntity>>> getUserCategories();
+  Future<Either<Failure, List<CategoryEntity>>> getUserCategories( { String? monthKey } );
   Future<Either<Failure, List<CategoryEntity>>> createUserCategories( List<CategoryEntity> categories, { Map<String, dynamic>? userStatus } );
   Future<Either<Failure, void>> updateUserCategories( List<CategoryEntity> categories, { Map<String, dynamic>? userStatus } );
   Future<Either<Failure, CategoryEntity>> createUserCategory( CategoryEntity category );
@@ -32,9 +32,9 @@ class CategoryRepoImpl implements CategoryRepo {
   }
 
   @override
-  Future<Either<Failure, List<CategoryEntity>>> getUserCategories() async {
+  Future<Either<Failure, List<CategoryEntity>>> getUserCategories( { String? monthKey } ) async {
     try {
-      final result = await _dataSource.getUserCategories();
+      final result = await _dataSource.getUserCategories(monthKey: monthKey);
       return right(result);
     } catch (e) {
       return left(ExceptionMapper.toFailure(e));
