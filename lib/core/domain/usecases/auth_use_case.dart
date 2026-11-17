@@ -1,6 +1,7 @@
 import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
 import 'package:ithring_vest/core/data/repositories/auth_repo.dart';
+import 'package:ithring_vest/core/data/repositories/monthly_summary_repo.dart';
 import 'package:ithring_vest/core/domain/entities/user_entity.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
 import 'package:ithring_vest/session.dart';
@@ -8,12 +9,14 @@ import 'package:ithring_vest/session.dart';
 @injectable
 class AuthUseCase {
   final AuthRepo _repo;
-  AuthUseCase( this._repo );
+  final MonthlySummaryRepo _summaryRepo;
+  AuthUseCase( this._repo, this._summaryRepo );
 
   /// Restores the Firebase Auth session only when the user asked to be remembered.
   Future<Either<Failure, UserEntity>> verifyConnection() async {
     final isRememberMe = await Session.localStorage.getRememberLogin();
     if ( !isRememberMe ) {
+      await _summaryRepo.clear();
       await _repo.logout();
       return left(UnauthorizedFailure("toast.error.user_unauthorized"));
     }
@@ -51,6 +54,8 @@ class AuthUseCase {
       await Session.localStorage.deleteLoginEmail();
     }
 
+    // No financial value of the user is kept on the device after the logout.
+    await _summaryRepo.clear();
     return _repo.logout();
   }
 

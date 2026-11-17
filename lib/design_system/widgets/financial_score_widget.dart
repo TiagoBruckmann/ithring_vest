@@ -4,6 +4,7 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/user/user_mobx.dart';
 import 'package:ithring_vest/design_system/widgets/circular_progress_painter_widget.dart';
+import 'package:ithring_vest/design_system/widgets/toast_widget.dart';
 
 class FinancialScoreWidget extends StatelessWidget {
   final bool showSeeDetailsBtn;
@@ -147,7 +148,8 @@ class FinancialScoreWidget extends StatelessWidget {
                           child: Padding(
                             padding: const EdgeInsets.only( top: 10 ),
                             child: OutlinedButton(
-                              onPressed: () {},
+                              // The financial health details page does not exist yet.
+                              onPressed: () => showInfo("shared.coming_soon"),
                               style: OutlinedButton.styleFrom(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 16,

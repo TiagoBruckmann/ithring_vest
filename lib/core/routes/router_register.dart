@@ -5,6 +5,7 @@ import 'package:ithring_vest/core/routes/paths/auth_path.dart';
 import 'package:ithring_vest/core/routes/paths/dash_path.dart';
 import 'package:ithring_vest/design_system/style/app_images.dart';
 import 'package:ithring_vest/design_system/widgets/verify_connection_widget.dart';
+import 'package:ithring_vest/modules/analysis/routes/analysis_route.dart';
 import 'package:ithring_vest/modules/auth/routes/auth_route.dart';
 import 'package:ithring_vest/modules/categories/routes/categories_route.dart';
 import 'package:ithring_vest/modules/dashboard/routes/dash_route.dart';
@@ -25,6 +26,7 @@ class RouterRegister {
       ...WalletRoute.getInstance().routes,
       ...CategoriesRoute.getInstance().routes,
       ...ReleasesRoute.getInstance().routes,
+      ...AnalysisRoute.getInstance().routes,
       // ...SettingsRoute.getInstance().routes,
       // ...NewSaleRoute.getInstance().routes,
     ],

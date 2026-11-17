@@ -30,6 +30,59 @@
     "coming_soon": "Em breve."
   },
   "pages": {
+    "analysis": {
+      "app_bar": "Saúde Financeira",
+      "notifications": "Notificações",
+      "load_error": "Não foi possível carregar a sua análise.",
+      "retry": "Tentar novamente",
+      "info": {
+        "tooltip": "Sobre a análise",
+        "title": "Como ler a análise",
+        "body": "Os gráficos mostram o que você lançou em cada mês, em percentual da receita do mês. Por isso eles podem ser diferentes da sua estratégia (ex.: 50/30/20), que é o seu planejamento. A sobra é o que ficou da receita depois dos gastos.",
+        "close": "Entendi"
+      },
+      "groups": {
+        "essential": "Essenciais",
+        "non_essential": "Não essenciais",
+        "leftover": "Sobra",
+        "investments": "Investimentos"
+      },
+      "distribution": {
+        "title": "Distribuição atual",
+        "total": "Total do mês",
+        "empty": "Nenhum lançamento neste mês.",
+        "semantics": "Gráfico da distribuição do mês, total de {total}"
+      },
+      "status": {
+        "no_revenue": {
+          "title": "Sem receita neste mês",
+          "subtitle": "Lance suas receitas para comparar seus gastos com a sua estratégia."
+        },
+        "over_essential": {
+          "title": "Atenção aos gastos essenciais",
+          "subtitle": "Seus gastos essenciais estão {value} acima da sua estratégia. Que tal revisar algumas contas fixas?"
+        },
+        "over_non_essential": {
+          "title": "Atenção aos gastos não essenciais",
+          "subtitle": "Seus gastos não essenciais estão {value} acima da sua estratégia. Pequenos ajustes já fazem diferença."
+        },
+        "within": {
+          "title": "Dentro da sua estratégia! ✅",
+          "subtitle": "Você está {value} abaixo do limite de gastos essenciais."
+        }
+      },
+      "strategy": {
+        "title": "Sua estratégia atual",
+        "edit": "Editar estratégia",
+        "limit": "Limite: {value}"
+      },
+      "evolution": {
+        "title": "Evolução mensal",
+        "period": "Últimos 6 meses",
+        "empty": "Ainda não há receitas lançadas nos últimos meses.",
+        "semantics": "Gráfico da evolução mensal dos gastos essenciais, não essenciais e da sobra, em percentual da receita"
+      }
+    },
     "connection": {
       "title": "Sem conexão com a internet",
       "subheading": "Verifique o Wi-Fi ou os dados móveis. O app volta a funcionar assim que a conexão for restabelecida."
