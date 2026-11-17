@@ -2,18 +2,21 @@ import 'package:ithring_vest/core/data/datasource/account_data_source.dart';
 import 'package:ithring_vest/core/data/datasource/auth_data_source.dart';
 import 'package:ithring_vest/core/data/datasource/card_data_source.dart';
 import 'package:ithring_vest/core/data/datasource/category_data_source.dart';
+import 'package:ithring_vest/core/data/datasource/monthly_summary_local_data_source.dart';
 import 'package:ithring_vest/core/data/datasource/payment_method_data_source.dart';
 import 'package:ithring_vest/core/data/datasource/release_data_source.dart';
 import 'package:ithring_vest/core/data/repositories/account_repo.dart';
 import 'package:ithring_vest/core/data/repositories/auth_repo.dart';
 import 'package:ithring_vest/core/data/repositories/card_repo.dart';
 import 'package:ithring_vest/core/data/repositories/category_repo.dart';
+import 'package:ithring_vest/core/data/repositories/monthly_summary_repo.dart';
 import 'package:ithring_vest/core/data/repositories/payment_method_repo.dart';
 import 'package:ithring_vest/core/data/repositories/release_repo.dart';
 import 'package:ithring_vest/core/data/repositories/user_repo.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/card/card_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/user/user_mobx.dart';
 import 'package:ithring_vest/core/domain/usecases/account_use_case.dart';
+import 'package:ithring_vest/core/domain/usecases/analysis_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/auth_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/category_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/coin_use_case.dart';
@@ -68,3 +71,9 @@ class MockPaymentMethodRepo extends Mock implements PaymentMethodRepo {}
 class MockReleaseUseCase extends Mock implements ReleaseUseCase {}
 
 class MockPaymentMethodUseCase extends Mock implements PaymentMethodUseCase {}
+
+class MockMonthlySummaryLocalDataSource extends Mock implements MonthlySummaryLocalDataSource {}
+
+class MockMonthlySummaryRepo extends Mock implements MonthlySummaryRepo {}
+
+class MockAnalysisUseCase extends Mock implements AnalysisUseCase {}

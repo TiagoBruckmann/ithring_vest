@@ -102,7 +102,7 @@ void main() {
       expect( find.textContaining( 'Seus gastos estão acima do recomendado' ), findsNothing );
     } );
 
-    testWidgets( 'should show the details button when requested and accept taps', ( tester ) async {
+    testWidgets( 'should show the coming soon toast when the details button is tapped', ( tester ) async {
       // Arrange
       stubHealth( const UserFinancialHealth( 'good', 0 ) );
       // Non const on purpose: the constructor line is only executed by a runtime instance (coverage).
@@ -115,7 +115,9 @@ void main() {
 
       // Assert
       expect( find.text( 'Ver detalhes' ), findsOneWidget );
+      expect( find.text( 'Em breve.' ), findsOneWidget );
       expect( find.byType( FinancialScoreWidget ), findsOneWidget );
+      await settleToasts( tester );
     } );
   } );
 }

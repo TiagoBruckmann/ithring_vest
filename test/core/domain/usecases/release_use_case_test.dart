@@ -14,6 +14,7 @@ import '../../../helpers/mocks.dart';
 
 void main() {
   late MockReleaseRepo repo;
+  late MockMonthlySummaryRepo summaryRepo;
   late ReleaseUseCase useCase;
 
   setUpAll( () {
@@ -22,7 +23,9 @@ void main() {
 
   setUp( () {
     repo = MockReleaseRepo();
-    useCase = ReleaseUseCase(repo, FixedClock(releaseNow));
+    summaryRepo = MockMonthlySummaryRepo();
+    useCase = ReleaseUseCase(repo, summaryRepo, FixedClock(releaseNow));
+    when(() => summaryRepo.deleteMonth(any())).thenAnswer((_) async => right(null));
     when(() => repo.createRelease(any())).thenAnswer((invocation) async => right(invocation.positionalArguments.first as ReleaseEntity));
   } );
 
@@ -123,6 +126,104 @@ void main() {
 
       // Assert
       expect(result.getLeft().toNullable()?.message, "toast.error.server");
+    } );
+  } );
+
+  group( 'ReleaseUseCase.createRelease analysis cache', () {
+    test( 'should discard the cached summary of a past month after an expense in that month', () async {
+      // Act
+      final result = await useCase.createRelease(buildRelease(date: DateTime(2026, 9, 30, 23, 59)));
+
+      // Assert
+      expect(result.isRight(), isTrue);
+      verify(() => summaryRepo.deleteMonth("2026-09")).called(1);
+    } );
+
+    test( 'should discard the cached summary of a past month after a revenue in that month', () async {
+      // Act
+      await useCase.createRelease(buildRelease(type: ReleaseTypeEnum.revenue, paymentMethodId: "", date: DateTime(2025, 12)));
+
+      // Assert
+      verify(() => summaryRepo.deleteMonth("2025-12")).called(1);
+    } );
+
+    test( 'should discard the previous month for a release on its last day', () async {
+      // Act
+      await useCase.createRelease(buildRelease(date: DateTime(2026, 10, 31, 23, 59, 59)));
+
+      // Assert
+      verify(() => summaryRepo.deleteMonth("2026-10")).called(1);
+    } );
+
+    test( 'should keep the cache for a release in the current month (it is never cached)', () async {
+      // Act
+      await useCase.createRelease(buildRelease(date: DateTime(2026, 11)));
+
+      // Assert
+      verifyNever(() => summaryRepo.deleteMonth(any()));
+    } );
+
+    test( 'should keep the cache for a transfer in a past month (transfers have no category)', () async {
+      // Arrange
+      final pastTransfer = buildRelease(
+        type: ReleaseTypeEnum.transfer,
+        categoryId: "",
+        paymentMethodId: "",
+        destinationAccountId: "avenue",
+        destinationAmount: 19826,
+        destinationCoin: usd,
+        date: DateTime(2026, 8, 5),
+      );
+
+      // Act
+      final result = await useCase.createRelease(pastTransfer);
+
+      // Assert
+      expect(result.isRight(), isTrue);
+      verifyNever(() => summaryRepo.deleteMonth(any()));
+    } );
+
+    test( 'should discard the past month before saving the release', () async {
+      // Act
+      await useCase.createRelease(buildRelease(date: DateTime(2026, 9)));
+
+      // Assert
+      verifyInOrder([
+        () => summaryRepo.deleteMonth("2026-09"),
+        () => repo.createRelease(any()),
+      ]);
+    } );
+
+    test( 'should discard the past month even when the release fails (the month is only read again)', () async {
+      // Arrange
+      when(() => repo.createRelease(any())).thenAnswer((_) async => left(ServerFailure("toast.error.server")));
+
+      // Act
+      final result = await useCase.createRelease(buildRelease(date: DateTime(2026, 9)));
+
+      // Assert
+      expect(result.getLeft().toNullable(), ServerFailure("toast.error.server"));
+      verify(() => summaryRepo.deleteMonth("2026-09")).called(1);
+    } );
+
+    test( 'should keep the cache when the release is refused', () async {
+      // Act
+      await useCase.createRelease(buildRelease(amount: 0, date: DateTime(2026, 9)));
+
+      // Assert
+      verifyNever(() => summaryRepo.deleteMonth(any()));
+    } );
+
+    test( 'should return the saved release even when the cache can not be discarded', () async {
+      // Arrange
+      when(() => summaryRepo.deleteMonth(any())).thenAnswer((_) async => left(GeneralFailure("toast.error.general")));
+      final release = buildRelease(date: DateTime(2026, 9));
+
+      // Act
+      final result = await useCase.createRelease(release);
+
+      // Assert
+      expect(result.getRight().toNullable(), release);
     } );
   } );
 

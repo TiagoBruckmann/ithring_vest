@@ -1,11 +1,14 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:http/http.dart' as http;
 import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/connection/connection_mobx.dart';
 import 'package:ithring_vest/core/domain/usecases/account_use_case.dart';
+import 'package:ithring_vest/core/domain/usecases/analysis_use_case.dart';
+import 'package:ithring_vest/modules/analysis/app/cubit/analysis_cubit.dart';
 
 import '../../../../../helpers/firebase_platform_mocks.dart';
 
@@ -30,6 +33,9 @@ void main() {
       expect( getIt.isRegistered<FirebaseFirestore>(), isTrue );
       expect( getIt.isRegistered<FirebaseAuth>(), isTrue );
       expect( getIt.isRegistered<http.Client>(), isTrue );
+      expect( getIt.isRegistered<FlutterSecureStorage>(), isTrue );
+      expect( getIt.isRegistered<AnalysisUseCase>(), isTrue );
+      expect( getIt.isRegistered<AnalysisCubit>(), isTrue );
     } );
 
     test( 'should resolve the external Firebase and http dependencies lazily from the ExternalModule', () async {

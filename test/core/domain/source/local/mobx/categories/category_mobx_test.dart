@@ -19,6 +19,7 @@ void main() {
   setUp( () {
     Session.user = buildUser();
     categoryUseCase = MockCategoryUseCase();
+    when(() => categoryUseCase.currentMonthKey).thenReturn("2026-11");
     store = CategoryMobx(categoryUseCase, const FinancialHealthUseCase());
   } );
 
@@ -42,6 +43,21 @@ void main() {
       expect(store.categoriesList, hasLength(4));
       expect(store.revenueAmount, 500000);
       expect(store.expenseAmount, 120000);
+      expect(store.loadedMonthKey, "2026-11");
+    } );
+
+    test( 'should keep the month read before loading, even when the month turns during the load', () async {
+      // Arrange
+      when(() => categoryUseCase.getUserCategories()).thenAnswer((_) async {
+        when(() => categoryUseCase.currentMonthKey).thenReturn("2026-12");
+        return right([buildCategory()]);
+      });
+
+      // Act
+      await store.getCategories();
+
+      // Assert
+      expect(store.loadedMonthKey, "2026-11");
     } );
 
     test( 'should reload when forced', () async {
@@ -69,6 +85,7 @@ void main() {
       expect(store.isLoaded, isFalse);
       expect(store.categoriesList, isEmpty);
       expect(store.revenueAmount, 0);
+      expect(store.loadedMonthKey, "");
     } );
   } );
 
@@ -108,6 +125,7 @@ void main() {
       expect(store.categoriesList, isEmpty);
       expect(store.isLoaded, isFalse);
       expect(store.loadResult, isNull);
+      expect(store.loadedMonthKey, "");
     } );
   } );
 }

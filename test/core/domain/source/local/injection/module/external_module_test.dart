@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:ithring_vest/core/domain/source/local/injection/module/external_module.dart';
@@ -37,6 +38,11 @@ void main() {
 
       // Assert
       expect( client, isA<http.Client>() );
+    } );
+
+    test( 'should provide the encrypted storage used by the local caches', () {
+      // Assert
+      expect( module.secureStorage, isA<FlutterSecureStorage>() );
     } );
   } );
 }

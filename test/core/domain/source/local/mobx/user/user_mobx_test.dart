@@ -46,6 +46,7 @@ void main() {
     Session.user = buildUser();
     accountUseCase = MockAccountUseCase();
     categoryUseCase = MockCategoryUseCase();
+    when(() => categoryUseCase.currentMonthKey).thenReturn("2026-11");
     authUseCase = MockAuthUseCase();
     cardMobx = MockCardMobx();
     releaseUseCase = MockReleaseUseCase();
