@@ -329,8 +329,9 @@ abstract class _QuoteMobx with Store {
 - **Guarda de rotas:** `redirect` centralizado em `RouterRegister` (sem usuário → apresentação; cadastro incompleto → cadastro). Não espalhe verificação de autenticação por tela.
 - **HTTP externo (cotação Brapi):** pacote `http`, com o `http.Client` injetado no DataSource de cotação (não existe `core/network`; se uma camada de client compartilhado for necessária, **proponha antes**). Defina timeout, trate status codes e converta erros em exceptions tipadas.
   - A cotação é buscada pelo **código ISO** da moeda (`acronym`, ex.: `BRL`), nunca pelo símbolo de exibição.
-  - Chave/URL da Brapi via `--dart-define` em `EnvSettings`; nunca hardcoded. As variáveis `AWESOME_API_*` são da versão antiga.
-  - Estratégia de atualização/cache é _(em aberto)_ no `product-context.md`: **não** busque cotação a cada abertura de tela (comportamento da versão antiga) e **pergunte** antes de definir TTL ou gatilho.
+  - Chave/URL da Brapi via `--dart-define` (`BRAPI_API_KEY`, `BRAPI_API_URL`) em `EnvSettings`; nunca hardcoded. O DataSource é o `QuoteDataSource` (`core/data/datasource/quote_data_source.dart`).
+  - Cotações ficam só em memória no `QuoteMobx` (TTL de 1h, veja `product-context.md`); **não** busque cotação a cada abertura de tela. Telas leem `QuoteMobx.snapshot`; a busca acontece no `UserMobx.loadUserData`.
+  - Toda conversão passa pelo `QuoteSnapshot.convert` / `QuoteConverter` (inteiro escalado, `BigInt`, half-even). Não converta na UI nem com `double`.
 - **Sem back-end e sem Cloud Functions:** toda regra roda no app. Por isso regras críticas (saldo, transferência, exclusão de conta com saldo) precisam de validação no app **e** de regra correspondente no Firestore Security Rules sempre que possível.
 
 ---
@@ -372,8 +373,9 @@ abstract class _QuoteMobx with Store {
   - `maskToInt` / `maskToDouble` recebem os separadores da moeda do documento: **sempre** passe `thousandSeparator` e `decimalSeparator`. Sem eles, o parse assume BRL (`,` decimal). Entities já expõem getters prontos (`AccountEntity.amountInCents`, `CardEntity.valueLimitInCents` etc.).
   - A conversão texto/`double` → `int` usa aritmética inteira (`R$ 19,99` → `1999`, sem erro de ponto flutuante) e **trunca** o que passar da 2ª casa.
 - **`decimal_places` em `default_type_accounts`** é a **precisão da quantidade** do ativo (BTC = 8, ETH = 18, USDC = 6), não da moeda. Não use para formatar dinheiro. Quantidades com 18 casas **não cabem em `int` de 64 bits** como unidades mínimas (máx. ≈ 9,2 ETH): não modele quantidade de cripto como `int` sem decisão explícita.
-- Sem cotação, **não some moedas diferentes** (agregador, patrimônio, saúde financeira): veja `docs/product-context.md`. Com cotação, o patrimônio passa a ser exibido na **moeda padrão do usuário** (`users.coin_acronym`), convertido pela cotação do momento.
-- Cotações da Brapi são decimais: converta com **arredondamento explícito e documentado**, em **um único ponto**, nunca espalhado pela UI.
+- Sem cotação para o par, **não some moedas diferentes** (agregador, patrimônio, saúde financeira): veja `docs/product-context.md`. Com cotação, o patrimônio é exibido na **moeda padrão do usuário** (`users.coin_acronym`), convertido pela cotação do momento.
+- Cotações da Brapi são decimais: a conversão usa **arredondamento bancário (half-even)** no centavo, em **um único ponto** (`QuoteConverter`), nunca espalhado pela UI.
+- Contas de cripto têm valor de mercado em tempo de execução (`AccountEntity.marketAmountInCents` / `valueInCents`, nunca persistido); agregadores usam `valueInCents`, a UI usa `displayAmount`.
 - **Legado:** `AccountEntity.amount` e os valores de `CardEntity` ainda são `String` mascarada; use os getters em centavos e não propague o padrão.
 - **`percentage` de cartão e categoria:** gravado de propósito (uso futuro), mas sempre **recalculado em toda gravação** pelo `usedPercentage` da entity; nunca regrave o valor lido do banco. A UI exibe o `usedPercentage`.
 

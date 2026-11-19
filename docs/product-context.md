@@ -33,7 +33,16 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 - A moeda de uma conta **não pode ser trocada** depois de criada (exigiria conversão do saldo).
 - `default_type_accounts.decimal_places` é a **precisão da quantidade** do ativo (BTC = 8, ETH = 18, USDC = 6), não da moeda.
 - A moeda é sempre identificada pelo **código ISO** (`coin_acronym`), nunca pelo símbolo (o símbolo é ambíguo: `$` vale para USD, CAD, AUD…).
-- Fonte da cotação: **API Brapi**, chamada inicialmente direto do app. As variáveis `AWESOME_API_*` do `.env` são da versão antiga.
+- Fonte da cotação: **API Brapi** (`https://brapi.dev/api`), chamada direto do app com o token em
+  `BRAPI_API_KEY` (`--dart-define`, `EnvSettings.brapiToken`; URL em `BRAPI_API_URL`). Risco aceito: o token vai no
+  binário. Sem token o app não chama a API.
+  - câmbio atual: `GET /v2/currency?currency=USD-BRL,...` (`bidPrice`);
+  - cripto: `GET /v2/crypto?coin=BTC&currency=BRL` (`regularMarketPrice`), **uma requisição por ticker + moeda**
+    (um ticker inválido derruba a requisição inteira);
+  - histórico (fechamento do mês): `GET /v2/currency/historical?currency=...&startDate=&endDate=` (PTAX, só dias
+    úteis; pares inversos/cruzados só no plano Pro).
+  - O plano precisa incluir os módulos de moedas e cripto; 401/403/429/timeout/resposta inválida = **sem cotação**
+    (o app volta ao comportamento sem cotação, sem toast).
 - Valores monetários persistidos em **`int`**, convertidos pelo `CoinFormatter`:
   - o `int` é sempre valor × 100, para qualquer moeda; `decimal_places` controla só a **precisão de exibição** (JPY é exibido sem casas e sem separador decimal);
   - o parse de valores mascarados usa os **separadores da moeda do documento** (`maskToInt(value, thousandSeparator:, decimalSeparator:)`);
@@ -41,13 +50,27 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
   - **valor máximo: 999.999.999.999,99** em qualquer moeda (`CoinFormatter.maxAmountInCents`). Os campos de valor (saldo da conta, limite do cartão e da categoria) mostram "valor acima do máximo"; o `CoinFormatter` nunca devolve 0 nem valor negativo por estouro (lança `FormatException`). O campo mascarado (`flutter_masked_text2`) já ignora dígitos acima do teto;
   - valores negativos (ex.: saldo negativo) são exibidos com o sinal antes do símbolo (`-R$ 500,00`) e lidos de volta pelo `maskToInt` preservando o sinal;
   - armazenar na menor unidade real de cada moeda (JPY sem centavos) _(em aberto)_.
-- **Enquanto não houver cotação**, valores em moedas diferentes **não são somados**:
-  - o agregador da conta pai soma só as filhas na mesma moeda do pai;
-  - o patrimônio total soma só as contas na moeda principal do usuário; as demais moedas aparecem separadas, cada uma na sua moeda;
-  - a saúde financeira considera só categorias e reserva na moeda do usuário.
-- Com cotação, o patrimônio passa a ser exibido na **moeda padrão do usuário**, convertido pela cotação do momento.
-- Estratégia de atualização da cotação: _(em aberto)_. A versão antiga atualizava a cada abertura da tela "Contas", gerando chamadas desnecessárias — **não replique esse comportamento**.
-- Arredondamento na conversão de cotação: _(em aberto)_.
+- **Com cotação** (pela taxa do par, sempre pelo código ISO):
+  - o patrimônio é exibido na **moeda padrão do usuário**, convertido pela cotação do momento, com a hora da cotação
+    ("Cotação das HH:mm");
+  - o agregador da conta pai soma as filhas de outra moeda **convertidas para a moeda do pai**;
+  - a saúde financeira e o mês corrente da análise somam categorias e reserva de outras moedas convertidas para a
+    moeda do usuário.
+- **Sem cotação para um par** (falha, plano sem o módulo, par não suportado), aquele valor **não é somado**:
+  - o agregador da conta pai deixa de fora a filha;
+  - no patrimônio, a moeda aparece separada, na própria moeda (com o aviso "Cotação indisponível");
+  - a saúde financeira ignora categorias e reserva naquela moeda.
+- **Atualização:** só em memória (`QuoteMobx`), buscada ao carregar os dados do usuário (dashboard) e reaproveitada
+  por **1 hora** (`QuoteMobx.ttl`). Abrir uma tela não busca de novo; o pull-to-refresh só busca se o TTL venceu, se
+  apareceu uma moeda/cripto nova ou se a última tentativa falhou. Nada é persistido; o logout limpa.
+- **Arredondamento:** a cotação é guardada como inteiro escalado (8 casas, o excedente é truncado) e a conversão usa
+  aritmética inteira (`BigInt`) com **arredondamento bancário (half-even)** no centavo, num único ponto
+  (`QuoteConverter`). Resultado acima do valor máximo é tratado como "sem cotação".
+- **Cripto** (`bitcoin`, `ethereum`, `usdc`): o tipo de conta tem `crypto_ticker` (`BTC`, `ETH`, `USDC`), copiado
+  para a conta na criação. O valor da conta é o **valor de mercado** = quantidade (`qtd_stock`) × preço na moeda da
+  conta, calculado em tempo de execução e **nunca persistido**; sem preço usa o `amount`. O `amount` digitado continua
+  gravado e aparece como "Valor aplicado". A quantidade é digitada com min(`decimal_places` do tipo, 8) casas e
+  continua `double`.
 
 ## 4. Contas
 
@@ -126,8 +149,8 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
   - É aberta por cima do dashboard (com voltar e sem bottom bar); toque no lançamento ainda não faz nada (não há edição).
 - Lançamento de **Investimento** atualiza **quantidade** e **preço médio** do ativo.
 - Classes de ativo: ações, FIIs, ETFs, renda fixa, cripto, internacionais e outras definidas no `ithring_vest_liquibase`.
-- Transferência entre contas de **moedas diferentes é permitida**. Enquanto não houver cotação, o usuário **informa o
-  valor recebido** no destino; com a Brapi, a taxa de conversão passará a ser usada.
+- Transferência entre contas de **moedas diferentes é permitida**. O usuário **informa o valor recebido** no destino
+  (a cotação ainda não pré-preenche esse valor).
 - Dados exibidos por ativo: ticker/identificação, quantidade, preço médio, preço atual e saldo.
 - Conta de investimentos pode ter vários ativos (área expansível). Estado vazio "Ativos (0)" deve ser visualmente distinto.
 - Lançamentos recorrentes/parcelados: existirão, regras _(em aberto)_.
@@ -225,6 +248,14 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
   - o pull-to-refresh **não** apaga o cache;
   - o cache é apagado no logout (inclusive o automático de quem não marcou "lembrar de mim");
   - risco aceito: um lançamento com data passada feito em **outro aparelho** não invalida o cache deste.
+- **Categorias em outras moedas:**
+  - mês corrente: convertidas pela cotação do momento (nota "Cotação atual: 1 USD = R$ x" no card de distribuição);
+  - meses passados: convertidas pela **cotação de fechamento do mês** (última cotação PTAX entre o 1º e o último dia
+    do mês, endpoint histórico), guardada junto com o resumo no cache (`exchange_rates`) e mostrada no card
+    ("Cotação de fechamento (dd/MM): ...");
+  - sem cotação para um par, a categoria fica de fora e o card avisa ("Valores em moedas sem cotação não foram
+    incluídos"); se a **busca** da cotação de fechamento falhar, o resumo daquele mês **não** é gravado no cache (é
+    buscado de novo na próxima abertura); se a Brapi só não tiver o par, o resumo parcial é gravado.
 
 ## 8. Autenticação e sessão
 
@@ -244,7 +275,7 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 ## 9. Infraestrutura
 
 - **Não há back-end próprio nem Cloud Functions.** Toda regra de negócio roda no app.
-- Firestore Rules existem para controle de acesso, mas ficam **só no console do Firebase** (não há arquivo no repositório). Regra sugerida para a exclusão de conta: permitir `delete` em `accounts/{uid}/{uid}/{id}` só quando `resource.data.amount == 0` (subcontas e cartões são validados só no app). Para a exclusão de cartão: permitir `delete` em `cards/{uid}/{uid}/{id}` só quando `resource.data.value_spent == 0`. Para a exclusão de categoria: permitir `delete` em `categories/{month}/{uid}/{id}` só quando `resource.data.value_spent == 0` (o nome único no mês é validado só no app). As regras de desativação de conta (desativação das subcontas, cartão com gasto) são validadas só no app. Para os lançamentos: `releases/{month}/{uid}/{id}` com `read` e `create` só para o próprio usuário e sem `update`/`delete` (não há edição nem exclusão); as validações de valor e de saldo ficam no app.
+- Firestore Rules existem para controle de acesso, mas ficam **só no console do Firebase** (não há arquivo no repositório). Regra sugerida para a exclusão de conta: permitir `delete` em `accounts/{uid}/{uid}/{id}` só quando `resource.data.amount == 0` (subcontas e cartões são validados só no app). Para a exclusão de cartão: permitir `delete` em `cards/{uid}/{uid}/{id}` só quando `resource.data.value_spent == 0`. Para a exclusão de categoria: permitir `delete` em `categories/{month}/{uid}/{id}` só quando `resource.data.value_spent == 0` (o nome único no mês é validado só no app). As regras de desativação de conta (desativação das subcontas, cartão com gasto) são validadas só no app. Para os lançamentos: `releases/{month}/{uid}/{id}` com `read` e `create` só para o próprio usuário e sem `update`/`delete` (não há edição nem exclusão); as validações de valor e de saldo ficam no app. Contas de cripto gravam `crypto_ticker` (string, opcional, só no `create`): se as regras de `accounts` validarem a lista de campos, ele precisa entrar.
 - Ícones de contas e categorias vêm do Firestore (código do ícone): o build de release precisa de `--no-tree-shake-icons`.
 - `flutter_masked_text2` e todos os pacotes atuais do `pubspec.yaml` continuam na stack.
 - Conexão (app online-only): **bluetooth sozinho conta como sem internet**; junto com wifi, dados móveis ou outra conexão, é ignorado.
@@ -253,7 +284,7 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 
 - Coleção padrão `payment_methods` é usada pela forma de pagamento das despesas (só leitura no app).
 - Nenhum módulo está pronto de fato. Módulos existentes: `auth`, `dashboard`, `wallet`, `categories` (listagem, criação, edição do limite e exclusão), `releases` (registro de despesa, receita e transferência; tela "Lançamentos" com a lista paginada do mês), `analysis` (score, distribuição do mês, estratégia e evolução de 6 meses).
-- Ainda não implementados: aba Investimento dos lançamentos, edição/exclusão de lançamentos, parcelamento, recorrência, agendamento, cotação Brapi, login com Google, OneSignal e tela de detalhes da saúde financeira.
+- Ainda não implementados: aba Investimento dos lançamentos, edição/exclusão de lançamentos, parcelamento, recorrência, agendamento, cotação de ativos da B3 (ações/FIIs/ETFs), taxa sugerida na transferência entre moedas, login com Google, OneSignal e tela de detalhes da saúde financeira.
 - Testes: meta de **100% de cobertura** de linhas em `lib/` (exceto arquivos gerados, `firebase_options.dart` e `main.dart`), com testes unitários, de widget, golden (light e dark) e de integração (`integration_test/`, UseCases mockados). Pacotes: `mocktail`, `bloc_test`, `fake_cloud_firestore`, `firebase_auth_mocks`, `firebase_core_platform_interface` e `integration_test`.
 - Fluxo de branches: a branch padrão é a `dev`; cada desenvolvimento é feito numa branch nova a partir dela, com PR para a `dev`. A `master` recebe só os merges de release.
 - Pontos que ainda violam as regras (não propagar):
