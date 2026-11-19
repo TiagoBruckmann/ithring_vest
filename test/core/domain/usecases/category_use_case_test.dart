@@ -7,6 +7,7 @@ import 'package:ithring_vest/core/domain/usecases/category_use_case.dart';
 import 'package:ithring_vest/session.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../../helpers/fixed_clock.dart';
 import '../../../helpers/fixtures/coin_fixtures.dart';
 import '../../../helpers/fixtures/domain_fixtures.dart';
 import '../../../helpers/fixtures/user_fixtures.dart';
@@ -25,7 +26,14 @@ void main() {
   setUp( () {
     Session.user = buildUser();
     repo = MockCategoryRepo();
-    useCase = CategoryUseCase(repo);
+    useCase = CategoryUseCase(repo, FixedClock(DateTime(2026, 1, 31, 23, 59)));
+  } );
+
+  group( 'CategoryUseCase.currentMonthKey', () {
+    test( 'should be the local budget month of the clock', () {
+      // Assert
+      expect(useCase.currentMonthKey, "2026-01");
+    } );
   } );
 
   group( 'CategoryUseCase reads', () {

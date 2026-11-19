@@ -1,6 +1,7 @@
 import 'package:ithring_vest/core/data/repositories/category_repo.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/connection/connection_mobx.dart';
 import 'package:ithring_vest/core/domain/usecases/account_use_case.dart';
+import 'package:ithring_vest/core/domain/usecases/analysis_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/auth_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/card_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/category_use_case.dart';
@@ -31,6 +32,8 @@ class MockUserUseCase extends Mock implements UserUseCase {}
 class MockReleaseUseCase extends Mock implements ReleaseUseCase {}
 
 class MockPaymentMethodUseCase extends Mock implements PaymentMethodUseCase {}
+
+class MockAnalysisUseCase extends Mock implements AnalysisUseCase {}
 
 /// [ConnectionMobx] that never subscribes to the connectivity_plus channels: the connection is
 /// always valid, so the flows never depend on the device network.

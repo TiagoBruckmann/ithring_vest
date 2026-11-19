@@ -7,6 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/entities/card_entity.dart';
 import 'package:ithring_vest/core/domain/entities/category_entity.dart';
+import 'package:ithring_vest/core/domain/entities/monthly_summary_entity.dart';
 import 'package:ithring_vest/core/domain/entities/payment_method_entity.dart';
 import 'package:ithring_vest/core/domain/entities/release_entity.dart';
 import 'package:ithring_vest/core/domain/entities/user_entity.dart';
@@ -24,6 +25,7 @@ import 'package:ithring_vest/core/domain/usecases/category_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/financial_health_use_case.dart';
 import 'package:ithring_vest/core/services/language_service.dart';
 import 'package:ithring_vest/design_system/style/theme/themes.dart';
+import 'package:ithring_vest/modules/analysis/app/cubit/analysis_cubit.dart';
 import 'package:ithring_vest/modules/auth/app/login/cubit/login_cubit.dart';
 import 'package:ithring_vest/modules/auth/app/register/cubit/register_cubit.dart';
 import 'package:ithring_vest/modules/auth/app/splash/cubit/splash_cubit.dart';
@@ -66,6 +68,7 @@ class ModulesTestEnv {
   final userUseCase = MockUserUseCase();
   final releaseUseCase = MockReleaseUseCase();
   final paymentMethodUseCase = MockPaymentMethodUseCase();
+  final analysisUseCase = MockAnalysisUseCase();
   final clock = FixedClock(releaseNow);
   final cubitUserMobx = MockUserMobx();
   final connectionMobx = TestConnectionMobx();
@@ -84,6 +87,7 @@ class ModulesTestEnv {
     registerFallbackValue(sampleAccount());
     registerFallbackValue(DateTime(2000));
     registerFallbackValue(buildRelease());
+    registerFallbackValue(const CategoryTotals());
 
     mockSecureStorage();
     await getIt.reset();
@@ -96,6 +100,7 @@ class ModulesTestEnv {
     when(coinUseCase.getCoins).thenAnswer((_) async => right(sampleCoins));
     when(cardUseCase.getCards).thenAnswer((_) async => right(<CardEntity>[]));
     when(categoryUseCase.getUserCategories).thenAnswer((_) async => right(<CategoryEntity>[]));
+    when(() => categoryUseCase.currentMonthKey).thenReturn(ReleaseEntity.monthKeyOf(releaseNow));
     when(categoryUseCase.getDefaultCategories).thenAnswer((_) async => right(sampleDefaultCategories()));
     when(() => categoryUseCase.getUserCategories(monthKey: any(named: "monthKey"))).thenAnswer((_) async => right(<CategoryEntity>[]));
     when(releaseUseCase.getLastReleases).thenAnswer((_) async => right(<ReleaseEntity>[]));
@@ -107,9 +112,22 @@ class ModulesTestEnv {
     });
     // The name rule is pure: the real one is used, so the form shows the real validations.
     when(() => categoryUseCase.validateName(any(), takenNames: any(named: "takenNames"))).thenAnswer((invocation) {
-      return CategoryUseCase(MockCategoryRepo()).validateName(
+      return CategoryUseCase(MockCategoryRepo(), clock).validateName(
         invocation.positionalArguments.first as String,
         takenNames: invocation.namedArguments[#takenNames] as Iterable<String>,
+      );
+    });
+    // Analysis: no past month by default; the current month comes from the category totals.
+    when(() => analysisUseCase.currentMonthKey).thenReturn(ReleaseEntity.monthKeyOf(releaseNow));
+    when(() => analysisUseCase.getPastMonths(coinAcronym: any(named: "coinAcronym"))).thenAnswer((_) async => right(<MonthlySummaryEntity>[]));
+    when(() => analysisUseCase.currentMonth(any(), coinAcronym: any(named: "coinAcronym"))).thenAnswer((invocation) {
+      final totals = invocation.positionalArguments.first as CategoryTotals;
+      return MonthlySummaryEntity(
+        monthKey: ReleaseEntity.monthKeyOf(releaseNow),
+        revenue: totals.revenue,
+        essentialSpent: totals.essentialSpent,
+        nonEssentialSpent: totals.nonEssentialSpent,
+        coinAcronym: invocation.namedArguments[#coinAcronym] as String,
       );
     });
     when(() => cubitUserMobx.user).thenReturn(user ?? buildUser());
@@ -129,7 +147,8 @@ class ModulesTestEnv {
       ..registerFactory<RegisterCubit>(() => RegisterCubit(categoryUseCase, authUseCase, coinUseCase, userUseCase, cubitUserMobx))
       ..registerFactory<CategoryFormCubit>(() => CategoryFormCubit(categoryUseCase, coinUseCase))
       ..registerFactory<ReleaseFormCubit>(() => ReleaseFormCubit(releaseUseCase, accountUseCase, cardUseCase, categoryUseCase, paymentMethodUseCase, const AccountAggregator(), clock))
-      ..registerFactory<ReleaseListCubit>(() => ReleaseListCubit(releaseUseCase, clock));
+      ..registerFactory<ReleaseListCubit>(() => ReleaseListCubit(releaseUseCase, clock))
+      ..registerFactory<AnalysisCubit>(() => AnalysisCubit(analysisUseCase));
   }
 
   Future<void> tearDown() async {

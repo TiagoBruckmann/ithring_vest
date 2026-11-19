@@ -63,6 +63,22 @@ mixin _$CategoryMobx on _CategoryMobx, Store {
     });
   }
 
+  late final _$loadedMonthKeyAtom =
+      Atom(name: '_CategoryMobx.loadedMonthKey', context: context);
+
+  @override
+  String get loadedMonthKey {
+    _$loadedMonthKeyAtom.reportRead();
+    return super.loadedMonthKey;
+  }
+
+  @override
+  set loadedMonthKey(String value) {
+    _$loadedMonthKeyAtom.reportWrite(value, super.loadedMonthKey, () {
+      super.loadedMonthKey = value;
+    });
+  }
+
   late final _$getCategoriesAsyncAction =
       AsyncAction('_CategoryMobx.getCategories', context: context);
 
@@ -76,11 +92,11 @@ mixin _$CategoryMobx on _CategoryMobx, Store {
       ActionController(name: '_CategoryMobx', context: context);
 
   @override
-  void _applyCategories(List<CategoryEntity>? categories) {
+  void _applyCategories(List<CategoryEntity>? categories, String monthKey) {
     final _$actionInfo = _$_CategoryMobxActionController.startAction(
         name: '_CategoryMobx._applyCategories');
     try {
-      return super._applyCategories(categories);
+      return super._applyCategories(categories, monthKey);
     } finally {
       _$_CategoryMobxActionController.endAction(_$actionInfo);
     }
@@ -102,6 +118,7 @@ mixin _$CategoryMobx on _CategoryMobx, Store {
     return '''
 isLoaded: ${isLoaded},
 loadResult: ${loadResult},
+loadedMonthKey: ${loadedMonthKey},
 totals: ${totals},
 revenueAmount: ${revenueAmount},
 expenseAmount: ${expenseAmount}

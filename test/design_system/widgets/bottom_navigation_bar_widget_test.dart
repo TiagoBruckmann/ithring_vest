@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ithring_vest/core/routes/paths/analysis_path.dart';
 import 'package:ithring_vest/core/routes/paths/categories_path.dart';
 import 'package:ithring_vest/core/routes/paths/dash_path.dart';
 import 'package:ithring_vest/core/routes/paths/releases_path.dart';
@@ -13,12 +14,13 @@ void main() {
   final wallet = WalletPath().wallet;
   final categories = CategoriesPath().categories;
   final createRelease = ReleasesPath().createRelease;
+  final analysis = AnalysisPath().analysis;
 
   Future<void> pumpBar( WidgetTester tester, { int selectedIndex = 0 } ) {
     return pumpApp(
       tester,
       Scaffold( bottomNavigationBar: BottomNavigationBarWidget( selectedIndex: selectedIndex ) ),
-      routes: [dashboard, wallet, categories, createRelease],
+      routes: [dashboard, wallet, categories, createRelease, analysis],
     );
   }
 
@@ -101,7 +103,7 @@ void main() {
       expect( find.byIcon( Icons.category_outlined ), findsNothing );
     } );
 
-    testWidgets( 'should stay on the page when the not implemented analysis item is tapped', ( tester ) async {
+    testWidgets( 'should go to the analysis when analysis is tapped', ( tester ) async {
       // Arrange
       await pumpBar( tester );
 
@@ -110,11 +112,8 @@ void main() {
       await tester.pumpAndSettle();
 
       // Assert
-      expect( find.byType( BottomNavigationBarWidget ), findsOneWidget );
+      expect( find.text( routePlaceholder( analysis ) ), findsOneWidget );
       expect( find.text( routePlaceholder( dashboard ) ), findsNothing );
-      expect( find.text( routePlaceholder( wallet ) ), findsNothing );
-      expect( find.text( routePlaceholder( categories ) ), findsNothing );
-      expect( find.text( routePlaceholder( createRelease ) ), findsNothing );
     } );
   } );
 }

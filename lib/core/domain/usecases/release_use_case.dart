@@ -1,5 +1,6 @@
 import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
+import 'package:ithring_vest/core/data/repositories/monthly_summary_repo.dart';
 import 'package:ithring_vest/core/data/repositories/release_repo.dart';
 import 'package:ithring_vest/core/domain/entities/release_entity.dart';
 import 'package:ithring_vest/core/domain/enums/release_type_enum.dart';
@@ -10,8 +11,9 @@ import 'package:ithring_vest/design_system/formatters/coin_formatter.dart';
 @injectable
 class ReleaseUseCase {
   final ReleaseRepo _repo;
+  final MonthlySummaryRepo _summaryRepo;
   final AppClock _clock;
-  ReleaseUseCase( this._repo, this._clock );
+  ReleaseUseCase( this._repo, this._summaryRepo, this._clock );
 
   static const int descriptionMaxLength = 100;
 
@@ -48,7 +50,20 @@ class ReleaseUseCase {
       return left(BusinessRuleFailure(error));
     }
 
+    await _invalidatePastMonth(release);
     return _repo.createRelease(release);
+  }
+
+  /// An expense or revenue dated in a past month changes the categories of that month, so its
+  /// cached summary (analysis) is discarded and read again. Transfers have no category.
+  /// Done before saving: if the release fails, the worst case is reading the month again; the
+  /// opposite order could keep a stale month in the cache forever (refresh does not clear it).
+  Future<void> _invalidatePastMonth( ReleaseEntity release ) async {
+    if ( release.type.isTransfer || release.monthKey == ReleaseEntity.monthKeyOf(_clock.now()) ) {
+      return;
+    }
+
+    await _summaryRepo.deleteMonth(release.monthKey);
   }
 
   String? _validate( ReleaseEntity release ) {

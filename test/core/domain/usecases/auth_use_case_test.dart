@@ -10,11 +10,14 @@ import '../../../helpers/secure_storage_mock.dart';
 
 void main() {
   late MockAuthRepo repo;
+  late MockMonthlySummaryRepo summaryRepo;
   late AuthUseCase useCase;
 
   setUp( () {
     repo = MockAuthRepo();
-    useCase = AuthUseCase(repo);
+    summaryRepo = MockMonthlySummaryRepo();
+    useCase = AuthUseCase(repo, summaryRepo);
+    when(() => summaryRepo.clear()).thenAnswer((_) async => right(null));
     when(() => repo.logout()).thenAnswer((_) async => right(null));
   } );
 
@@ -60,6 +63,26 @@ void main() {
       verify(() => repo.logout()).called(1);
       verifyNever(() => repo.verifyConnection());
     } );
+
+    test( 'should clear the analysis cache before signing out when remember me is off', () async {
+      mockSecureStorage({"remember_login": "false"});
+
+      await useCase.verifyConnection();
+
+      verifyInOrder([
+        () => summaryRepo.clear(),
+        () => repo.logout(),
+      ]);
+    } );
+
+    test( 'should keep the analysis cache when the session is restored', () async {
+      mockSecureStorage();
+      when(() => repo.verifyConnection()).thenAnswer((_) async => right(buildUser()));
+
+      await useCase.verifyConnection();
+
+      verifyNever(() => summaryRepo.clear());
+    } );
   } );
 
   group( 'AuthUseCase.logout', () {
@@ -69,6 +92,35 @@ void main() {
       await useCase.logout();
 
       expect(storage.containsKey("login_email"), isFalse);
+    } );
+
+    test( 'should clear the analysis cache and sign out, keeping the remembered e-mail', () async {
+      // Arrange
+      final storage = mockSecureStorage({"login_email": "murtagh@example.com"});
+
+      // Act
+      final result = await useCase.logout();
+
+      // Assert
+      expect(result.isRight(), isTrue);
+      expect(storage["login_email"], "murtagh@example.com");
+      verifyInOrder([
+        () => summaryRepo.clear(),
+        () => repo.logout(),
+      ]);
+    } );
+
+    test( 'should sign out even when the analysis cache can not be cleared', () async {
+      // Arrange
+      mockSecureStorage();
+      when(() => summaryRepo.clear()).thenAnswer((_) async => left(GeneralFailure("toast.error.general")));
+
+      // Act
+      final result = await useCase.logout();
+
+      // Assert
+      expect(result.isRight(), isTrue);
+      verify(() => repo.logout()).called(1);
     } );
   } );
 

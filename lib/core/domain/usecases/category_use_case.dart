@@ -2,14 +2,20 @@ import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
 import 'package:ithring_vest/core/data/repositories/category_repo.dart';
 import 'package:ithring_vest/core/domain/entities/category_entity.dart';
+import 'package:ithring_vest/core/domain/entities/release_entity.dart';
 import 'package:ithring_vest/core/domain/entities/user_entity.dart';
 import 'package:ithring_vest/core/domain/enums/step_missing_enum.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
+import 'package:ithring_vest/core/domain/source/local/app_clock.dart';
 
 @injectable
 class CategoryUseCase {
   final CategoryRepo _repo;
-  CategoryUseCase( this._repo );
+  final AppClock _clock;
+  CategoryUseCase( this._repo, this._clock );
+
+  /// Current budget month (yyyy-MM, local): the month of [getUserCategories] without a month key.
+  String get currentMonthKey => ReleaseEntity.monthKeyOf(_clock.now());
 
   Future<Either<Failure, List<CategoryEntity>>> getDefaultCategories() async {
     return _repo.getDefaultCategories();

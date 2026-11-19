@@ -5,6 +5,7 @@ import 'package:fpdart/fpdart.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/entities/card_entity.dart';
 import 'package:ithring_vest/core/domain/entities/category_entity.dart';
+import 'package:ithring_vest/core/domain/entities/monthly_summary_entity.dart';
 import 'package:ithring_vest/core/domain/entities/release_entity.dart';
 import 'package:ithring_vest/core/domain/entities/user_entity.dart';
 import 'package:ithring_vest/core/domain/enums/release_type_enum.dart';
@@ -19,6 +20,7 @@ import 'package:ithring_vest/core/domain/source/local/mobx/releases/release_mobx
 import 'package:ithring_vest/core/domain/source/local/mobx/user/user_mobx.dart';
 import 'package:ithring_vest/core/domain/usecases/account_aggregator.dart';
 import 'package:ithring_vest/core/domain/usecases/account_use_case.dart';
+import 'package:ithring_vest/core/domain/usecases/analysis_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/auth_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/card_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/category_use_case.dart';
@@ -32,6 +34,7 @@ import 'package:ithring_vest/core/routes/paths/auth_path.dart';
 import 'package:ithring_vest/core/routes/router_register.dart';
 import 'package:ithring_vest/core/services/language_service.dart';
 import 'package:ithring_vest/design_system/style/theme/themes.dart';
+import 'package:ithring_vest/modules/analysis/app/cubit/analysis_cubit.dart';
 import 'package:ithring_vest/modules/auth/app/login/cubit/login_cubit.dart';
 import 'package:ithring_vest/modules/auth/app/register/cubit/register_cubit.dart';
 import 'package:ithring_vest/modules/auth/app/splash/cubit/splash_cubit.dart';
@@ -63,6 +66,7 @@ Future<void> setUpFlowEnvironment() async {
   registerFallbackValue(<CategoryEntity>[]);
   registerFallbackValue(const CategoryEntity.empty());
   registerFallbackValue(DateTime(2000));
+  registerFallbackValue(const CategoryTotals());
   registerFallbackValue(ReleaseEntity(type: ReleaseTypeEnum.expense, description: "", amount: 0, date: DateTime(2026), coin: brl));
 }
 
@@ -81,6 +85,10 @@ class AppHarness {
   final MockUserUseCase userUseCase = MockUserUseCase();
   final MockReleaseUseCase releaseUseCase = MockReleaseUseCase();
   final MockPaymentMethodUseCase paymentMethodUseCase = MockPaymentMethodUseCase();
+  final MockAnalysisUseCase analysisUseCase = MockAnalysisUseCase();
+
+  /// Past months returned for the analysis (oldest first); none by default.
+  List<MonthlySummaryEntity> pastMonths = [];
 
   /// Releases returned for the dashboard ("last transactions").
   List<ReleaseEntity> releases = [];
@@ -133,6 +141,7 @@ class AppHarness {
       ..registerFactory<UserUseCase>(() => userUseCase)
       ..registerFactory<ReleaseUseCase>(() => releaseUseCase)
       ..registerFactory<PaymentMethodUseCase>(() => paymentMethodUseCase)
+      ..registerFactory<AnalysisUseCase>(() => analysisUseCase)
       ..registerLazySingleton<AppClock>(() => const AppClock())
       ..registerLazySingleton<ReleaseMobx>(() => ReleaseMobx(getIt()))
       ..registerLazySingleton<CategoryMobx>(() => CategoryMobx(getIt(), getIt()))
@@ -144,7 +153,8 @@ class AppHarness {
       ..registerFactory<RegisterCubit>(() => RegisterCubit(getIt(), getIt(), getIt(), getIt(), getIt()))
       ..registerFactory<CategoryFormCubit>(() => CategoryFormCubit(getIt(), getIt()))
       ..registerFactory<ReleaseFormCubit>(() => ReleaseFormCubit(getIt(), getIt(), getIt(), getIt(), getIt(), getIt(), getIt()))
-      ..registerFactory<ReleaseListCubit>(() => ReleaseListCubit(getIt(), getIt()));
+      ..registerFactory<ReleaseListCubit>(() => ReleaseListCubit(getIt(), getIt()))
+      ..registerFactory<AnalysisCubit>(() => AnalysisCubit(getIt()));
   }
 
   /// Same paging as the data source: releases of the budget month, most recent first, 15 per page
@@ -168,9 +178,10 @@ class AppHarness {
 
     when(categoryUseCase.getDefaultCategories).thenAnswer((_) async => right(defaultCategories));
     when(categoryUseCase.getUserCategories).thenAnswer((_) async => right(userCategories()));
+    when(() => categoryUseCase.currentMonthKey).thenReturn(ReleaseEntity.monthKeyOf(const AppClock().now()));
     // Pure rule (name length and repeated name): keeps the real behavior.
     when(() => categoryUseCase.validateName(any(), takenNames: any(named: "takenNames"))).thenAnswer((invocation) {
-      return CategoryUseCase(MockCategoryRepo()).validateName(
+      return CategoryUseCase(MockCategoryRepo(), const AppClock()).validateName(
         invocation.positionalArguments.first as String,
         takenNames: invocation.namedArguments[#takenNames] as Iterable<String>,
       );
@@ -190,6 +201,21 @@ class AppHarness {
     when(() => releaseUseCase.validateDescription(any())).thenAnswer((invocation) {
       final value = ( invocation.positionalArguments.first as String ).trim();
       return ( value.isEmpty || value.length > ReleaseUseCase.descriptionMaxLength ) ? "validations.invalid.release_description" : null;
+    });
+
+    // Analysis: the current month comes from the category totals, like the real use case.
+    final currentMonthKey = ReleaseEntity.monthKeyOf(const AppClock().now());
+    when(() => analysisUseCase.currentMonthKey).thenReturn(currentMonthKey);
+    when(() => analysisUseCase.getPastMonths(coinAcronym: any(named: "coinAcronym"))).thenAnswer((_) async => right(List.of(pastMonths)));
+    when(() => analysisUseCase.currentMonth(any(), coinAcronym: any(named: "coinAcronym"))).thenAnswer((invocation) {
+      final totals = invocation.positionalArguments.first as CategoryTotals;
+      return MonthlySummaryEntity(
+        monthKey: currentMonthKey,
+        revenue: totals.revenue,
+        essentialSpent: totals.essentialSpent,
+        nonEssentialSpent: totals.nonEssentialSpent,
+        coinAcronym: invocation.namedArguments[#coinAcronym] as String,
+      );
     });
 
     // Pure rule (closing day before due day): keeps the real behavior.

@@ -28,6 +28,11 @@ abstract class _CategoryMobx with Store {
   @observable
   StoreResult? loadResult;
 
+  /// Budget month (yyyy-MM, local) of the loaded categories. When the month turns with the app
+  /// open, the list still belongs to the previous month until it is loaded again.
+  @observable
+  String loadedMonthKey = "";
+
   /// Monthly totals in minor units, only in the user's currency (no quotation yet).
   @computed
   CategoryTotals get totals => _financialHealthUseCase.categoryTotals(categoriesList, userCoinAcronym: Session.user.coinAcronym);
@@ -46,6 +51,7 @@ abstract class _CategoryMobx with Store {
 
     // A new attempt clears the previous failure, so the page shows the loading state again.
     loadResult = null;
+    final monthKey = _categoryUseCase.currentMonthKey;
     final response = await _categoryUseCase.getUserCategories();
     _applyCategories(response.fold(
       ( failure ) {
@@ -53,11 +59,11 @@ abstract class _CategoryMobx with Store {
         return null;
       },
       ( categories ) => categories,
-    ));
+    ), monthKey);
   }
 
   @action
-  void _applyCategories( List<CategoryEntity>? categories ) {
+  void _applyCategories( List<CategoryEntity>? categories, String monthKey ) {
     if ( categories == null ) {
       return;
     }
@@ -65,6 +71,7 @@ abstract class _CategoryMobx with Store {
     categoriesList
       ..clear()
       ..addAll(categories);
+    loadedMonthKey = monthKey;
     isLoaded = true;
   }
 
@@ -74,6 +81,7 @@ abstract class _CategoryMobx with Store {
     categoriesList.clear();
     isLoaded = false;
     loadResult = null;
+    loadedMonthKey = "";
   }
 
 }

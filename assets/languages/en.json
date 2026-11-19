@@ -30,6 +30,59 @@
     "coming_soon": "Coming soon."
   },
   "pages": {
+    "analysis": {
+      "app_bar": "Financial Health",
+      "notifications": "Notifications",
+      "load_error": "We couldn't load your analysis.",
+      "retry": "Try again",
+      "info": {
+        "tooltip": "About the analysis",
+        "title": "How to read the analysis",
+        "body": "The charts show what you released in each month, as a percentage of the month's revenue. That's why they may differ from your strategy (e.g. 50/30/20), which is your plan. The leftover is what remained of the revenue after the expenses.",
+        "close": "Got it"
+      },
+      "groups": {
+        "essential": "Essential",
+        "non_essential": "Non-essential",
+        "leftover": "Leftover",
+        "investments": "Investments"
+      },
+      "distribution": {
+        "title": "Current distribution",
+        "total": "Month total",
+        "empty": "No releases in this month.",
+        "semantics": "Chart of the month distribution, total of {total}"
+      },
+      "status": {
+        "no_revenue": {
+          "title": "No revenue in this month",
+          "subtitle": "Release your revenues to compare your expenses with your strategy."
+        },
+        "over_essential": {
+          "title": "Keep an eye on essential expenses",
+          "subtitle": "Your essential expenses are {value} above your strategy. How about reviewing some fixed bills?"
+        },
+        "over_non_essential": {
+          "title": "Keep an eye on non-essential expenses",
+          "subtitle": "Your non-essential expenses are {value} above your strategy. Small adjustments already make a difference."
+        },
+        "within": {
+          "title": "Within your strategy! ✅",
+          "subtitle": "You are {value} below the essential expenses limit."
+        }
+      },
+      "strategy": {
+        "title": "Your current strategy",
+        "edit": "Edit strategy",
+        "limit": "Limit: {value}"
+      },
+      "evolution": {
+        "title": "Monthly evolution",
+        "period": "Last 6 months",
+        "empty": "There are no revenues released in the last months yet.",
+        "semantics": "Chart of the monthly evolution of essential and non-essential expenses and the leftover, as a percentage of the revenue"
+      }
+    },
     "connection": {
       "title": "No internet connection",
       "subheading": "Check your Wi-Fi or mobile data. The app will work again as soon as the connection is back."

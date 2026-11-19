@@ -197,6 +197,35 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
   Com a divisão padrão 50/30, os itens 3 e 6 só aparecem se o usuário configurar limites que somem mais de 100% da receita.
 - Comunicação: motivacional, construtiva e acessível; nunca julgadora ou constrangedora; foco em oportunidades de melhoria.
 
+### Tela de análise (módulo `analysis`, item "Análise" da bottom bar)
+
+- Mostra o score, a distribuição do mês, um banner da estratégia, o card "Sua estratégia atual" e a evolução mensal.
+- Os gráficos mostram **o que foi lançado** (`value_spent` das categorias do mês, só na moeda do usuário), não o
+  planejado: podem divergir da estratégia do usuário (`financial_balance`, ex.: 50/30/20).
+- Grupos: **Essenciais**, **Não essenciais** e **Sobra** = receita − (essenciais + não essenciais), nunca negativa.
+  Enquanto não houver lançamento de investimento, a sobra ocupa o lugar dos investimentos.
+- Percentuais = **% da receita do mês**, com aritmética inteira na escala ×100 do `CoinFormatter.intToPercentage`
+  (`SpendingDistribution`). Sem receita, os valores aparecem sem percentual.
+- Limite de cada grupo no card da estratégia = receita do mês × percentual planejado.
+- Banner (a primeira regra que se aplicar), comparando em **pontos percentuais inteiros** (truncados):
+  1. sem receita → mensagem neutra;
+  2. essenciais acima da meta → alerta com a diferença;
+  3. não essenciais acima da meta → alerta com a diferença;
+  4. senão "Dentro da sua estratégia", com a margem até o limite de essenciais.
+- Distribuição: seletor com os meses da janela. Evolução mensal: janela **fixa de 6 meses** (mês corrente + 5
+  anteriores); mês sem receita fica como lacuna nas linhas.
+- "Editar estratégia", "Ver detalhes" e o sino de notificações são "em breve".
+- **Cache local dos meses passados** (`MonthlySummaryLocalDataSource`, `flutter_secure_storage`, vinculado ao uid):
+  - guarda só os totais de cada mês (receita, essenciais, não essenciais e o `coin_acronym`); cada mês passado é lido
+    do Firestore uma vez (ex.: na virada do mês) — evita reler as categorias de 6 meses a cada abertura;
+  - o mês corrente **nunca** é cacheado (vem do `CategoryMobx`); se o mês virou com o app aberto, as categorias são
+    recarregadas ao abrir a tela;
+  - invalidação: um lançamento de despesa ou receita com data em mês passado apaga o resumo daquele mês (antes de
+    gravar o lançamento); resumo em outra moeda é ignorado;
+  - o pull-to-refresh **não** apaga o cache;
+  - o cache é apagado no logout (inclusive o automático de quem não marcou "lembrar de mim");
+  - risco aceito: um lançamento com data passada feito em **outro aparelho** não invalida o cache deste.
+
 ## 8. Autenticação e sessão
 
 - Login por e-mail/senha (`firebase_auth`). Login com Google ainda **não existe** (botão oculto; exige o pacote `google_sign_in`).
@@ -208,7 +237,7 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 - Logout limpa todos os dados do usuário em memória (stores MobX e `Session.user`).
 - Cadastro em etapas (`step_missing`): `categories` → `categoriesSelected` → `accounts` → `creditCard` → concluído. Cada etapa grava o dado e o avanço da etapa no mesmo `WriteBatch`. Pular o cartão conclui o cadastro.
 - Rotas protegidas por `redirect` central no `go_router`: sem usuário → apresentação; cadastro incompleto → cadastro.
-- As telas da bottom bar (Início, Lançamento, Carteira e Categorias) são **abas**: abertas com `go`, sem botão de voltar
+- As telas da bottom bar (Início, Análise, Lançamento, Carteira e Categorias) são **abas**: abertas com `go`, sem botão de voltar
   na AppBar, e o voltar do sistema pede confirmação para sair do app (`showExitAppDialog`).
 - Nenhum dado pessoal sai para serviços de terceiros (ex.: avatar é gerado localmente com as iniciais).
 
@@ -223,7 +252,7 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 ## 10. Estado atual
 
 - Coleção padrão `payment_methods` é usada pela forma de pagamento das despesas (só leitura no app).
-- Nenhum módulo está pronto de fato. Módulos existentes: `auth`, `dashboard`, `wallet`, `categories` (listagem, criação, edição do limite e exclusão), `releases` (registro de despesa, receita e transferência; tela "Lançamentos" com a lista paginada do mês).
+- Nenhum módulo está pronto de fato. Módulos existentes: `auth`, `dashboard`, `wallet`, `categories` (listagem, criação, edição do limite e exclusão), `releases` (registro de despesa, receita e transferência; tela "Lançamentos" com a lista paginada do mês), `analysis` (score, distribuição do mês, estratégia e evolução de 6 meses).
 - Ainda não implementados: aba Investimento dos lançamentos, edição/exclusão de lançamentos, parcelamento, recorrência, agendamento, cotação Brapi, login com Google, OneSignal e tela de detalhes da saúde financeira.
 - Testes: meta de **100% de cobertura** de linhas em `lib/` (exceto arquivos gerados, `firebase_options.dart` e `main.dart`), com testes unitários, de widget, golden (light e dark) e de integração (`integration_test/`, UseCases mockados). Pacotes: `mocktail`, `bloc_test`, `fake_cloud_firestore`, `firebase_auth_mocks`, `firebase_core_platform_interface` e `integration_test`.
 - Fluxo de branches: a branch padrão é a `dev`; cada desenvolvimento é feito numa branch nova a partir dela, com PR para a `dev`. A `master` recebe só os merges de release.
@@ -233,5 +262,5 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 ## 11. Referências visuais
 
 Mockups (tema escuro) em `docs/mockups/`:
-`login_dark.png`, `dashboard_dark.png`, `carteira_dark.png`, `lançamentos_dark.png`, `categories.png`.
+`login_dark.png`, `dashboard_dark.png`, `carteira_dark.png`, `lançamentos_dark.png`, `categories.png`, `analysis.png`.
 Ao gerar telas, siga a seção 9 do `AGENTS.md`.
