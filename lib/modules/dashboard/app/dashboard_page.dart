@@ -5,6 +5,7 @@ import 'package:ithring_vest/core/domain/enums/monthly_flow_type_enum.dart';
 import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/categories/category_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/quote/quote_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/releases/release_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/user/user_mobx.dart';
 import 'package:ithring_vest/core/routes/paths/auth_path.dart';
@@ -13,6 +14,7 @@ import 'package:ithring_vest/design_system/widgets/bottom_navigation_bar_widget.
 import 'package:ithring_vest/design_system/widgets/dialog_widget.dart';
 import 'package:ithring_vest/design_system/widgets/exit_app_dialog.dart';
 import 'package:ithring_vest/design_system/widgets/financial_score_widget.dart';
+import 'package:ithring_vest/design_system/widgets/quote_status_widget.dart';
 import 'package:ithring_vest/design_system/widgets/store_result_listener.dart';
 import 'package:ithring_vest/design_system/widgets/verify_connection_widget.dart';
 import 'package:ithring_vest/modules/dashboard/app/widgets/last_releases_widget.dart';
@@ -32,6 +34,7 @@ class _DashboardPageState extends State<DashboardPage> {
   final _accountMobx = getIt<AccountMobx>();
   final _userMobx = getIt<UserMobx>();
   final _releaseMobx = getIt<ReleaseMobx>();
+  final _quoteMobx = getIt<QuoteMobx>();
 
   static const String _hiddenValue = "••••••";
   bool _hideValues = false;
@@ -148,7 +151,16 @@ class _DashboardPageState extends State<DashboardPage> {
                               ),
                             ),
 
-                            // Without quotation, values in other currencies are shown apart, not converted.
+                            Padding(
+                              padding: const EdgeInsets.only( top: 2 ),
+                              child: QuoteStatusWidget(
+                                updatedAt: _quoteMobx.updatedAt,
+                                hasFailed: _quoteMobx.hasFailed,
+                                style: theme.textTheme.labelSmall,
+                              ),
+                            ),
+
+                            // Currencies without quotation are shown apart, not converted.
                             if ( otherPatrimony.isNotEmpty )
                               Padding(
                                 padding: const EdgeInsets.only( top: 4 ),
@@ -183,7 +195,7 @@ class _DashboardPageState extends State<DashboardPage> {
                             Padding(
                               padding: const EdgeInsets.only( top: 5 ),
                               child: Text(
-                                _value(defaultAccount?.amount ?? Session.coinFormatter.intToCoin(0)),
+                                _value(defaultAccount?.displayAmount ?? Session.coinFormatter.intToCoin(0)),
                                 style: theme.textTheme.titleLarge,
                               ),
                             ),

@@ -1,3 +1,4 @@
+import 'package:ithring_vest/core/data/model/exchange_rate_model.dart';
 import 'package:ithring_vest/core/domain/entities/monthly_summary_entity.dart';
 
 class MonthlySummaryModel extends MonthlySummaryEntity {
@@ -7,6 +8,8 @@ class MonthlySummaryModel extends MonthlySummaryEntity {
     required super.essentialSpent,
     required super.nonEssentialSpent,
     required super.coinAcronym,
+    super.exchangeRates,
+    super.isPartial,
   });
 
   factory MonthlySummaryModel.fromJson( Map<String, dynamic> json ) {
@@ -16,6 +19,11 @@ class MonthlySummaryModel extends MonthlySummaryEntity {
       essentialSpent: json["essential_spent"] as int,
       nonEssentialSpent: json["non_essential_spent"] as int,
       coinAcronym: json["coin_acronym"] as String,
+      // Only months with categories in other currencies have rates.
+      exchangeRates: ( json["exchange_rates"] as List<dynamic>? ?? const [] )
+          .map((rate) => ExchangeRateModel.fromJson(rate as Map<String, dynamic>))
+          .toList(),
+      isPartial: json["is_partial"] as bool? ?? false,
     );
   }
 
@@ -26,6 +34,8 @@ class MonthlySummaryModel extends MonthlySummaryEntity {
       essentialSpent: summary.essentialSpent,
       nonEssentialSpent: summary.nonEssentialSpent,
       coinAcronym: summary.coinAcronym,
+      exchangeRates: summary.exchangeRates,
+      isPartial: summary.isPartial,
     );
   }
 
@@ -36,6 +46,8 @@ class MonthlySummaryModel extends MonthlySummaryEntity {
       "essential_spent": essentialSpent,
       "non_essential_spent": nonEssentialSpent,
       "coin_acronym": coinAcronym,
+      "exchange_rates": exchangeRates.map((rate) => ExchangeRateModel.fromEntity(rate).toJson()).toList(),
+      "is_partial": isPartial,
     };
   }
 }

@@ -10,8 +10,8 @@ final class EnvSettings {
   /// ONESIGNAL
   static const onesignalAppId = String.fromEnvironment("ONESIGNAL_APP_ID", defaultValue: "WITHOUT_ONESIGNAL_APP_ID");
 
-  /// AWESOME API
-  static const awesome = String.fromEnvironment("AWESOME_API_URL", defaultValue: "WITHOUT_AWESOME_API_URL");
-  static const basicAuthToken = String.fromEnvironment("AWESOME_API_KEY", defaultValue: "WITHOUT_AWESOME_API_KEY");
+  /// BRAPI (quotations)
+  static const brapiUrl = String.fromEnvironment("BRAPI_API_URL", defaultValue: "https://brapi.dev/api");
+  static const brapiToken = String.fromEnvironment("BRAPI_API_KEY");
 
 }

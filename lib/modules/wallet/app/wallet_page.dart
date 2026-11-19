@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
+import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/card/card_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/quote/quote_mobx.dart';
 import 'package:ithring_vest/core/routes/paths/wallet_path.dart';
+import 'package:ithring_vest/design_system/formatters/quote_formatter.dart';
 import 'package:ithring_vest/design_system/widgets/app_icon_widget.dart';
 import 'package:ithring_vest/design_system/widgets/bottom_navigation_bar_widget.dart';
 import 'package:ithring_vest/design_system/widgets/default_icon_button.dart';
@@ -27,12 +30,30 @@ class _WalletPageState extends State<WalletPage> {
 
   final _accountMobx = getIt<AccountMobx>();
   final _cardMobx = getIt<CardMobx>();
+  final _quoteMobx = getIt<QuoteMobx>();
 
   @override
   void initState() {
     super.initState();
     _accountMobx.getAccounts();
     _cardMobx.getCards();
+  }
+
+  /// Rate of the account currency to the user's one (e.g. "1 USD = R$ 5,39").
+  String _rateLabel( BuildContext context, AccountEntity account ) {
+    final user = Session.user;
+    final rate = _quoteMobx.snapshot.rate(account.coinAcronym ?? "", user.coinAcronym);
+    if ( rate == null ) {
+      return FlutterI18n.translate(context, "pages.wallet.accounts.no_quotation");
+    }
+
+    return QuoteFormatter.rateLabel(
+      rate,
+      leftSymbol: user.coinSymbol,
+      thousandSeparator: user.thousandSeparator,
+      decimalSeparator: user.decimalSeparator,
+      decimalPlaces: user.decimalPlaces,
+    );
   }
   
   @override
@@ -198,7 +219,7 @@ class _WalletPageState extends State<WalletPage> {
                       ),
                       subtitle: LabelAmountRowWidget(
                         label: FlutterI18n.translate(context, account.typeAccount),
-                        amount: account.amount,
+                        amount: account.displayAmount,
                         labelStyle: theme.textTheme.bodyMedium,
                         amountStyle: theme.textTheme.bodyMedium,
                       ),
@@ -242,7 +263,7 @@ class _WalletPageState extends State<WalletPage> {
                             ),
                             title: LabelAmountRowWidget(
                               label: child.name,
-                              amount: child.amount,
+                              amount: child.displayAmount,
                               labelStyle: theme.textTheme.titleMedium,
                               amountStyle: theme.textTheme.titleMedium,
                             ),
@@ -332,7 +353,7 @@ class _WalletPageState extends State<WalletPage> {
                                           padding: const EdgeInsets.symmetric( vertical: 1 ),
                                           child: LabelAmountRowWidget(
                                             label: FlutterI18n.translate(context, child.typeAccount),
-                                            amount: child.amount,
+                                            amount: child.displayAmount,
                                             labelStyle: theme.textTheme.bodyMedium,
                                             amountStyle: theme.textTheme.titleMedium,
                                           ),
@@ -348,7 +369,11 @@ class _WalletPageState extends State<WalletPage> {
                                               Flexible(
                                                 flex: 2,
                                                 child: Text(
-                                                  FlutterI18n.translate(context, "pages.wallet.accounts.quotas", translationParams: {"qtd": child.qtdStock.toString()}),
+                                                  FlutterI18n.translate(
+                                                    context,
+                                                    child.isCrypto ? "pages.wallet.accounts.quantity" : "pages.wallet.accounts.quotas",
+                                                    translationParams: {"qtd": QuoteFormatter.quantity(child.qtdStock)},
+                                                  ),
                                                   style: theme.textTheme.bodyMedium,
                                                 ),
                                               ),
@@ -356,6 +381,15 @@ class _WalletPageState extends State<WalletPage> {
                                             ],
                                           ),
                                         ),
+
+                                        // With a price, the main value is the market one; the typed balance is what was invested.
+                                        if ( child.marketAmountInCents != null )
+                                          LabelAmountRowWidget(
+                                            label: FlutterI18n.translate(context, "pages.wallet.accounts.invested"),
+                                            amount: child.amount,
+                                            labelStyle: theme.textTheme.bodyMedium,
+                                            amountStyle: theme.textTheme.bodyMedium,
+                                          ),
 
                                         Visibility(
                                           visible: child.coinAcronym != Session.user.coinAcronym,
@@ -375,7 +409,7 @@ class _WalletPageState extends State<WalletPage> {
                                               Flexible(
                                                 flex: 2,
                                                 child: Text(
-                                                  FlutterI18n.translate(context, "pages.wallet.accounts.no_quotation"),
+                                                  _rateLabel(context, child),
                                                   style: theme.textTheme.bodyMedium,
                                                 ),
                                               ),

@@ -414,6 +414,17 @@ mixin _$AccountMobx on _AccountMobx, Store {
   }
 
   @override
+  void _rebuildLists() {
+    final _$actionInfo = _$_AccountMobxActionController.startAction(
+        name: '_AccountMobx._rebuildLists');
+    try {
+      return super._rebuildLists();
+    } finally {
+      _$_AccountMobxActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
   void _applyInactiveAccounts(List<AccountEntity>? accounts) {
     final _$actionInfo = _$_AccountMobxActionController.startAction(
         name: '_AccountMobx._applyInactiveAccounts');
@@ -430,6 +441,17 @@ mixin _$AccountMobx on _AccountMobx, Store {
         name: '_AccountMobx.setIsBlocked');
     try {
       return super.setIsBlocked(value: value);
+    } finally {
+      _$_AccountMobxActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
+  void _setQuantityPrecision(int places) {
+    final _$actionInfo = _$_AccountMobxActionController.startAction(
+        name: '_AccountMobx._setQuantityPrecision');
+    try {
+      return super._setQuantityPrecision(places);
     } finally {
       _$_AccountMobxActionController.endAction(_$actionInfo);
     }

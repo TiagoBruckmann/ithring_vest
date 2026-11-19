@@ -1,13 +1,21 @@
 import 'package:injectable/injectable.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/entities/category_entity.dart';
+import 'package:ithring_vest/core/domain/entities/exchange_rate_entity.dart';
+import 'package:ithring_vest/core/domain/entities/quote_snapshot.dart';
 import 'package:ithring_vest/core/domain/entities/user_entity.dart';
 
 /// Monthly category totals (minor units) in the user's currency.
 class CategoryTotals {
   final int revenue, essentialSpent, nonEssentialSpent;
 
-  const CategoryTotals({ this.revenue = 0, this.essentialSpent = 0, this.nonEssentialSpent = 0 });
+  /// Quotations used to convert categories in other currencies.
+  final List<ExchangeRateEntity> usedRates;
+
+  /// True when some category in another currency was left out (no quotation for it).
+  final bool isPartial;
+
+  const CategoryTotals({ this.revenue = 0, this.essentialSpent = 0, this.nonEssentialSpent = 0, this.usedRates = const [], this.isPartial = false });
 
   int get expenses => essentialSpent + nonEssentialSpent;
 }
@@ -27,29 +35,44 @@ class FinancialHealthUseCase {
   static const String rightWay = "right_way";
   static const String badScore = "bad_score";
 
-  /// Sums only categories in the user's currency (or without a currency of their own),
-  /// since there is no quotation yet.
-  CategoryTotals categoryTotals( List<CategoryEntity> categories, { required String userCoinAcronym }) {
+  /// Sums the categories in the user's currency (or without a currency of their own) and the
+  /// ones in other currencies that [quotes] can convert; the others are left out ([CategoryTotals.isPartial]).
+  CategoryTotals categoryTotals( List<CategoryEntity> categories, { required String userCoinAcronym, QuoteSnapshot quotes = const QuoteSnapshot.empty() }) {
     int revenue = 0;
     int essentialSpent = 0;
     int nonEssentialSpent = 0;
+    bool isPartial = false;
+    final Map<String, ExchangeRateEntity> usedRates = {};
 
     for ( final category in categories ) {
-      final isUserCoin = !category.hasOwnCoin || category.coinAcronym == userCoinAcronym;
-      if ( !isUserCoin ) {
+      final coinAcronym = ( category.hasOwnCoin ) ? ( category.coinAcronym ?? "" ) : userCoinAcronym;
+      final value = quotes.convert(category.valueSpent, from: coinAcronym, to: userCoinAcronym);
+      if ( value == null ) {
+        isPartial = true;
         continue;
       }
 
+      final rate = quotes.rate(coinAcronym, userCoinAcronym);
+      if ( rate != null ) {
+        usedRates[rate.pair] = rate;
+      }
+
       if ( category.isRevenue ) {
-        revenue += category.valueSpent;
+        revenue += value;
       } else if ( category.isEssentialExpense ) {
-        essentialSpent += category.valueSpent;
+        essentialSpent += value;
       } else {
-        nonEssentialSpent += category.valueSpent;
+        nonEssentialSpent += value;
       }
     }
 
-    return CategoryTotals(revenue: revenue, essentialSpent: essentialSpent, nonEssentialSpent: nonEssentialSpent);
+    return CategoryTotals(
+      revenue: revenue,
+      essentialSpent: essentialSpent,
+      nonEssentialSpent: nonEssentialSpent,
+      usedRates: usedRates.values.toList(),
+      isPartial: isPartial,
+    );
   }
 
   /// Share of the planned limit already spent. Limits come from the user's financial balance
@@ -66,6 +89,7 @@ class FinancialHealthUseCase {
     required UserEntity user,
     required CategoryTotals totals,
     required AccountEntity? emergencyReserve,
+    QuoteSnapshot quotes = const QuoteSnapshot.empty(),
   }) {
     final essential = essentialPercentage(totals, user);
     final nonEssential = nonEssentialPercentage(totals, user);
@@ -73,9 +97,12 @@ class FinancialHealthUseCase {
     final suggestedReserve = totals.essentialSpent * user.settings.qtdMonthsEmergencyReserve;
     final hasReserve = emergencyReserve != null;
 
-    // Without quotation, a reserve in another currency cannot be compared.
-    final isComparableReserve = emergencyReserve == null || emergencyReserve.coinAcronym == user.coinAcronym;
-    final reserveAmount = emergencyReserve?.amountInCents ?? 0;
+    // A reserve in another currency is compared only when the quotation converts it.
+    final convertedReserve = ( emergencyReserve == null )
+        ? 0
+        : quotes.convert(emergencyReserve.valueInCents, from: emergencyReserve.coinAcronym ?? "", to: user.coinAcronym);
+    final isComparableReserve = convertedReserve != null;
+    final reserveAmount = convertedReserve ?? 0;
 
     final List<double> indicators = [
       essential.clamp(0, 100).toDouble(),

@@ -16,10 +16,12 @@ class FieldsFormatter {
     );
   }
 
-  MoneyMaskedTextController qtdStockController( double value, { String decimalSeparator = "." }) {
+  /// Quantity of an asset; [precision] comes from the type account (see `TypeAccountEntity.quantityPlaces`).
+  MoneyMaskedTextController qtdStockController( double value, { String decimalSeparator = ".", int precision = 2 }) {
     return MoneyMaskedTextController(
       initialValue: value,
       decimalSeparator: decimalSeparator,
+      precision: precision,
     );
   }
 

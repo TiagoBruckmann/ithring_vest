@@ -5,6 +5,7 @@ import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/entities/coin_amount_entity.dart';
 import 'package:ithring_vest/core/domain/entities/coin_entity.dart';
 import 'package:ithring_vest/core/domain/entities/type_account_entity.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/quote/quote_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/store_result.dart';
 import 'package:ithring_vest/core/domain/usecases/account_aggregator.dart';
 import 'package:ithring_vest/core/domain/usecases/account_use_case.dart';
@@ -17,7 +18,7 @@ part 'account_mobx.g.dart';
 
 @lazySingleton
 class AccountMobx extends _AccountMobx with _$AccountMobx {
-  AccountMobx( super.accountUseCase, super.typeAccountUseCase, super.coinUseCase, super.aggregator );
+  AccountMobx( super.accountUseCase, super.typeAccountUseCase, super.coinUseCase, super.aggregator, super.quoteMobx );
 }
 
 abstract class _AccountMobx with Store {
@@ -26,8 +27,17 @@ abstract class _AccountMobx with Store {
   final TypeAccountUseCase _typeAccountUseCase;
   final CoinUseCase _coinUseCase;
   final AccountAggregator _aggregator;
+  final QuoteMobx _quoteMobx;
 
-  _AccountMobx( this._accountUseCase, this._typeAccountUseCase, this._coinUseCase, this._aggregator );
+  _AccountMobx( this._accountUseCase, this._typeAccountUseCase, this._coinUseCase, this._aggregator, this._quoteMobx ) {
+    // The aggregators depend on the quotations: rebuild the lists when they change. The store
+    // is a singleton of the whole app, so the reaction lives as long as it.
+    reaction(( _ ) => _quoteMobx.snapshot, ( _ ) => _rebuildLists());
+  }
+
+  /// Accounts as loaded (flat, without quotation), so the lists can be rebuilt with new quotations.
+  List<AccountEntity> _activeAccounts = const [];
+  List<AccountEntity> _inactiveAccounts = const [];
 
   /// Accounts organized as father -> children (see [AccountAggregator]).
   ObservableList<AccountEntity> accountList = ObservableList();
@@ -50,10 +60,10 @@ abstract class _AccountMobx with Store {
   @computed
   List<AccountEntity> get allAccounts => _aggregator.flatten(accountList);
 
-  /// Patrimony per currency, the user's currency first. Values in other currencies are not
-  /// converted until the quotation exists.
+  /// Patrimony in the user's currency first; currencies without a quotation stay apart, each
+  /// in its own currency.
   @computed
-  List<CoinAmountEntity> get patrimony => _aggregator.totalsByCoin(accountList, userCoinAcronym: Session.user.coinAcronym);
+  List<CoinAmountEntity> get patrimony => _aggregator.totalsByCoin(accountList, userCoin: _userCoin(), quotes: _quoteMobx.snapshot);
 
   @computed
   AccountEntity? get emergencyReserveAccount => _aggregator.findEmergencyReserve(accountList);
@@ -103,10 +113,25 @@ abstract class _AccountMobx with Store {
       return;
     }
 
+    _activeAccounts = _aggregator.flatten(accounts);
     accountList
       ..clear()
-      ..addAll(accounts);
+      ..addAll(_withQuotes(_activeAccounts));
     isLoaded = true;
+  }
+
+  @action
+  void _rebuildLists() {
+    accountList
+      ..clear()
+      ..addAll(_withQuotes(_activeAccounts));
+    inactiveAccountList
+      ..clear()
+      ..addAll(_withQuotes(_inactiveAccounts));
+  }
+
+  List<AccountEntity> _withQuotes( List<AccountEntity> accounts ) {
+    return _aggregator.buildHierarchy(accounts, quotes: _quoteMobx.snapshot);
   }
 
   /// ***********************
@@ -152,9 +177,10 @@ abstract class _AccountMobx with Store {
       return;
     }
 
+    _inactiveAccounts = _aggregator.flatten(accounts);
     inactiveAccountList
       ..clear()
-      ..addAll(accounts);
+      ..addAll(_withQuotes(_inactiveAccounts));
     isInactiveLoaded = true;
   }
 
@@ -265,6 +291,8 @@ abstract class _AccountMobx with Store {
     nameController.text = account.name;
     setDefaultCoin(coin);
     amountController.updateValue(Session.coinFormatter.intToDouble(account.amountInCents));
+    final typeIndex = typeAccountList.indexWhere((type) => type.name == accountToUpd.typeAccount);
+    _setQuantityPrecision(( typeIndex.isNegative ) ? 2 : typeAccountList[typeIndex].quantityPlaces);
     qtdStockController.updateValue(account.qtdStock);
     rateController.updateValue(Session.coinFormatter.intToDouble(account.rate));
     isBlocked = account.isBlocked;
@@ -273,6 +301,12 @@ abstract class _AccountMobx with Store {
 
   @action
   void setIsBlocked({ bool? value }) => isBlocked = value ?? !isBlocked;
+
+  /// The quantity field follows the precision of the type (e.g. 8 places for BTC).
+  @action
+  void _setQuantityPrecision( int places ) {
+    qtdStockController = Session.fieldsFormatter.qtdStockController(qtdStockController.numberValue, precision: places);
+  }
 
   /// [accountId] empty (or [account] empty) makes the new account independent.
   @action
@@ -303,6 +337,7 @@ abstract class _AccountMobx with Store {
     }
 
     account = account.copyWith(isInvestmentAccount: typeAccount.isInvestmentAccount, hasRate: typeAccount.hasRate, hasQtdStock: typeAccount.hasQtdStock);
+    _setQuantityPrecision(typeAccount.quantityPlaces);
 
     typeAccountList.clear();
     typeAccountList.addAll(list);
@@ -341,7 +376,7 @@ abstract class _AccountMobx with Store {
   @action
   void clearFields() {
     nameController.clear();
-    qtdStockController.updateValue(0);
+    qtdStockController = Session.fieldsFormatter.qtdStockController(0);
     rateController.updateValue(0);
     setDefaultCoin(_userCoin());
     amountController.updateValue(0);
@@ -367,6 +402,8 @@ abstract class _AccountMobx with Store {
     clearFields();
     accountList.clear();
     inactiveAccountList.clear();
+    _activeAccounts = const [];
+    _inactiveAccounts = const [];
     typeAccountList.clear();
     coins.clear();
     isLoaded = false;

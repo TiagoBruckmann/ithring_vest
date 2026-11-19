@@ -338,7 +338,9 @@
         "exchange_rate": "Cotação atual: ",
         "register_account": "Cadastrar conta",
         "upd_account": "Atualizar conta",
-        "no_quotation": "Cotação em breve",
+        "no_quotation": "Indisponível",
+        "invested": "Valor aplicado",
+        "quantity": "Quantidade: {qtd}",
         "status_account": "Status da conta",
         "active_account_title": "Conta ativa",
         "active_account_subtitle": "A conta aparece na carteira e entra no seu patrimônio e nos cálculos.",
@@ -380,6 +382,7 @@
   },
   "toast": {
     "error": {
+      "quote_unavailable": "Não foi possível buscar a cotação.",
       "user_unauthorized": "Usuário não autenticado ou sem conta.",
       "fail_get_user": "Falha ao buscar usuário.",
       "invalid_fields_red_validations": "Campos inválidos, verifique as validações em vermelho e tente novamente.",
@@ -517,6 +520,13 @@
       "release_same_account": "A conta de destino deve ser diferente da conta de origem.",
       "release_destination_amount": "O valor recebido no destino deve ser maior que 0."
     }
+  },
+  "quotes": {
+    "updated_at": "Cotação das {time}",
+    "unavailable": "Cotação indisponível: outras moedas aparecem separadas",
+    "current": "Cotação atual: {rates}",
+    "closing": "Cotação de fechamento ({date}): {rates}",
+    "partial": "Valores em moedas sem cotação não foram incluídos"
   },
   "coins": {
     "BRL": "Real Brasileiro",

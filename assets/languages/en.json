@@ -336,7 +336,9 @@
         "financial_assets": "Assets ({qtd})",
         "quotas": "{qtd} Shares",
         "exchange_rate": "Current rate: ",
-        "no_quotation": "Rate coming soon",
+        "no_quotation": "Unavailable",
+        "invested": "Invested amount",
+        "quantity": "Quantity: {qtd}",
         "register_account": "Add account",
         "upd_account": "Update account",
         "status_account": "Account status",
@@ -380,6 +382,7 @@
   },
   "toast": {
     "error": {
+      "quote_unavailable": "Could not fetch the exchange rate.",
       "user_unauthorized": "User not signed in or without an account.",
       "fail_get_user": "Failed to load the user.",
       "invalid_fields_red_validations": "Invalid fields. Check the messages in red and try again.",
@@ -517,6 +520,13 @@
       "release_same_account": "The destination account must be different from the origin account.",
       "release_destination_amount": "The amount received at the destination must be greater than 0."
     }
+  },
+  "quotes": {
+    "updated_at": "Rates as of {time}",
+    "unavailable": "Rates unavailable: other currencies are shown apart",
+    "current": "Current rate: {rates}",
+    "closing": "Closing rate ({date}): {rates}",
+    "partial": "Amounts in currencies without a rate were not included"
   },
   "coins": {
     "BRL": "Brazilian Real",

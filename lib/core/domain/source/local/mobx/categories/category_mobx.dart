@@ -1,5 +1,6 @@
 import 'package:injectable/injectable.dart';
 import 'package:ithring_vest/core/domain/entities/category_entity.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/quote/quote_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/store_result.dart';
 import 'package:ithring_vest/core/domain/usecases/category_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/financial_health_use_case.dart';
@@ -10,15 +11,16 @@ part 'category_mobx.g.dart';
 
 @lazySingleton
 class CategoryMobx extends _CategoryMobx with _$CategoryMobx {
-  CategoryMobx( super.categoryUseCase, super.financialHealthUseCase );
+  CategoryMobx( super.categoryUseCase, super.financialHealthUseCase, super.quoteMobx );
 }
 
 abstract class _CategoryMobx with Store {
 
   final CategoryUseCase _categoryUseCase;
   final FinancialHealthUseCase _financialHealthUseCase;
+  final QuoteMobx _quoteMobx;
 
-  _CategoryMobx( this._categoryUseCase, this._financialHealthUseCase );
+  _CategoryMobx( this._categoryUseCase, this._financialHealthUseCase, this._quoteMobx );
 
   ObservableList<CategoryEntity> categoriesList = ObservableList();
 
@@ -33,9 +35,10 @@ abstract class _CategoryMobx with Store {
   @observable
   String loadedMonthKey = "";
 
-  /// Monthly totals in minor units, only in the user's currency (no quotation yet).
+  /// Monthly totals in minor units in the user's currency; other currencies enter converted by the
+  /// quotation (or are left out without it).
   @computed
-  CategoryTotals get totals => _financialHealthUseCase.categoryTotals(categoriesList, userCoinAcronym: Session.user.coinAcronym);
+  CategoryTotals get totals => _financialHealthUseCase.categoryTotals(categoriesList, userCoinAcronym: Session.user.coinAcronym, quotes: _quoteMobx.snapshot);
 
   @computed
   int get revenueAmount => totals.revenue;
