@@ -15,6 +15,7 @@ import '../../../helpers/fixtures/account_fixtures.dart';
 import '../../../helpers/fixtures/user_fixtures.dart';
 import '../../../helpers/mocks.dart';
 import '../../../helpers/pump_app.dart';
+import '../../../helpers/quote_helpers.dart';
 import '../../../helpers/widget_test_helpers.dart';
 
 void main() {
@@ -22,7 +23,7 @@ void main() {
 
   setUp( () {
     Session.user = buildUser();
-    final accountMobx = AccountMobx( MockAccountUseCase(), MockTypeAccountUseCase(), MockCoinUseCase(), const AccountAggregator() );
+    final accountMobx = AccountMobx( MockAccountUseCase(), MockTypeAccountUseCase(), MockCoinUseCase(), const AccountAggregator(), buildQuoteMobx() );
     cardMobx = CardMobx( MockCardUseCase(), accountMobx );
     getIt.registerSingleton<CardMobx>( cardMobx );
     final account = buildAccount( id: 'main', amount: 10000, isDefault: true );

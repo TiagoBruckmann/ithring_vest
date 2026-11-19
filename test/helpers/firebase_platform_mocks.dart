@@ -150,7 +150,14 @@ Future<FirebasePlatformMocks> setupFirebasePlatformMocks( {
   }
 
   for ( final method in _performanceMethods ) {
-    handle( '$_performancePrefix.$method', ( _ ) => ( method == 'isPerformanceCollectionEnabled' ) ? true : null );
+    handle( '$_performancePrefix.$method', ( _ ) {
+      return switch ( method ) {
+        'isPerformanceCollectionEnabled' => true,
+        // Handles of the native trace / http metric (non-null ints in the pigeon api).
+        'startTrace' || 'startHttpMetric' => 1,
+        _ => null,
+      };
+    } );
   }
 
   if ( initializeApp ) {

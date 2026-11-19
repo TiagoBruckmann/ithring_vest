@@ -22,6 +22,7 @@ import '../../../helpers/fixtures/coin_fixtures.dart';
 import '../../../helpers/fixtures/user_fixtures.dart';
 import '../../../helpers/mocks.dart';
 import '../../../helpers/pump_app.dart';
+import '../../../helpers/quote_helpers.dart';
 import '../../../helpers/widget_test_helpers.dart';
 
 const checkingType = TypeAccountEntity(
@@ -67,7 +68,7 @@ void main() {
     accountUseCase = MockAccountUseCase();
     typeAccountUseCase = MockTypeAccountUseCase();
     coinUseCase = MockCoinUseCase();
-    accountMobx = AccountMobx( accountUseCase, typeAccountUseCase, coinUseCase, const AccountAggregator() );
+    accountMobx = AccountMobx( accountUseCase, typeAccountUseCase, coinUseCase, const AccountAggregator(), buildQuoteMobx() );
     getIt.registerSingleton<AccountMobx>( accountMobx );
   } );
 

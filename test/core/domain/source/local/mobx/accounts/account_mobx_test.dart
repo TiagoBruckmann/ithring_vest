@@ -1,20 +1,24 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
+import 'package:ithring_vest/core/domain/entities/type_account_entity.dart';
 import 'package:ithring_vest/core/domain/entities/user_entity.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/quote/quote_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/store_result.dart';
 import 'package:ithring_vest/core/domain/usecases/account_aggregator.dart';
 import 'package:ithring_vest/session.dart';
 import 'package:mobx/mobx.dart' show runInAction;
 import 'package:mocktail/mocktail.dart';
 
+import '../../../../../../helpers/fixed_clock.dart';
 import '../../../../../../helpers/fixtures/account_fixtures.dart';
 import '../../../../../../helpers/fixtures/coin_fixtures.dart';
 import '../../../../../../helpers/fixtures/domain_fixtures.dart';
 import '../../../../../../helpers/fixtures/user_fixtures.dart';
 import '../../../../../../helpers/mocks.dart';
+import '../../../../../../helpers/quote_helpers.dart';
 
 void main() {
   late MockAccountUseCase accountUseCase;
@@ -34,7 +38,7 @@ void main() {
     accountUseCase = MockAccountUseCase();
     typeAccountUseCase = MockTypeAccountUseCase();
     coinUseCase = MockCoinUseCase();
-    store = AccountMobx(accountUseCase, typeAccountUseCase, coinUseCase, aggregator);
+    store = AccountMobx(accountUseCase, typeAccountUseCase, coinUseCase, aggregator, buildQuoteMobx());
   } );
 
   List<AccountEntity> hierarchy() => aggregator.buildHierarchy([
@@ -177,7 +181,7 @@ void main() {
     test( 'should rebuild the amount mask with the user currency when the store was created before the user (regression x100)', () async {
       // Arrange: the store is created at the splash, before Session.user exists
       Session.user = UserEntity.empty();
-      final splashStore = AccountMobx(accountUseCase, typeAccountUseCase, coinUseCase, aggregator);
+      final splashStore = AccountMobx(accountUseCase, typeAccountUseCase, coinUseCase, aggregator, buildQuoteMobx());
       Session.user = buildUser();
       when(() => coinUseCase.getCoins()).thenAnswer((_) async => right([brl, usd]));
       when(() => typeAccountUseCase.getAllTypeAccounts()).thenAnswer((_) async => right([buildTypeAccount()]));
@@ -554,6 +558,205 @@ void main() {
       // Assert
       expect(store.result, isNull);
       verifyNever(() => accountUseCase.deleteUserAccount(any()));
+    } );
+  } );
+
+  group( 'AccountMobx with quotations', () {
+    late MockQuoteRepo quoteRepo;
+    late QuoteMobx quoteMobx;
+
+    setUp( () {
+      quoteRepo = MockQuoteRepo();
+      quoteMobx = buildQuoteMobx(repo: quoteRepo, clock: FixedClock(DateTime(2026, 11, 19, 12, 30)));
+      store = AccountMobx(accountUseCase, typeAccountUseCase, coinUseCase, aggregator, quoteMobx);
+      when(() => quoteRepo.getExchangeRates(any())).thenAnswer((_) async => right([buildRate("USD", "BRL", "5.25")]));
+      when(() => quoteRepo.getCryptoPrice(any(), any())).thenAnswer((_) async => right(buildCryptoPrice("BTC", "BRL", "500000")));
+    } );
+
+    Future<void> loadQuotes() {
+      return quoteMobx.loadQuotes(accounts: [...store.allAccounts, ...store.allInactiveAccounts], categories: const [], userCoinAcronym: "BRL");
+    }
+
+    test( 'should keep the currencies apart without quotations', () async {
+      // Arrange
+      when(() => accountUseCase.getUserAccounts()).thenAnswer((_) async => right(hierarchy()));
+
+      // Act
+      await store.getAccounts();
+
+      // Assert
+      expect(store.patrimony.map((item) => item.coinAcronym), ["BRL", "USD"]);
+    } );
+
+    test( 'should rebuild the active list and convert the patrimony when the quotations arrive', () async {
+      // Arrange
+      when(() => accountUseCase.getUserAccounts()).thenAnswer((_) async => right(hierarchy()));
+      await store.getAccounts();
+
+      // Act
+      await loadQuotes();
+
+      // Assert
+      // R$ 150,00 + USD 20.00 x 5.25 = R$ 255,00 in a single total.
+      expect(store.patrimony.single.coinAcronym, "BRL");
+      expect(store.patrimony.single.amount, 15000 + 10500);
+      expect(store.allAccounts.map((account) => account.id), containsAll(["main", "reserve", "usd"]));
+    } );
+
+    test( 'should value the crypto accounts at market when the price arrives', () async {
+      // Arrange
+      when(() => accountUseCase.getUserAccounts()).thenAnswer((_) async => right(aggregator.buildHierarchy([
+        buildAccount(id: "investments", isInvestmentAccount: true),
+        buildAccount(id: "btc", father: "investments", amount: 100000, isInvestmentAccount: true).copyWith(cryptoTicker: "BTC", qtdStock: 0.5),
+      ])));
+      await store.getAccounts();
+
+      // Act
+      await loadQuotes();
+
+      // Assert
+      final father = store.accountList.single;
+      expect(father.investmentChildren.single.marketAmountInCents, 25000000);
+      expect(father.totalAmount, 25000000);
+      expect(store.patrimony.single.amount, 25000000);
+    } );
+
+    test( 'should rebuild the inactive list when the quotations arrive', () async {
+      // Arrange
+      when(() => accountUseCase.getUserAccounts(isBlockedFilter: true)).thenAnswer((_) async => right(aggregator.buildHierarchy([
+        buildAccount(id: "old", amount: 1000, isBlocked: true),
+        buildAccount(id: "old_usd", father: "old", amount: 1000, coin: usd, isBlocked: true),
+      ])));
+      await store.getInactiveAccounts();
+      expect(store.inactiveAccountList.single.childrenAmount, 0);
+
+      // Act
+      await loadQuotes();
+
+      // Assert
+      expect(store.inactiveAccountList.single.childrenAmount, 5250);
+      expect(store.inactiveAccountList.single.totalAmount, 6250);
+      expect(store.allInactiveAccounts, hasLength(2));
+    } );
+
+    test( 'should build the hierarchy with the quotations already loaded', () async {
+      // Arrange
+      when(() => accountUseCase.getUserAccounts()).thenAnswer((_) async => right(hierarchy()));
+      await store.getAccounts();
+      await loadQuotes();
+
+      // Act
+      await store.getAccounts(forceRefresh: true);
+
+      // Assert
+      expect(store.patrimony.single.amount, 15000 + 10500);
+    } );
+
+    test( 'should forget the loaded accounts on reset, even when the quotations change later', () async {
+      // Arrange
+      when(() => accountUseCase.getUserAccounts()).thenAnswer((_) async => right(hierarchy()));
+      await store.getAccounts();
+
+      // Act
+      store.reset();
+      await quoteMobx.loadQuotes(accounts: [buildAccount(coin: usd)], categories: const [], userCoinAcronym: "BRL");
+
+      // Assert
+      expect(store.accountList, isEmpty);
+      expect(store.inactiveAccountList, isEmpty);
+    } );
+  } );
+
+  group( 'AccountMobx quantity precision', () {
+    const bitcoin = TypeAccountEntity(id: "btc", name: "default_type_account.bitcoin", decimalPlaces: 8, isInvestmentAccount: true, cryptoTicker: "BTC");
+    const ethereum = TypeAccountEntity(id: "eth", name: "default_type_account.ethereum", decimalPlaces: 18, isInvestmentAccount: true, cryptoTicker: "ETH");
+
+    test( 'should start with 2 decimal places', () {
+      // Act
+      store.qtdStockController.updateValue(1.5);
+
+      // Assert
+      expect(store.qtdStockController.text, "1.50");
+    } );
+
+    test( 'should follow the precision of the selected type', () {
+      // Arrange
+      runInAction(() => store.typeAccountList.addAll([buildTypeAccount(), bitcoin]));
+
+      // Act
+      store.toggleTypeAccountSelection(bitcoin);
+      store.qtdStockController.updateValue(0.00000001);
+
+      // Assert
+      expect(store.qtdStockController.text, "0.00000001");
+      expect(store.qtdStockController.numberValue, 0.00000001);
+    } );
+
+    test( 'should cap the precision at 8 places for ETH', () {
+      // Arrange
+      runInAction(() => store.typeAccountList.add(ethereum));
+
+      // Act
+      store.toggleTypeAccountSelection(ethereum);
+
+      // Assert
+      expect(store.qtdStockController.text, "0.00000000");
+    } );
+
+    test( 'should keep the typed quantity when the precision changes', () {
+      // Arrange
+      runInAction(() => store.typeAccountList.addAll([buildTypeAccount(), bitcoin]));
+      store.qtdStockController.updateValue(2.5);
+
+      // Act
+      store.toggleTypeAccountSelection(bitcoin);
+
+      // Assert
+      expect(store.qtdStockController.numberValue, 2.5);
+      expect(store.qtdStockController.text, "2.50000000");
+    } );
+
+    test( 'should go back to 2 decimal places when the fields are cleared', () {
+      // Arrange
+      runInAction(() => store.typeAccountList.add(bitcoin));
+      store.toggleTypeAccountSelection(bitcoin);
+      store.qtdStockController.updateValue(0.5);
+
+      // Act
+      store.clearFields();
+
+      // Assert
+      expect(store.qtdStockController.text, "0.00");
+      expect(store.qtdStockController.numberValue, 0);
+    } );
+
+    test( 'should use the precision of the account type on update', () async {
+      // Arrange
+      when(() => coinUseCase.getCoins()).thenAnswer((_) async => right([brl]));
+      when(() => typeAccountUseCase.getAllTypeAccounts()).thenAnswer((_) async => right([buildTypeAccount(), bitcoin]));
+      when(() => accountUseCase.getUserAccounts()).thenAnswer((_) async => right([]));
+      final account = buildAccount(id: "btc", typeAccount: bitcoin.name).copyWith(cryptoTicker: "BTC", qtdStock: 0.00012345);
+
+      // Act
+      await store.setAccountData(accountToUpd: account);
+
+      // Assert
+      expect(store.qtdStockController.text, "0.00012345");
+      expect(store.qtdStockController.numberValue, 0.00012345);
+    } );
+
+    test( 'should use 2 decimal places on update when the account type is not found', () async {
+      // Arrange
+      when(() => coinUseCase.getCoins()).thenAnswer((_) async => right([brl]));
+      when(() => typeAccountUseCase.getAllTypeAccounts()).thenAnswer((_) async => right([bitcoin]));
+      when(() => accountUseCase.getUserAccounts()).thenAnswer((_) async => right([]));
+      final account = buildAccount(id: "stock", typeAccount: "default_type_account.removed").copyWith(qtdStock: 3);
+
+      // Act
+      await store.setAccountData(accountToUpd: account);
+
+      // Assert
+      expect(store.qtdStockController.text, "3.00");
     } );
   } );
 }

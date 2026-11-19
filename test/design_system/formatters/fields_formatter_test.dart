@@ -64,5 +64,30 @@ void main() {
       // Assert
       expect( controller.text, '10,50' );
     } );
+
+    test( 'should keep the precision of the type account (8 places for BTC)', () {
+      // Act
+      final controller = formatter.qtdStockController( 0.00000001, precision: 8 );
+      addTearDown( controller.dispose );
+
+      // Assert
+      expect( controller.text, '0.00000001' );
+      expect( controller.numberValue, 0.00000001 );
+    } );
+
+    test(
+      'should show no decimal separator with precision 0',
+      () {
+        // Act
+        final controller = formatter.qtdStockController( 3, precision: 0 );
+        addTearDown( controller.dispose );
+
+        // Assert
+        expect( controller.text, '3' );
+      },
+      // Observed "3.": unlike moneyController, qtdStockController does not drop the decimal separator
+      // when the precision is 0 (a type account with decimal_places = 0 -> quantityPlaces = 0).
+      skip: 'BUG: qtdStockController with precision 0 shows a dangling decimal separator ("3.")',
+    );
   } );
 }

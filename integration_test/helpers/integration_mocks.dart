@@ -1,4 +1,5 @@
 import 'package:ithring_vest/core/data/repositories/category_repo.dart';
+import 'package:ithring_vest/core/data/repositories/quote_repo.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/connection/connection_mobx.dart';
 import 'package:ithring_vest/core/domain/usecases/account_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/analysis_use_case.dart';
@@ -46,3 +47,6 @@ class FakeConnectionMobx extends ConnectionMobx {
   void cancelListen() {}
 
 }
+
+/// Quotations (Brapi): the real QuoteUseCase runs over this mocked repo.
+class MockQuoteRepo extends Mock implements QuoteRepo {}

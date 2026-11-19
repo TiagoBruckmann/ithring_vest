@@ -16,6 +16,7 @@ import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx
 import 'package:ithring_vest/core/domain/source/local/mobx/card/card_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/categories/category_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/connection/connection_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/quote/quote_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/releases/release_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/user/user_mobx.dart';
 import 'package:ithring_vest/core/domain/usecases/account_aggregator.dart';
@@ -27,6 +28,7 @@ import 'package:ithring_vest/core/domain/usecases/category_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/coin_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/financial_health_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/payment_method_use_case.dart';
+import 'package:ithring_vest/core/domain/usecases/quote_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/release_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/type_account_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/user_use_case.dart';
@@ -86,6 +88,7 @@ class AppHarness {
   final MockReleaseUseCase releaseUseCase = MockReleaseUseCase();
   final MockPaymentMethodUseCase paymentMethodUseCase = MockPaymentMethodUseCase();
   final MockAnalysisUseCase analysisUseCase = MockAnalysisUseCase();
+  final MockQuoteRepo quoteRepo = MockQuoteRepo();
 
   /// Past months returned for the analysis (oldest first); none by default.
   List<MonthlySummaryEntity> pastMonths = [];
@@ -144,10 +147,11 @@ class AppHarness {
       ..registerFactory<AnalysisUseCase>(() => analysisUseCase)
       ..registerLazySingleton<AppClock>(() => const AppClock())
       ..registerLazySingleton<ReleaseMobx>(() => ReleaseMobx(getIt()))
-      ..registerLazySingleton<CategoryMobx>(() => CategoryMobx(getIt(), getIt()))
-      ..registerLazySingleton<AccountMobx>(() => AccountMobx(getIt(), getIt(), getIt(), getIt()))
+      ..registerLazySingleton<QuoteMobx>(() => QuoteMobx(QuoteUseCase(quoteRepo), getIt()))
+      ..registerLazySingleton<CategoryMobx>(() => CategoryMobx(getIt(), getIt(), getIt()))
+      ..registerLazySingleton<AccountMobx>(() => AccountMobx(getIt(), getIt(), getIt(), getIt(), getIt()))
       ..registerLazySingleton<CardMobx>(() => CardMobx(getIt(), getIt()))
-      ..registerLazySingleton<UserMobx>(() => UserMobx(getIt(), getIt(), getIt(), getIt(), getIt(), getIt()))
+      ..registerLazySingleton<UserMobx>(() => UserMobx(getIt(), getIt(), getIt(), getIt(), getIt(), getIt(), getIt()))
       ..registerFactory<SplashCubit>(() => SplashCubit(getIt(), getIt()))
       ..registerFactory<LoginCubit>(() => LoginCubit(getIt(), getIt()))
       ..registerFactory<RegisterCubit>(() => RegisterCubit(getIt(), getIt(), getIt(), getIt(), getIt()))
@@ -173,6 +177,9 @@ class AppHarness {
     when(authUseCase.logout).thenAnswer((_) async => const Right<Failure, void>(null));
 
     when(coinUseCase.getCoins).thenAnswer((_) async => right([brl, usd]));
+    // No quotation by default: other currencies stay apart.
+    when(() => quoteRepo.getExchangeRates(any())).thenAnswer((_) async => left(UnauthorizedFailure("toast.error.quote_unavailable")));
+    when(() => quoteRepo.getCryptoPrice(any(), any())).thenAnswer((_) async => left(UnauthorizedFailure("toast.error.quote_unavailable")));
     when(typeAccountUseCase.getUserRegisterTypeAccounts).thenAnswer((_) async => right(typeAccounts));
     when(typeAccountUseCase.getAllTypeAccounts).thenAnswer((_) async => right(typeAccounts));
 

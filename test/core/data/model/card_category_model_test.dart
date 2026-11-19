@@ -73,6 +73,21 @@ void main() {
       expect(model.decimalPlaces, 8);
       expect(model.rate, 1.0);
       expect(model.icon, isNull);
+      expect(model.cryptoTicker, isNull);
+    } );
+
+    test( 'should read the crypto ticker when the type has one', () {
+      // Act
+      final model = TypeAccountModel.fromJson({
+        "id": "btc",
+        "name": "default_type_account.bitcoin",
+        "decimal_places": 18,
+        "crypto_ticker": "ETH",
+      });
+
+      // Assert
+      expect(model.cryptoTicker, "ETH");
+      expect(model.quantityPlaces, 8);
     } );
   } );
 }

@@ -1,12 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/entities/category_entity.dart';
+import 'package:ithring_vest/core/domain/entities/coin_entity.dart';
+import 'package:ithring_vest/core/domain/entities/quote_snapshot.dart';
 import 'package:ithring_vest/core/domain/entities/user_entity.dart';
 import 'package:ithring_vest/core/domain/usecases/financial_health_use_case.dart';
 
 import '../../../helpers/fixtures/account_fixtures.dart';
 import '../../../helpers/fixtures/coin_fixtures.dart';
 import '../../../helpers/fixtures/user_fixtures.dart';
+import '../../../helpers/quote_helpers.dart';
 
 /// The formula is still open in docs/product-context.md: these tests pin the current
 /// (provisional) behavior agreed with the product owner.
@@ -132,6 +135,101 @@ void main() {
       final health = useCase.calculate(user: user, totals: totals, emergencyReserve: usdReserve);
 
       expect(health.detailedMessage, isNull);
+    } );
+  } );
+
+  group( 'FinancialHealthUseCase with quotations', () {
+    final quotes = QuoteSnapshot(rates: [buildRate("USD", "BRL", "5.25")], updatedAt: quoteTime);
+
+    test( 'should convert the categories in another currency and list the rates used', () {
+      // Act
+      final totals = useCase.categoryTotals([
+        category(spent: 100000, isRevenue: true),
+        category(spent: 10000, isEssential: true, coinAcronym: "USD"),
+        category(spent: 2000, coinAcronym: "USD"),
+        CategoryEntity("no_coin", "name", null, false, false, 0, 500, 0, 2),
+      ], userCoinAcronym: "BRL", quotes: quotes);
+
+      // Assert
+      // USD 100.00 x 5.25 = R$ 525.00; USD 20.00 x 5.25 = R$ 105.00; a category without currency is in the user's.
+      expect(totals.revenue, 100000);
+      expect(totals.essentialSpent, 52500);
+      expect(totals.nonEssentialSpent, 10500 + 500);
+      expect(totals.usedRates, [buildRate("USD", "BRL", "5.25")]);
+      expect(totals.isPartial, isFalse);
+    } );
+
+    test( 'should leave out and flag as partial a currency without rate', () {
+      // Act
+      final totals = useCase.categoryTotals([
+        category(spent: 10000, isEssential: true, coinAcronym: "USD"),
+        category(spent: 10000, isEssential: true, coinAcronym: "EUR"),
+      ], userCoinAcronym: "BRL", quotes: quotes);
+
+      // Assert
+      expect(totals.essentialSpent, 52500);
+      expect(totals.usedRates.map((rate) => rate.pair), ["USD-BRL"]);
+      expect(totals.isPartial, isTrue);
+    } );
+
+    test( 'should not list any rate when everything is in the user currency', () {
+      // Act
+      final totals = useCase.categoryTotals([category(spent: 100, isRevenue: true)], userCoinAcronym: "BRL", quotes: quotes);
+
+      // Assert
+      expect(totals.usedRates, isEmpty);
+      expect(totals.isPartial, isFalse);
+    } );
+
+    test( 'should be partial without quotations when another currency exists', () {
+      // Act
+      final totals = useCase.categoryTotals([category(spent: 100, coinAcronym: "USD")], userCoinAcronym: "BRL");
+
+      // Assert
+      expect(totals.isPartial, isTrue);
+      expect(totals.nonEssentialSpent, 0);
+    } );
+
+    test( 'should compare a reserve in another currency converted by the rate', () {
+      // Arrange
+      const totals = CategoryTotals(revenue: 100000, essentialSpent: 10000);
+      // Suggested = R$ 600,00; USD 100.00 x 5.25 = R$ 525,00 -> not enough.
+      final usdReserve = buildAccount(id: "reserve", amount: 10000, coin: usd, typeAccount: AccountEntity.emergencyReserveType);
+
+      // Act
+      final health = useCase.calculate(user: user, totals: totals, emergencyReserve: usdReserve, quotes: quotes);
+
+      // Assert
+      expect(health.detailedMessage, "emergency_reserve_not_enough");
+    } );
+
+    test( 'should consider a converted reserve enough when it covers the suggestion', () {
+      // Arrange
+      const totals = CategoryTotals(revenue: 100000, essentialSpent: 10000);
+      // USD 200.00 x 5.25 = R$ 1.050,00 >= R$ 600,00.
+      final usdReserve = buildAccount(id: "reserve", amount: 20000, coin: usd, typeAccount: AccountEntity.emergencyReserveType);
+
+      // Act
+      final health = useCase.calculate(user: user, totals: totals, emergencyReserve: usdReserve, quotes: quotes);
+
+      // Assert
+      expect(health.detailedMessage, isNull);
+      expect(health.name, FinancialHealthUseCase.good);
+    } );
+
+    test( 'should not compare a reserve in a currency without rate', () {
+      // Arrange
+      const totals = CategoryTotals(revenue: 100000, essentialSpent: 10000);
+      final eurReserve = buildAccount(id: "reserve", amount: 1, coin: const CoinEntity(name: "coins.EUR", acronym: "EUR", symbol: "€", thousandSeparator: ".", decimalSeparator: ",", decimalPlaces: 2), typeAccount: AccountEntity.emergencyReserveType);
+
+      // Act
+      final withRate = useCase.calculate(user: user, totals: totals, emergencyReserve: eurReserve, quotes: quotes);
+      final without = useCase.calculate(user: user, totals: totals, emergencyReserve: null, quotes: quotes);
+
+      // Assert
+      // Not comparable: no reserve message and no reserve indicator (unlike having no reserve).
+      expect(withRate.detailedMessage, isNull);
+      expect(without.detailedMessage, "no_emergency_reserve");
     } );
   } );
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
+import 'package:ithring_vest/core/domain/usecases/account_aggregator.dart';
 import 'package:ithring_vest/core/routes/paths/auth_path.dart';
 import 'package:ithring_vest/core/routes/paths/dash_path.dart';
 import 'package:ithring_vest/design_system/widgets/financial_score_widget.dart';
@@ -17,6 +18,7 @@ import '../../../helpers/fixtures/modules_fixtures.dart';
 import '../../../helpers/fixtures/user_fixtures.dart';
 import '../../../helpers/modules_test_helpers.dart';
 import '../../../helpers/pump_app.dart';
+import '../../../helpers/quote_helpers.dart';
 
 void main() {
   late ModulesTestEnv env;
@@ -193,6 +195,51 @@ void main() {
       expect(find.byType(DashboardPage), findsOneWidget);
       expect(find.byIcon(Icons.error_outline), findsOneWidget);
       await dismissToasts(tester);
+    } );
+
+    testWidgets( 'should show a single patrimony in BRL and the quotation time when the USD rate is available', ( tester ) async {
+      // Arrange
+      when(() => env.accountUseCase.getUserAccounts()).thenAnswer((_) async => right(sampleWalletAccounts()));
+      when(() => env.quoteRepo.getExchangeRates(any())).thenAnswer((_) async => right([buildRate("USD", "BRL", "5")]));
+
+      // Act
+      await pumpDashboard(tester);
+
+      // Assert
+      // R$ 2.300,00 + USD 2,200.49 x 5 = R$ 13.302,45, without the USD total apart.
+      expect(find.text("R\$ 13.302,45"), findsOneWidget);
+      expect(find.textContaining("USD:"), findsNothing);
+      expect(find.text("Cotação das 10:30"), findsOneWidget);
+      expect(find.textContaining("Cotação indisponível"), findsNothing);
+      // The main account keeps its own balance.
+      expect(find.text("R\$ 1.500,00"), findsOneWidget);
+    } );
+
+    testWidgets( 'should show the other currencies apart and the unavailable notice without a rate', ( tester ) async {
+      // Arrange
+      // The ModulesTestEnv answers every quotation with UnauthorizedFailure (token without the module).
+      when(() => env.accountUseCase.getUserAccounts()).thenAnswer((_) async => right(sampleWalletAccounts()));
+
+      // Act
+      await pumpDashboard(tester);
+
+      // Assert
+      expect(find.text("R\$ 2.300,00"), findsOneWidget);
+      expect(find.text("USD: \$ 2,200.49"), findsOneWidget);
+      expect(find.text("Cotação indisponível: outras moedas aparecem separadas"), findsOneWidget);
+      verify(() => env.quoteRepo.getExchangeRates(any())).called(1);
+    } );
+
+    testWidgets( 'should not show any quotation status when everything is in the user currency', ( tester ) async {
+      // Arrange
+      when(() => env.accountUseCase.getUserAccounts()).thenAnswer((_) async => right(const AccountAggregator().buildHierarchy([sampleAccount(isDefault: true)])));
+
+      // Act
+      await pumpDashboard(tester);
+
+      // Assert
+      expect(find.textContaining("Cotação"), findsNothing);
+      verifyZeroInteractions(env.quoteRepo);
     } );
 
     testWidgets( 'should ask to close the app when the back button is pressed', ( tester ) async {
