@@ -26,10 +26,7 @@ class DefaultFirebaseOptions {
       case TargetPlatform.android:
         return android;
       case TargetPlatform.iOS:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for iOS - '
-              'you can reconfigure this by running the FlutterFire CLI again.',
-        );
+        return ios;
       case TargetPlatform.macOS:
         throw UnsupportedError(
           'DefaultFirebaseOptions have not been configured for macos - '
@@ -55,6 +52,15 @@ class DefaultFirebaseOptions {
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyCuYManbyokbAAE8wET2AjKHcBizGLbCR0',
     appId: '1:533777709323:android:7c8f67552ed70a65154a0e',
+    messagingSenderId: '533777709323',
+    projectId: 'ithring-vest',
+    // databaseURL: 'https://ithring-vest-default-rtdb.firebaseio.com',
+    storageBucket: 'ithring-vest.firebasestorage.app',
+  );
+
+  static const FirebaseOptions ios = FirebaseOptions(
+    apiKey: 'AIzaSyD0YSrCA2u88u8BPiWKSNqpwYhAxgD7_8A',
+    appId: '1:533777709323:ios:5da99e2c42b7434b154a0e',
     messagingSenderId: '533777709323',
     projectId: 'ithring-vest',
     // databaseURL: 'https://ithring-vest-default-rtdb.firebaseio.com',
