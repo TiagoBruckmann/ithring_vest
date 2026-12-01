@@ -22,7 +22,11 @@ void main() async {
       options: DefaultFirebaseOptions.currentPlatform,
     );
 
-    await FirebaseAppCheck.instance.activate();
+    // iOS: App Attest in release; the debug provider in debug builds (App Attest does not run on
+    // the simulator), whose token is printed in the Xcode console and registered in Firebase.
+    await FirebaseAppCheck.instance.activate(
+      providerApple: kDebugMode ? const AppleDebugProvider() : const AppleAppAttestProvider(),
+    );
     await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(true);
     FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterError;
     PlatformDispatcher.instance.onError = (error, stackTrace) {
