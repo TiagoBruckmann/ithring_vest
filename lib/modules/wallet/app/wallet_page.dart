@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
-import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/card/card_mobx.dart';
@@ -12,8 +11,10 @@ import 'package:ithring_vest/design_system/widgets/app_icon_widget.dart';
 import 'package:ithring_vest/design_system/widgets/bottom_navigation_bar_widget.dart';
 import 'package:ithring_vest/design_system/widgets/default_icon_button.dart';
 import 'package:ithring_vest/design_system/widgets/exit_app_dialog.dart';
+import 'package:ithring_vest/design_system/widgets/quote_status_widget.dart';
 import 'package:ithring_vest/design_system/widgets/store_result_listener.dart';
 import 'package:ithring_vest/design_system/widgets/verify_connection_widget.dart';
+import 'package:ithring_vest/modules/wallet/app/widgets/account_quote_widget.dart';
 import 'package:ithring_vest/modules/wallet/app/widgets/credit_card_widget.dart';
 import 'package:ithring_vest/modules/wallet/app/widgets/label_amount_row_widget.dart';
 import 'package:ithring_vest/modules/wallet/app/widgets/wallet_section_title_widget.dart';
@@ -39,23 +40,6 @@ class _WalletPageState extends State<WalletPage> {
     _cardMobx.getCards();
   }
 
-  /// Rate of the account currency to the user's one (e.g. "1 USD = R$ 5,39").
-  String _rateLabel( BuildContext context, AccountEntity account ) {
-    final user = Session.user;
-    final rate = _quoteMobx.snapshot.rate(account.coinAcronym ?? "", user.coinAcronym);
-    if ( rate == null ) {
-      return FlutterI18n.translate(context, "pages.wallet.accounts.no_quotation");
-    }
-
-    return QuoteFormatter.rateLabel(
-      rate,
-      leftSymbol: user.coinSymbol,
-      thousandSeparator: user.thousandSeparator,
-      decimalSeparator: user.decimalSeparator,
-      decimalPlaces: user.decimalPlaces,
-    );
-  }
-  
   @override
   Widget build(BuildContext context) {
 
@@ -69,6 +53,7 @@ class _WalletPageState extends State<WalletPage> {
       builder: (context) {
 
         final accounts = _accountMobx.visibleAccounts;
+        final quotes = _quoteMobx.snapshot;
         final isLoadingInactive = _accountMobx.showInactive && !_accountMobx.isInactiveLoaded;
 
         return VerifyConnectionWidget(
@@ -119,6 +104,12 @@ class _WalletPageState extends State<WalletPage> {
                     FlutterI18n.translate(context, "pages.wallet.subtitle"),
                     style: theme.textTheme.titleSmall,
                   ),
+                ),
+
+                QuoteStatusWidget(
+                  updatedAt: _quoteMobx.updatedAt,
+                  hasFailed: _quoteMobx.hasFailed,
+                  style: theme.textTheme.labelSmall,
                 ),
 
                 Padding(
@@ -217,11 +208,24 @@ class _WalletPageState extends State<WalletPage> {
                         labelStyle: theme.textTheme.titleMedium,
                         amountStyle: theme.textTheme.titleMedium,
                       ),
-                      subtitle: LabelAmountRowWidget(
-                        label: FlutterI18n.translate(context, account.typeAccount),
-                        amount: account.displayAmount,
-                        labelStyle: theme.textTheme.bodyMedium,
-                        amountStyle: theme.textTheme.bodyMedium,
+                      subtitle: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+
+                          LabelAmountRowWidget(
+                            label: FlutterI18n.translate(context, account.typeAccount),
+                            amount: account.displayAmount,
+                            labelStyle: theme.textTheme.bodyMedium,
+                            amountStyle: theme.textTheme.bodyMedium,
+                          ),
+
+                          AccountQuoteWidget(
+                            account: account,
+                            quotes: quotes,
+                            style: theme.textTheme.bodySmall,
+                          ),
+
+                        ],
                       ),
                       children: [
 
@@ -267,13 +271,20 @@ class _WalletPageState extends State<WalletPage> {
                               labelStyle: theme.textTheme.titleMedium,
                               amountStyle: theme.textTheme.titleMedium,
                             ),
-                            subtitle: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            subtitle: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
 
                                 Text(
                                   FlutterI18n.translate(context, child.typeAccount),
                                   style: theme.textTheme.bodyMedium,
+                                ),
+
+                                AccountQuoteWidget(
+                                  account: child,
+                                  quotes: quotes,
+                                  style: theme.textTheme.bodySmall,
                                 ),
 
                               ],
@@ -391,31 +402,10 @@ class _WalletPageState extends State<WalletPage> {
                                             amountStyle: theme.textTheme.bodyMedium,
                                           ),
 
-                                        Visibility(
-                                          visible: child.coinAcronym != Session.user.coinAcronym,
-                                          child: Row(
-                                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                            spacing: 5,
-                                            children: [
-
-                                              Flexible(
-                                                flex: 2,
-                                                child: Text(
-                                                  FlutterI18n.translate(context, "pages.wallet.accounts.exchange_rate"),
-                                                  style: theme.textTheme.bodyMedium,
-                                                ),
-                                              ),
-
-                                              Flexible(
-                                                flex: 2,
-                                                child: Text(
-                                                  _rateLabel(context, child),
-                                                  style: theme.textTheme.bodyMedium,
-                                                ),
-                                              ),
-
-                                            ],
-                                          ),
+                                        AccountQuoteWidget(
+                                          account: child,
+                                          quotes: quotes,
+                                          style: theme.textTheme.bodyMedium,
                                         ),
 
                                       ],

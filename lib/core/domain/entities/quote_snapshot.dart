@@ -47,6 +47,11 @@ class QuoteSnapshot extends Equatable {
     return QuoteConverter.convert(amountInCents, exchangeRate.rateScaled);
   }
 
+  /// Price of one unit of the crypto [ticker] in [coinAcronym], or null without a price.
+  CryptoPriceEntity? cryptoPrice( String ticker, String coinAcronym ) {
+    return _cryptoPrices[CryptoPriceEntity.keyOf(ticker, coinAcronym)];
+  }
+
   /// Market value of a crypto [account] in its own currency, or null without a price.
   int? marketValue( AccountEntity account ) {
     final ticker = account.cryptoTicker;
@@ -54,7 +59,7 @@ class QuoteSnapshot extends Equatable {
       return null;
     }
 
-    final price = _cryptoPrices[CryptoPriceEntity.keyOf(ticker, account.coinAcronym ?? "")];
+    final price = cryptoPrice(ticker, account.coinAcronym ?? "");
     if ( price == null ) {
       return null;
     }

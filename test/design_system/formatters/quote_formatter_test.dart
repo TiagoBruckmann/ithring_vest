@@ -57,6 +57,38 @@ void main() {
     } );
   } );
 
+  group( 'QuoteFormatter.cryptoPriceLabel', () {
+    test( 'should show one unit of the crypto in its quoted currency', () {
+      // Act
+      final label = QuoteFormatter.cryptoPriceLabel(
+        buildCryptoPrice("BTC", "BRL", "512345.678"),
+        leftSymbol: "R\$",
+        thousandSeparator: ".",
+        decimalSeparator: ",",
+        decimalPlaces: 2,
+      );
+
+      // Assert
+      // 512345.678 rounded half-even to the cent.
+      expect(label, "1 BTC = R\$ 512.345,68");
+    } );
+
+    test( 'should use the separators of the quoted currency', () {
+      // Act
+      final label = QuoteFormatter.cryptoPriceLabel(
+        buildCryptoPrice("ETH", "USD", "3456.785"),
+        leftSymbol: "\$",
+        thousandSeparator: ",",
+        decimalSeparator: ".",
+        decimalPlaces: 2,
+      );
+
+      // Assert
+      // 3456.785 is a tie: half-even keeps the even cent.
+      expect(label, "1 ETH = \$ 3,456.78");
+    } );
+  } );
+
   group( 'QuoteFormatter.quantity', () {
     test( 'should show the smallest BTC fraction without scientific notation', () {
       // Act / Assert

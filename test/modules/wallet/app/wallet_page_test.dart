@@ -31,7 +31,7 @@ void main() {
   Future<void> pumpWallet( WidgetTester tester ) async {
     await pumpApp(
       tester,
-      const WalletPage(),
+      WalletPage(key: UniqueKey()),
       routes: [WalletPath().addAccount, WalletPath().addCard],
     );
   }
@@ -293,7 +293,7 @@ void main() {
 
     testWidgets( 'should show the market value, the quantity and the invested value of a crypto account with a price', ( tester ) async {
       // Arrange
-      when(() => env.quoteRepo.getCryptoPrice("BTC", "BRL")).thenAnswer((_) async => right(buildCryptoPrice("BTC", "BRL", "500000")));
+      stubQuotes(env.quoteRepo, rates: [buildRate("BTC", "BRL", "500000")]);
       when(() => env.accountUseCase.getUserAccounts()).thenAnswer((_) async => right(cryptoWallet()));
       await loadQuotes(cryptoWallet());
       await pumpWallet(tester);
@@ -308,6 +308,9 @@ void main() {
       expect(find.text("Quantidade: 0.5"), findsOneWidget);
       expect(find.text("Valor aplicado"), findsOneWidget);
       expect(find.text("R\$ 1.000,00"), findsOneWidget);
+      expect(find.text("Preço atual: "), findsOneWidget);
+      expect(find.text("1 BTC = R\$ 500.000,00"), findsOneWidget);
+      expect(find.textContaining("Cotação das"), findsOneWidget);
     } );
 
     testWidgets( 'should show the typed balance of a crypto account without a price', ( tester ) async {
@@ -325,6 +328,9 @@ void main() {
       expect(find.text("Quantidade: 0.5"), findsOneWidget);
       expect(find.text("Valor aplicado"), findsNothing);
       expect(find.text("R\$ 250.000,00"), findsNothing);
+      expect(find.text("Preço atual: "), findsOneWidget);
+      expect(find.text("Indisponível"), findsOneWidget);
+      expect(find.textContaining("Cotação indisponível"), findsOneWidget);
     } );
 
     testWidgets( 'should show the quotas of an asset that is not crypto', ( tester ) async {
@@ -340,10 +346,26 @@ void main() {
       expect(find.text("Valor aplicado"), findsNothing);
     } );
 
+    testWidgets( 'should show the rate of an independent account in another currency without expanding it', ( tester ) async {
+      // Arrange
+      stubWallet();
+      stubQuotes(env.quoteRepo, rates: [buildRate("USD", "BRL", "5.389")]);
+      await loadQuotes(sampleWalletAccounts());
+
+      // Act
+      await pumpWallet(tester);
+
+      // Assert
+      // Only "Avenue" (USD) is visible; the accounts in BRL show no quotation.
+      expect(find.text("1 USD = R\$ 5,39"), findsOneWidget);
+      expect(find.text("Cotação atual: "), findsOneWidget);
+      expect(find.textContaining("Cotação das"), findsOneWidget);
+    } );
+
     testWidgets( 'should show the rate of an asset in another currency', ( tester ) async {
       // Arrange
       stubWallet();
-      when(() => env.quoteRepo.getExchangeRates(any())).thenAnswer((_) async => right([buildRate("USD", "BRL", "5.389")]));
+      stubQuotes(env.quoteRepo, rates: [buildRate("USD", "BRL", "5.389")]);
       await loadQuotes(sampleWalletAccounts());
       await pumpWallet(tester);
 
@@ -351,8 +373,29 @@ void main() {
       await expandAccount(tester, "Nubank");
 
       // Assert
-      expect(find.text("1 USD = R\$ 5,39"), findsOneWidget);
+      // AAPL (asset) and Avenue (independent), both in USD.
+      expect(find.text("1 USD = R\$ 5,39"), findsNWidgets(2));
       expect(find.text("Indisponível"), findsNothing);
+    } );
+
+    testWidgets( 'should show the rate of a subaccount in another currency', ( tester ) async {
+      // Arrange
+      final hierarchy = const AccountAggregator().buildHierarchy([
+        sampleAccount(),
+        sampleAccount(id: "wise", name: "Wise", father: "checking", amount: 5000, coin: usd),
+      ]);
+      when(() => env.accountUseCase.getUserAccounts()).thenAnswer((_) async => right(hierarchy));
+      stubQuotes(env.quoteRepo, rates: [buildRate("USD", "BRL", "5.389")]);
+      await loadQuotes(hierarchy);
+      await pumpWallet(tester);
+      expect(find.text("1 USD = R\$ 5,39"), findsNothing);
+
+      // Act
+      await expandAccount(tester, "Nubank");
+
+      // Assert
+      expect(find.text("Wise"), findsOneWidget);
+      expect(find.text("1 USD = R\$ 5,39"), findsOneWidget);
     } );
 
     testWidgets( 'should show the rate as unavailable without a quotation', ( tester ) async {
@@ -364,8 +407,10 @@ void main() {
       await expandAccount(tester, "Nubank");
 
       // Assert
-      expect(find.text("Indisponível"), findsOneWidget);
+      // AAPL (asset) and Avenue (independent), both in USD; no quotation was needed nor fetched.
+      expect(find.text("Indisponível"), findsNWidgets(2));
       expect(find.textContaining("1 USD ="), findsNothing);
+      expect(find.textContaining("Cotação das"), findsNothing);
     } );
   } );
 }

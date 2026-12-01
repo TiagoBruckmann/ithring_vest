@@ -86,6 +86,24 @@ void main() {
     } );
   } );
 
+  group( 'QuoteSnapshot.cryptoPrice', () {
+    final price = buildCryptoPrice("BTC", "BRL", "500000");
+    final snapshot = QuoteSnapshot(cryptoPrices: [price]);
+
+    test( 'should find the price of the ticker in the currency, ignoring the outer spaces', () {
+      // Act / Assert
+      expect(snapshot.cryptoPrice("BTC", "BRL"), price);
+      expect(snapshot.cryptoPrice(" BTC ", " BRL "), price);
+    } );
+
+    test( 'should return null without a price for the ticker in the currency', () {
+      // Act / Assert
+      expect(snapshot.cryptoPrice("BTC", "USD"), isNull);
+      expect(snapshot.cryptoPrice("ETH", "BRL"), isNull);
+      expect(const QuoteSnapshot.empty().cryptoPrice("BTC", "BRL"), isNull);
+    } );
+  } );
+
   group( 'QuoteSnapshot.marketValue', () {
     final snapshot = QuoteSnapshot(cryptoPrices: [buildCryptoPrice("BTC", "BRL", "500000")]);
 
