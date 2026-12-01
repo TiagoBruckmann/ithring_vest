@@ -7,7 +7,7 @@
 Funcionalidades principais (detalhes e regras de negócio em `docs/product-context.md`, que **prevalece** em caso de conflito):
 
 - **Contas**: hierarquia 1 pai → N filhas (sem neta), saldo próprio + agregador calculado em tempo de execução.
-- **Carteira**: ativos (ações, FIIs, ETFs, renda fixa, cripto, internacionais), carteira nacional e internacional, multi-moeda com cotação via **Brapi**.
+- **Carteira**: ativos (ações, FIIs, ETFs, renda fixa, cripto, internacionais), carteira nacional e internacional, multi-moeda com cotação via **AwesomeAPI**.
 - **Lançamentos**: despesa, receita, transferência (inclusive entre moedas) e investimento.
 - **Cartões de crédito** e **categorias de gasto** (essenciais e não essenciais, com limite mensal).
 - **Saúde financeira**: pontuação 0–100 em 3 níveis, calculada no app.
@@ -327,9 +327,9 @@ abstract class _QuoteMobx with Store {
 - Dependências externas (`FirebaseFirestore`, `FirebaseAuth`, `http.Client`) ficam no `ExternalModule` (`core/domain/source/local/injection/module/external_module.dart`).
 - **Navegação:** `go_router`. Paths (constantes) de todos os módulos em `core/routes/paths/<feature>_path.dart`, para que módulos e `design_system` naveguem sem importar outro módulo; as rotas (`GoRoute`) em `modules/<feature>/routes/<feature>_route.dart`. Use constantes para nomes/paths.
 - **Guarda de rotas:** `redirect` centralizado em `RouterRegister` (sem usuário → apresentação; cadastro incompleto → cadastro). Não espalhe verificação de autenticação por tela.
-- **HTTP externo (cotação Brapi):** pacote `http`, com o `http.Client` injetado no DataSource de cotação (não existe `core/network`; se uma camada de client compartilhado for necessária, **proponha antes**). Defina timeout, trate status codes e converta erros em exceptions tipadas.
+- **HTTP externo (cotação AwesomeAPI):** pacote `http`, com o `http.Client` injetado no DataSource de cotação (não existe `core/network`; se uma camada de client compartilhado for necessária, **proponha antes**). Defina timeout, trate status codes e converta erros em exceptions tipadas.
   - A cotação é buscada pelo **código ISO** da moeda (`acronym`, ex.: `BRL`), nunca pelo símbolo de exibição.
-  - Chave/URL da Brapi via `--dart-define` (`BRAPI_API_KEY`, `BRAPI_API_URL`) em `EnvSettings`; nunca hardcoded. O DataSource é o `QuoteDataSource` (`core/data/datasource/quote_data_source.dart`).
+  - URL e chave (opcional) da AwesomeAPI via `--dart-define` (`AWESOME_API_URL`, `AWESOME_API_KEY`) em `EnvSettings`; nunca hardcoded. O DataSource é o `QuoteDataSource` (`core/data/datasource/quote_data_source.dart`).
   - Cotações ficam só em memória no `QuoteMobx` (TTL de 1h, veja `product-context.md`); **não** busque cotação a cada abertura de tela. Telas leem `QuoteMobx.snapshot`; a busca acontece no `UserMobx.loadUserData`.
   - Toda conversão passa pelo `QuoteSnapshot.convert` / `QuoteConverter` (inteiro escalado, `BigInt`, half-even). Não converta na UI nem com `double`.
 - **Sem back-end e sem Cloud Functions:** toda regra roda no app. Por isso regras críticas (saldo, transferência, exclusão de conta com saldo) precisam de validação no app **e** de regra correspondente no Firestore Security Rules sempre que possível.
@@ -374,7 +374,8 @@ abstract class _QuoteMobx with Store {
   - A conversão texto/`double` → `int` usa aritmética inteira (`R$ 19,99` → `1999`, sem erro de ponto flutuante) e **trunca** o que passar da 2ª casa.
 - **`decimal_places` em `default_type_accounts`** é a **precisão da quantidade** do ativo (BTC = 8, ETH = 18, USDC = 6), não da moeda. Não use para formatar dinheiro. Quantidades com 18 casas **não cabem em `int` de 64 bits** como unidades mínimas (máx. ≈ 9,2 ETH): não modele quantidade de cripto como `int` sem decisão explícita.
 - Sem cotação para o par, **não some moedas diferentes** (agregador, patrimônio, saúde financeira): veja `docs/product-context.md`. Com cotação, o patrimônio é exibido na **moeda padrão do usuário** (`users.coin_acronym`), convertido pela cotação do momento.
-- Cotações da Brapi são decimais: a conversão usa **arredondamento bancário (half-even)** no centavo, em **um único ponto** (`QuoteConverter`), nunca espalhado pela UI.
+- Cotações da AwesomeAPI são decimais: a conversão usa **arredondamento bancário (half-even)** no centavo, em **um único ponto** (`QuoteConverter`), nunca espalhado pela UI.
+- Lançamento (despesa/receita) em categoria de outra moeda grava `category_amount` + `category_coin_*` (valor na moeda da categoria, pré-preenchido pela cotação do momento e editável; sem cotação, informado pelo usuário). O `value_spent` da categoria nunca recebe valor em outra moeda.
 - Contas de cripto têm valor de mercado em tempo de execução (`AccountEntity.marketAmountInCents` / `valueInCents`, nunca persistido); agregadores usam `valueInCents`, a UI usa `displayAmount`.
 - **Legado:** `AccountEntity.amount` e os valores de `CardEntity` ainda são `String` mascarada; use os getters em centavos e não propague o padrão.
 - **`percentage` de cartão e categoria:** gravado de propósito (uso futuro), mas sempre **recalculado em toda gravação** pelo `usedPercentage` da entity; nunca regrave o valor lido do banco. A UI exibe o `usedPercentage`.

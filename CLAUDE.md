@@ -24,7 +24,7 @@ Para telas geradas a partir de prints, siga a seção 9 do `AGENTS.md` e use os 
 - Responda sempre em **português**; código e comentários em **inglês**.
 - Use **plan mode** (planeje antes de editar) em mudanças que toquem:
   esquema de dados do Firestore, coleções padrão populadas pelo `ithring_vest_liquibase`,
-  cálculo/arredondamento/conversão de moeda, cotação (Brapi), pontuação de saúde financeira,
+  cálculo/arredondamento/conversão de moeda, cotação (AwesomeAPI), pontuação de saúde financeira,
   hierarquia de contas, autenticação, App Check, `android/` e `ios/`.
 - **Firestore Security Rules não estão no repositório** (ficam só no console do Firebase). Se uma mudança exigir
   ajuste de regra, **escreva a regra sugerida na resposta** e avise que o usuário precisa aplicá-la no console.

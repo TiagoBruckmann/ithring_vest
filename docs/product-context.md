@@ -33,16 +33,25 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 - A moeda de uma conta **não pode ser trocada** depois de criada (exigiria conversão do saldo).
 - `default_type_accounts.decimal_places` é a **precisão da quantidade** do ativo (BTC = 8, ETH = 18, USDC = 6), não da moeda.
 - A moeda é sempre identificada pelo **código ISO** (`coin_acronym`), nunca pelo símbolo (o símbolo é ambíguo: `$` vale para USD, CAD, AUD…).
-- Fonte da cotação: **API Brapi** (`https://brapi.dev/api`), chamada direto do app com o token em
-  `BRAPI_API_KEY` (`--dart-define`, `EnvSettings.brapiToken`; URL em `BRAPI_API_URL`). Risco aceito: o token vai no
-  binário. Sem token o app não chama a API.
-  - câmbio atual: `GET /v2/currency?currency=USD-BRL,...` (`bidPrice`);
-  - cripto: `GET /v2/crypto?coin=BTC&currency=BRL` (`regularMarketPrice`), **uma requisição por ticker + moeda**
-    (um ticker inválido derruba a requisição inteira);
-  - histórico (fechamento do mês): `GET /v2/currency/historical?currency=...&startDate=&endDate=` (PTAX, só dias
-    úteis; pares inversos/cruzados só no plano Pro).
-  - O plano precisa incluir os módulos de moedas e cripto; 401/403/429/timeout/resposta inválida = **sem cotação**
-    (o app volta ao comportamento sem cotação, sem toast).
+- Fonte da cotação: **AwesomeAPI** (`https://economia.awesomeapi.com.br`), chamada direto do app. URL em
+  `AWESOME_API_URL` e chave **opcional** em `AWESOME_API_KEY` (`--dart-define`, `EnvSettings.quoteApiUrl` /
+  `quoteApiKey`), enviada no header `x-api-key`. Sem chave o app chama mesmo assim (respostas com cache de até 1 min
+  e limite de uso menor); com chave, 100 mil requisições/mês. Risco aceito: a chave vai no binário.
+  (A Brapi foi abandonada: o plano gratuito não inclui câmbio nem cripto.)
+  - pares disponíveis: `GET /json/available` — **um par inexistente derruba a requisição inteira** (404
+    `CoinNotExists`), por isso o app só pede pares que estão nessa lista;
+  - câmbio e cripto atuais: `GET /json/last/USD-BRL,BTC-BRL,...` (`bid`), **uma requisição** para todos os pares;
+  - fechamento do mês: `GET /json/daily/{par}/1?start_date=yyyyMMdd&end_date=yyyyMMdd` (último `bid` do mês, **não**
+    é PTAX), **uma requisição por par**.
+  - **Cobertura:** nem todo par existe (ex.: JPY→GBP, CAD→CHF, INR→JPY). Quando só o par contrário existe, a taxa é o
+    **inverso (1 ÷ taxa)**, calculado com `BigInt` e arredondamento half-even na 8ª casa (`QuoteConverter.invertRate`);
+    sem nenhum dos dois, o par fica **sem cotação**. O inverso arredonda duas vezes (taxa e centavo); a diferença só
+    aparece em valores muito altos.
+  - **Cripto:** só **BTC e ETH**, cotados só em **BRL, USD e EUR** (preço = `bid` do par `BTC-BRL`). **USDC não
+    existe** na AwesomeAPI: conta USDC (e cripto em outra moeda, ex.: BTC em JPY) fica sem valor de mercado e usa o
+    `amount`. Preço de cripto nunca é invertido.
+  - 401/403/429/timeout/resposta inválida = **sem cotação** (o app volta ao comportamento sem cotação, sem toast).
+  - Ativos da B3 (ações/FIIs/ETFs) não existem na AwesomeAPI.
 - Valores monetários persistidos em **`int`**, convertidos pelo `CoinFormatter`:
   - o `int` é sempre valor × 100, para qualquer moeda; `decimal_places` controla só a **precisão de exibição** (JPY é exibido sem casas e sem separador decimal);
   - o parse de valores mascarados usa os **separadores da moeda do documento** (`maskToInt(value, thousandSeparator:, decimalSeparator:)`);
@@ -56,6 +65,11 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
   - o agregador da conta pai soma as filhas de outra moeda **convertidas para a moeda do pai**;
   - a saúde financeira e o mês corrente da análise somam categorias e reserva de outras moedas convertidas para a
     moeda do usuário.
+- **Carteira:** mostra a hora da cotação no topo ("Cotação das HH:mm" ou "Cotação indisponível") e, em toda conta
+  (independente, pai, subconta ou ativo) que precisa de cotação:
+  - moeda diferente da do usuário → "Cotação atual: 1 USD = R$ x" (taxa do par para a moeda do usuário);
+  - cripto → "Preço atual: 1 BTC = R$ x" (preço de uma unidade na moeda da conta);
+  - sem cotação para o par/preço → "Indisponível". Contas na moeda do usuário e que não são cripto não mostram nada.
 - **Sem cotação para um par** (falha, plano sem o módulo, par não suportado), aquele valor **não é somado**:
   - o agregador da conta pai deixa de fora a filha;
   - no patrimônio, a moeda aparece separada, na própria moeda (com o aviso "Cotação indisponível");
@@ -116,12 +130,15 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 - Documentos em `releases/{yyyy-MM}/{uid}/{id}`, no **mês local da data do lançamento** (mesma regra das categorias).
   Campos: `type` (`expense`/`revenue`/`transfer`), `description`, `amount` (int ×100, moeda da origem), `date` (ISO
   UTC), `account_id`, `card_id`, `category_id`, `payment_method_id`, `destination_account_id`,
-  `destination_amount`, moeda da origem (`coin_*`) e do destino (`destination_coin_*`).
+  `destination_amount`, moeda da origem (`coin_*`) e do destino (`destination_coin_*`), `category_amount` (int ×100,
+  valor somado na categoria, na moeda dela; 0 na transferência) e moeda da categoria (`category_coin_*`, vazia na
+  transferência).
 - Efeitos, gravados numa **Transaction** junto com o lançamento:
   - despesa no **crédito**: soma no `value_spent` do cartão (a conta não muda);
   - demais despesas: subtrai do saldo da conta;
   - receita: soma no saldo da conta;
-  - despesa e receita somam no `value_spent` da **categoria do mês da data** (e recalculam o `percentage`);
+  - despesa e receita somam o `category_amount` no `value_spent` da **categoria do mês da data** (e recalculam o
+    `percentage`); a transaction recusa o lançamento se a moeda da categoria não for a `category_coin_*`;
   - transferência: subtrai da origem e soma o **valor recebido** no destino (sem categoria).
 - Saldo negativo e gasto acima do limite do cartão são **permitidos**; o card "Saldo após lançamento" mostra o valor
   com a cor de alerta.
@@ -129,7 +146,18 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
   data hoje, ontem ou escolhida no calendário, **nunca futura** ("Agendar" é em breve); só contas ativas e cartões
   ativos; destino da transferência diferente da origem. Se a categoria não existir no mês da data, o lançamento é
   recusado.
-- A categoria precisa estar na **mesma moeda** da conta/cartão do lançamento (o seletor filtra pela moeda).
+- O seletor mostra as categorias do tipo em **qualquer moeda**; as de outra moeda (comparada pelo código ISO; categoria
+  sem moeda = moeda do usuário) aparecem com o código ISO.
+  - Na mesma moeda, a categoria recebe o próprio valor do lançamento.
+  - Em outra moeda, aparece o campo **"Valor na moeda da categoria"**, **pré-preenchido** com o valor convertido pela
+    **cotação do momento** (`QuoteMobx.snapshot`, também para datas passadas; `QuoteConverter`, half-even) e
+    **editável** (ex.: para bater com a fatura, que tem IOF e taxa própria). Enquanto o usuário não editar, o campo
+    acompanha o valor digitado; trocar a categoria ou a moeda recalcula.
+  - Se o par não estiver nas cotações em memória, o formulário busca só esse par (uma vez por formulário), sem guardar
+    no `QuoteMobx`; o salvar fica bloqueado durante a busca.
+  - **Sem cotação**, o campo fica zerado e o usuário informa o valor (obrigatório, > 0, até o máximo do
+    `CoinFormatter`), sem toast.
+  - O saldo da conta / gasto do cartão continua na moeda do lançamento.
 - **Forma de pagamento** só na despesa, vinda da coleção `payment_methods`; receita e transferência não têm forma de
   pagamento.
 - Parcelamento, recorrência e agendamento aparecem como "em breve". Não há edição nem exclusão de lançamentos
@@ -250,12 +278,13 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
   - risco aceito: um lançamento com data passada feito em **outro aparelho** não invalida o cache deste.
 - **Categorias em outras moedas:**
   - mês corrente: convertidas pela cotação do momento (nota "Cotação atual: 1 USD = R$ x" no card de distribuição);
-  - meses passados: convertidas pela **cotação de fechamento do mês** (última cotação PTAX entre o 1º e o último dia
-    do mês, endpoint histórico), guardada junto com o resumo no cache (`exchange_rates`) e mostrada no card
+  - meses passados: convertidas pela **cotação de fechamento do mês** (último `bid` da AwesomeAPI entre o 1º e o
+    último dia do mês, invertido quando só o par contrário existe), guardada junto com o resumo no cache
+    (`exchange_rates`) e mostrada no card
     ("Cotação de fechamento (dd/MM): ...");
   - sem cotação para um par, a categoria fica de fora e o card avisa ("Valores em moedas sem cotação não foram
     incluídos"); se a **busca** da cotação de fechamento falhar, o resumo daquele mês **não** é gravado no cache (é
-    buscado de novo na próxima abertura); se a Brapi só não tiver o par, o resumo parcial é gravado.
+    buscado de novo na próxima abertura); se a AwesomeAPI só não tiver o par, o resumo parcial é gravado.
 
 ## 8. Autenticação e sessão
 
@@ -275,7 +304,7 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 ## 9. Infraestrutura
 
 - **Não há back-end próprio nem Cloud Functions.** Toda regra de negócio roda no app.
-- Firestore Rules existem para controle de acesso, mas ficam **só no console do Firebase** (não há arquivo no repositório). Regra sugerida para a exclusão de conta: permitir `delete` em `accounts/{uid}/{uid}/{id}` só quando `resource.data.amount == 0` (subcontas e cartões são validados só no app). Para a exclusão de cartão: permitir `delete` em `cards/{uid}/{uid}/{id}` só quando `resource.data.value_spent == 0`. Para a exclusão de categoria: permitir `delete` em `categories/{month}/{uid}/{id}` só quando `resource.data.value_spent == 0` (o nome único no mês é validado só no app). As regras de desativação de conta (desativação das subcontas, cartão com gasto) são validadas só no app. Para os lançamentos: `releases/{month}/{uid}/{id}` com `read` e `create` só para o próprio usuário e sem `update`/`delete` (não há edição nem exclusão); as validações de valor e de saldo ficam no app. Contas de cripto gravam `crypto_ticker` (string, opcional, só no `create`): se as regras de `accounts` validarem a lista de campos, ele precisa entrar.
+- Firestore Rules existem para controle de acesso, mas ficam **só no console do Firebase** (não há arquivo no repositório). Regra sugerida para a exclusão de conta: permitir `delete` em `accounts/{uid}/{uid}/{id}` só quando `resource.data.amount == 0` (subcontas e cartões são validados só no app). Para a exclusão de cartão: permitir `delete` em `cards/{uid}/{uid}/{id}` só quando `resource.data.value_spent == 0`. Para a exclusão de categoria: permitir `delete` em `categories/{month}/{uid}/{id}` só quando `resource.data.value_spent == 0` (o nome único no mês é validado só no app). As regras de desativação de conta (desativação das subcontas, cartão com gasto) são validadas só no app. Para os lançamentos: `releases/{month}/{uid}/{id}` com `read` e `create` só para o próprio usuário e sem `update`/`delete` (não há edição nem exclusão); as validações de valor e de saldo ficam no app; se as regras de `releases` validarem a lista de campos, `category_amount` e `category_coin_*` precisam entrar. Contas de cripto gravam `crypto_ticker` (string, opcional, só no `create`): se as regras de `accounts` validarem a lista de campos, ele precisa entrar.
 - Ícones de contas e categorias vêm do Firestore (código do ícone): o build de release precisa de `--no-tree-shake-icons`.
 - `flutter_masked_text2` e todos os pacotes atuais do `pubspec.yaml` continuam na stack.
 - Conexão (app online-only): **bluetooth sozinho conta como sem internet**; junto com wifi, dados móveis ou outra conexão, é ignorado.
