@@ -246,6 +246,9 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 - **Não há back-end próprio nem Cloud Functions.** Toda regra de negócio roda no app.
 - Firestore Rules existem para controle de acesso, mas ficam **só no console do Firebase** (não há arquivo no repositório). Regra sugerida para a exclusão de conta: permitir `delete` em `accounts/{uid}/{uid}/{id}` só quando `resource.data.amount == 0` (subcontas e cartões são validados só no app). Para a exclusão de cartão: permitir `delete` em `cards/{uid}/{uid}/{id}` só quando `resource.data.value_spent == 0`. Para a exclusão de categoria: permitir `delete` em `categories/{month}/{uid}/{id}` só quando `resource.data.value_spent == 0` (o nome único no mês é validado só no app). As regras de desativação de conta (desativação das subcontas, cartão com gasto) são validadas só no app. Para os lançamentos: `releases/{month}/{uid}/{id}` com `read` e `create` só para o próprio usuário e sem `update`/`delete` (não há edição nem exclusão); as validações de valor e de saldo ficam no app.
 - Ícones de contas e categorias vêm do Firestore (código do ícone): o build de release precisa de `--no-tree-shake-icons`.
+- **iOS:** versão mínima **15.0** (exigida pelo SDK do Firebase). App Check com **App Attest** em release e o
+  provider de debug em builds de debug (o token aparece no console do Xcode e é registrado no Firebase). O app roda só
+  em retrato (iPad em tela cheia, sem multitarefa).
 - `flutter_masked_text2` e todos os pacotes atuais do `pubspec.yaml` continuam na stack.
 - Conexão (app online-only): **bluetooth sozinho conta como sem internet**; junto com wifi, dados móveis ou outra conexão, é ignorado.
 
