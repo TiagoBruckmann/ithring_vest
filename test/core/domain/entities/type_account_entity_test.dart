@@ -63,4 +63,37 @@ void main() {
       expect(buildTypeAccount().toString(), "TypeAccountEntity(checking, default_type_account.checking_account)");
     } );
   } );
+
+  group( 'TypeAccountEntity crypto', () {
+    test( 'should keep the crypto ticker when copying', () {
+      // Arrange
+      const bitcoin = TypeAccountEntity(id: "btc", name: "default_type_account.bitcoin", decimalPlaces: 8, cryptoTicker: "BTC");
+
+      // Act
+      final copy = bitcoin.copyWith(isSelected: true);
+
+      // Assert
+      expect(copy.cryptoTicker, "BTC");
+      expect(bitcoin == const TypeAccountEntity(id: "btc", name: "default_type_account.bitcoin", decimalPlaces: 8), isFalse);
+    } );
+
+    test( 'should not have a ticker when empty', () {
+      // Act / Assert
+      expect(const TypeAccountEntity.empty().cryptoTicker, isNull);
+      expect(const TypeAccountEntity.empty().quantityPlaces, 2);
+    } );
+
+    test( 'should use the type precision as the quantity precision up to 8 places', () {
+      // Act / Assert
+      expect(const TypeAccountEntity(id: "usdc", name: "usdc", decimalPlaces: 6).quantityPlaces, 6);
+      expect(const TypeAccountEntity(id: "btc", name: "btc", decimalPlaces: 8).quantityPlaces, 8);
+      expect(const TypeAccountEntity(id: "stock", name: "stock", decimalPlaces: 0).quantityPlaces, 0);
+    } );
+
+    test( 'should cap the quantity precision at 8 places (ETH has 18)', () {
+      // Act / Assert
+      expect(TypeAccountEntity.maxQuantityPlaces, 8);
+      expect(const TypeAccountEntity(id: "eth", name: "eth", decimalPlaces: 18).quantityPlaces, 8);
+    } );
+  } );
 }

@@ -17,6 +17,7 @@ import '../../../../../../helpers/fixtures/coin_fixtures.dart';
 import '../../../../../../helpers/fixtures/domain_fixtures.dart';
 import '../../../../../../helpers/fixtures/user_fixtures.dart';
 import '../../../../../../helpers/mocks.dart';
+import '../../../../../../helpers/quote_helpers.dart';
 
 void main() {
   late MockCardUseCase cardUseCase;
@@ -35,7 +36,7 @@ void main() {
     Session.user = buildUser();
     cardUseCase = MockCardUseCase();
     accountUseCase = MockAccountUseCase();
-    accountMobx = AccountMobx(accountUseCase, MockTypeAccountUseCase(), MockCoinUseCase(), aggregator);
+    accountMobx = AccountMobx(accountUseCase, MockTypeAccountUseCase(), MockCoinUseCase(), aggregator, buildQuoteMobx());
     store = CardMobx(cardUseCase, accountMobx);
     when(() => cardUseCase.isValidDates(any())).thenAnswer((invocation) {
       final card = invocation.positionalArguments.first as CardEntity;

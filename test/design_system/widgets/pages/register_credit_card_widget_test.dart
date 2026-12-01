@@ -19,6 +19,7 @@ import '../../../helpers/fixtures/coin_fixtures.dart';
 import '../../../helpers/fixtures/user_fixtures.dart';
 import '../../../helpers/mocks.dart';
 import '../../../helpers/pump_app.dart';
+import '../../../helpers/quote_helpers.dart';
 import '../../../helpers/widget_test_helpers.dart';
 
 void main() {
@@ -41,7 +42,7 @@ void main() {
     savedCalls = 0;
     skipCalls = 0;
     cardUseCase = MockCardUseCase();
-    accountMobx = AccountMobx( MockAccountUseCase(), MockTypeAccountUseCase(), MockCoinUseCase(), const AccountAggregator() );
+    accountMobx = AccountMobx( MockAccountUseCase(), MockTypeAccountUseCase(), MockCoinUseCase(), const AccountAggregator(), buildQuoteMobx() );
     cardMobx = CardMobx( cardUseCase, accountMobx );
     getIt.registerSingleton<CardMobx>( cardMobx );
     when( () => cardUseCase.isValidDates( any() ) ).thenReturn( true );

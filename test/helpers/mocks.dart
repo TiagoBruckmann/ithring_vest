@@ -4,6 +4,7 @@ import 'package:ithring_vest/core/data/datasource/card_data_source.dart';
 import 'package:ithring_vest/core/data/datasource/category_data_source.dart';
 import 'package:ithring_vest/core/data/datasource/monthly_summary_local_data_source.dart';
 import 'package:ithring_vest/core/data/datasource/payment_method_data_source.dart';
+import 'package:ithring_vest/core/data/datasource/quote_data_source.dart';
 import 'package:ithring_vest/core/data/datasource/release_data_source.dart';
 import 'package:ithring_vest/core/data/repositories/account_repo.dart';
 import 'package:ithring_vest/core/data/repositories/auth_repo.dart';
@@ -11,6 +12,7 @@ import 'package:ithring_vest/core/data/repositories/card_repo.dart';
 import 'package:ithring_vest/core/data/repositories/category_repo.dart';
 import 'package:ithring_vest/core/data/repositories/monthly_summary_repo.dart';
 import 'package:ithring_vest/core/data/repositories/payment_method_repo.dart';
+import 'package:ithring_vest/core/data/repositories/quote_repo.dart';
 import 'package:ithring_vest/core/data/repositories/release_repo.dart';
 import 'package:ithring_vest/core/data/repositories/user_repo.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/card/card_mobx.dart';
@@ -21,6 +23,7 @@ import 'package:ithring_vest/core/domain/usecases/auth_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/category_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/coin_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/payment_method_use_case.dart';
+import 'package:ithring_vest/core/domain/usecases/quote_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/release_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/type_account_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/user_use_case.dart';
@@ -77,3 +80,9 @@ class MockMonthlySummaryLocalDataSource extends Mock implements MonthlySummaryLo
 class MockMonthlySummaryRepo extends Mock implements MonthlySummaryRepo {}
 
 class MockAnalysisUseCase extends Mock implements AnalysisUseCase {}
+
+class MockQuoteDataSource extends Mock implements QuoteDataSource {}
+
+class MockQuoteRepo extends Mock implements QuoteRepo {}
+
+class MockQuoteUseCase extends Mock implements QuoteUseCase {}

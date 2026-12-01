@@ -10,8 +10,8 @@ void main() {
       expect( EnvSettings.clientName, 'WITHOUT_CLIENT_NAME' );
       expect( EnvSettings.xApiKey, 'WITHOUT_X_API_KEY' );
       expect( EnvSettings.onesignalAppId, 'WITHOUT_ONESIGNAL_APP_ID' );
-      expect( EnvSettings.awesome, 'WITHOUT_AWESOME_API_URL' );
-      expect( EnvSettings.basicAuthToken, 'WITHOUT_AWESOME_API_KEY' );
+      expect( EnvSettings.quoteApiUrl, 'https://economia.awesomeapi.com.br' );
+      expect( EnvSettings.quoteApiKey, isEmpty );
     } );
   } );
 }

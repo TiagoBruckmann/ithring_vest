@@ -249,7 +249,10 @@
       },
       "category": "Category *",
       "see_all": "See all",
-      "no_categories": "No category of this kind in {coin} this month. Create one in Categories.",
+      "no_categories": "No category of this kind this month. Create one in Categories.",
+      "category_amount": "Amount in the category currency",
+      "category_amount_rate": "Converted by the quotation ({rate}, at {time}). Adjust it if the amount charged was different.",
+      "category_amount_no_rate": "Quotation unavailable: inform how much the release is worth in {coin}.",
       "payment": "Payment",
       "account": "Account",
       "card": "Card",
@@ -336,7 +339,10 @@
         "financial_assets": "Assets ({qtd})",
         "quotas": "{qtd} Shares",
         "exchange_rate": "Current rate: ",
-        "no_quotation": "Rate coming soon",
+        "crypto_price": "Current price: ",
+        "no_quotation": "Unavailable",
+        "invested": "Invested amount",
+        "quantity": "Quantity: {qtd}",
         "register_account": "Add account",
         "upd_account": "Update account",
         "status_account": "Account status",
@@ -380,6 +386,7 @@
   },
   "toast": {
     "error": {
+      "quote_unavailable": "Could not fetch the exchange rate.",
       "user_unauthorized": "User not signed in or without an account.",
       "fail_get_user": "Failed to load the user.",
       "invalid_fields_red_validations": "Invalid fields. Check the messages in red and try again.",
@@ -404,6 +411,7 @@
       "release_account_not_found": "The account of the release was not found. Refresh the screen and try again.",
       "release_card_not_found": "The card of the release was not found. Refresh the screen and try again.",
       "release_category_not_found": "The category does not exist in the month of the chosen date. Choose another date or category.",
+      "release_category_coin_mismatch": "The currency of the category changed. Refresh the screen and try again.",
       "release_not_found": "Could not load more releases. Refresh the list and try again."
     },
     "success": {
@@ -515,8 +523,16 @@
       "release_amount": "The amount must be greater than 0.",
       "release_date": "Releases with a future date are not available yet.",
       "release_same_account": "The destination account must be different from the origin account.",
-      "release_destination_amount": "The amount received at the destination must be greater than 0."
+      "release_destination_amount": "The amount received at the destination must be greater than 0.",
+      "release_category_amount": "The amount in the category currency must be greater than 0."
     }
+  },
+  "quotes": {
+    "updated_at": "Rates as of {time}",
+    "unavailable": "Rates unavailable: other currencies are shown apart",
+    "current": "Current rate: {rates}",
+    "closing": "Closing rate ({date}): {rates}",
+    "partial": "Amounts in currencies without a rate were not included"
   },
   "coins": {
     "BRL": "Brazilian Real",

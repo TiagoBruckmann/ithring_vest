@@ -10,8 +10,9 @@ final class EnvSettings {
   /// ONESIGNAL
   static const onesignalAppId = String.fromEnvironment("ONESIGNAL_APP_ID", defaultValue: "WITHOUT_ONESIGNAL_APP_ID");
 
-  /// AWESOME API
-  static const awesome = String.fromEnvironment("AWESOME_API_URL", defaultValue: "WITHOUT_AWESOME_API_URL");
-  static const basicAuthToken = String.fromEnvironment("AWESOME_API_KEY", defaultValue: "WITHOUT_AWESOME_API_KEY");
+  /// AWESOMEAPI (quotations). The key is optional: without it the API still answers, with a
+  /// short cache and a lower usage limit.
+  static const quoteApiUrl = String.fromEnvironment("AWESOME_API_URL", defaultValue: "https://economia.awesomeapi.com.br");
+  static const quoteApiKey = String.fromEnvironment("AWESOME_API_KEY");
 
 }

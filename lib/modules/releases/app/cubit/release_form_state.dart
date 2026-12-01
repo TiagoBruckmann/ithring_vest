@@ -45,14 +45,28 @@ class ReleaseFormReadyState extends ReleaseFormState {
 
   /// Amount received by the destination of a transfer in another currency (informed by the user).
   final MoneyMaskedTextController destinationAmountController;
+
+  /// Value added to a category in another currency: pre-filled by the quotation, editable (and
+  /// required when there is no quotation).
+  final MoneyMaskedTextController categoryAmountController;
+
+  /// Quotations of the moment (`QuoteMobx`) plus the pairs fetched by the form.
+  final QuoteSnapshot quotes;
   final bool isSaving;
   final bool isLoadingCategories;
+  final bool isLoadingCategoryRate;
+
+  /// The user typed the category amount: it is no longer replaced by the converted value until
+  /// the category or the currency changes.
+  final bool isCategoryAmountEdited;
 
   const ReleaseFormReadyState({
     required this.type,
     required this.date,
     required this.amountController,
     required this.destinationAmountController,
+    required this.categoryAmountController,
+    this.quotes = const QuoteSnapshot.empty(),
     this.accounts = const [],
     this.cards = const [],
     this.categories = const [],
@@ -64,6 +78,8 @@ class ReleaseFormReadyState extends ReleaseFormState {
     this.paymentMethod,
     this.isSaving = false,
     this.isLoadingCategories = false,
+    this.isLoadingCategoryRate = false,
+    this.isCategoryAmountEdited = false,
   });
 
   /// An expense paid with credit charges a card instead of an account.
@@ -84,19 +100,27 @@ class ReleaseFormReadyState extends ReleaseFormState {
   /// A transfer between currencies needs the amount received (there is no quotation yet).
   bool get needsDestinationAmount => type.isTransfer && destination != null && destinationCoin.acronym != coin.acronym;
 
-  /// Categories of the kind of the release and in its currency (different currencies are never
-  /// summed without a quotation).
+  /// Categories of the kind of the release, in any currency (another currency receives the
+  /// converted value, see [needsCategoryAmount]).
   List<CategoryEntity> get categoryOptions {
     if ( type.isTransfer ) {
       return const [];
     }
 
-    final acronym = coin.acronym;
-    return categories
-        .where((item) => item.isRevenue == type.isRevenue)
-        .where((item) => _categoryAcronym(item) == acronym)
-        .toList();
+    return categories.where((item) => item.isRevenue == type.isRevenue).toList();
   }
+
+  /// Currency of the selected category (the user's one when the category has no currency).
+  CoinEntity get categoryCoin {
+    final category = this.category;
+    return ( category == null ) ? coin : coinOfCategory(category);
+  }
+
+  /// The category is in another currency (compared by the ISO code): its value is informed apart.
+  bool get needsCategoryAmount => !type.isTransfer && category != null && categoryCoin.acronym != coin.acronym;
+
+  /// Quotation from the currency of the release to the one of the category, if any.
+  ExchangeRateEntity? get categoryRate => needsCategoryAmount ? quotes.rate(coin.acronym, categoryCoin.acronym) : null;
 
   /// Any active account except the origin.
   List<AccountEntity> get destinationOptions {
@@ -114,8 +138,12 @@ class ReleaseFormReadyState extends ReleaseFormState {
     PaymentMethodEntity? Function()? paymentMethod,
     MoneyMaskedTextController? amountController,
     MoneyMaskedTextController? destinationAmountController,
+    MoneyMaskedTextController? categoryAmountController,
+    QuoteSnapshot? quotes,
     bool? isSaving,
     bool? isLoadingCategories,
+    bool? isLoadingCategoryRate,
+    bool? isCategoryAmountEdited,
   }) {
     return ReleaseFormReadyState(
       type: type ?? this.type,
@@ -131,8 +159,12 @@ class ReleaseFormReadyState extends ReleaseFormState {
       paymentMethod: ( paymentMethod == null ) ? this.paymentMethod : paymentMethod(),
       amountController: amountController ?? this.amountController,
       destinationAmountController: destinationAmountController ?? this.destinationAmountController,
+      categoryAmountController: categoryAmountController ?? this.categoryAmountController,
+      quotes: quotes ?? this.quotes,
       isSaving: isSaving ?? this.isSaving,
       isLoadingCategories: isLoadingCategories ?? this.isLoadingCategories,
+      isLoadingCategoryRate: isLoadingCategoryRate ?? this.isLoadingCategoryRate,
+      isCategoryAmountEdited: isCategoryAmountEdited ?? this.isCategoryAmountEdited,
     );
   }
 
@@ -181,8 +213,20 @@ class ReleaseFormReadyState extends ReleaseFormState {
   }
 
   /// Categories without their own currency are in the user's currency.
-  static String _categoryAcronym( CategoryEntity category ) {
-    return category.hasOwnCoin ? ( category.coinAcronym ?? "" ) : _userCoin().acronym;
+  static CoinEntity coinOfCategory( CategoryEntity category ) {
+    final acronym = ( category.coinAcronym ?? "" ).trim();
+    if ( !category.hasOwnCoin ) {
+      return _userCoin();
+    }
+
+    return CoinEntity(
+      name: "coins.$acronym",
+      acronym: acronym,
+      symbol: category.coinSymbol,
+      thousandSeparator: category.thousandSeparator,
+      decimalSeparator: category.decimalSeparator,
+      decimalPlaces: category.decimalPlaces,
+    );
   }
 
   @override
@@ -200,8 +244,12 @@ class ReleaseFormReadyState extends ReleaseFormState {
     paymentMethod,
     amountController,
     destinationAmountController,
+    categoryAmountController,
+    quotes,
     isSaving,
     isLoadingCategories,
+    isLoadingCategoryRate,
+    isCategoryAmountEdited,
   ];
 }
 

@@ -76,4 +76,39 @@ void main() {
       expect(updated.coinAcronym, "USD");
     } );
   } );
+
+  group( 'AccountModel crypto ticker', () {
+    test( 'should read the optional crypto ticker', () {
+      // Arrange
+      final json = usdJson()..["crypto_ticker"] = "BTC";
+
+      // Act
+      final model = AccountModel.fromJson(json);
+
+      // Assert
+      expect(model.cryptoTicker, "BTC");
+      expect(model.isCrypto, isTrue);
+      expect(model.toJson()["crypto_ticker"], "BTC");
+    } );
+
+    test( 'should not have a ticker when the document has none', () {
+      // Act
+      final model = AccountModel.fromJson(usdJson());
+
+      // Assert
+      expect(model.cryptoTicker, isNull);
+      expect(model.isCrypto, isFalse);
+    } );
+
+    test( 'should keep the ticker when built from the entity', () {
+      // Arrange
+      final entity = AccountModel.fromJson(usdJson()..["crypto_ticker"] = "ETH");
+
+      // Act
+      final model = AccountModel.fromEntity(entity);
+
+      // Assert
+      expect(model.cryptoTicker, "ETH");
+    } );
+  } );
 }

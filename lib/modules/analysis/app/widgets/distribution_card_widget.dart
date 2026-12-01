@@ -6,6 +6,7 @@ import 'package:ithring_vest/core/domain/usecases/spending_distribution.dart';
 import 'package:ithring_vest/design_system/style/theme/app_semantic_colors.dart';
 import 'package:ithring_vest/modules/analysis/app/widgets/analysis_formatter.dart';
 import 'package:ithring_vest/modules/analysis/app/widgets/analysis_section_card_widget.dart';
+import 'package:ithring_vest/modules/analysis/app/widgets/exchange_rate_note_widget.dart';
 
 /// "Distribuição atual": what was released in the selected month (essential, non-essential and
 /// the leftover of the revenue), as shares of the revenue.
@@ -63,7 +64,39 @@ class DistributionCardWidget extends StatelessWidget {
 
         ],
       ),
-      child: ( summary.total <= 0 )
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+
+          _DistributionContentWidget(distribution: distribution, user: user, groups: groups),
+
+          ExchangeRateNoteWidget(
+            summary: summary,
+            user: user,
+            isCurrentMonth: summary.monthKey == currentMonthKey,
+          ),
+
+        ],
+      ),
+    );
+  }
+}
+
+/// The chart and its legend, or the empty state.
+class _DistributionContentWidget extends StatelessWidget {
+  final SpendingDistribution distribution;
+  final UserEntity user;
+  final List<_DistributionGroup> groups;
+  const _DistributionContentWidget({ required this.distribution, required this.user, required this.groups });
+
+  @override
+  Widget build(BuildContext context) {
+
+    final theme = Theme.of(context);
+    final summary = distribution.summary;
+
+    return ( summary.total <= 0 )
         ? Padding(
             padding: const EdgeInsets.symmetric( vertical: 24 ),
             child: Center(
@@ -163,8 +196,7 @@ class DistributionCardWidget extends StatelessWidget {
               ),
 
             ],
-          ),
-    );
+          );
   }
 }
 

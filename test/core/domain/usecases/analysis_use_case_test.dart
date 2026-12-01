@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:ithring_vest/core/domain/entities/category_entity.dart';
+import 'package:ithring_vest/core/domain/entities/exchange_rate_entity.dart';
 import 'package:ithring_vest/core/domain/entities/monthly_summary_entity.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
 import 'package:ithring_vest/core/domain/usecases/analysis_use_case.dart';
@@ -9,11 +10,13 @@ import 'package:mocktail/mocktail.dart';
 
 import '../../../helpers/fixed_clock.dart';
 import '../../../helpers/mocks.dart';
+import '../../../helpers/quote_helpers.dart';
 import '../../../helpers/widget_test_helpers.dart';
 
 void main() {
   late MockCategoryRepo categoryRepo;
   late MockMonthlySummaryRepo summaryRepo;
+  late MockQuoteUseCase quoteUseCase;
   late AnalysisUseCase useCase;
 
   /// February 2026: the window of past months turns the year (2025-09 to 2026-01).
@@ -68,7 +71,10 @@ void main() {
   setUp( () {
     categoryRepo = MockCategoryRepo();
     summaryRepo = MockMonthlySummaryRepo();
-    useCase = AnalysisUseCase(categoryRepo, summaryRepo, const FinancialHealthUseCase(), FixedClock(now));
+    quoteUseCase = MockQuoteUseCase();
+    // By default no closing rate is available (e.g. pair outside the plan): the USD category is left out.
+    when(() => quoteUseCase.getMonthClosingRates(any(), monthKey: any(named: "monthKey"))).thenAnswer((_) async => right(<ExchangeRateEntity>[]));
+    useCase = AnalysisUseCase(categoryRepo, summaryRepo, const FinancialHealthUseCase(), quoteUseCase, FixedClock(now));
     when(() => summaryRepo.saveSummaries(any())).thenAnswer((_) async => right(null));
   } );
 
@@ -90,7 +96,7 @@ void main() {
 
     test( 'should list the past months inside the same year', () {
       // Arrange
-      final november = AnalysisUseCase(categoryRepo, summaryRepo, const FinancialHealthUseCase(), FixedClock(DateTime(2026, 11, 30, 23, 59)));
+      final november = AnalysisUseCase(categoryRepo, summaryRepo, const FinancialHealthUseCase(), quoteUseCase, FixedClock(DateTime(2026, 11, 30, 23, 59)));
 
       // Assert
       expect(november.pastMonthKeys, ["2026-06", "2026-07", "2026-08", "2026-09", "2026-10"]);
@@ -99,7 +105,7 @@ void main() {
 
     test( 'should list the past months of January from the previous year', () {
       // Arrange
-      final january = AnalysisUseCase(categoryRepo, summaryRepo, const FinancialHealthUseCase(), FixedClock(DateTime(2027, 1, 20)));
+      final january = AnalysisUseCase(categoryRepo, summaryRepo, const FinancialHealthUseCase(), quoteUseCase, FixedClock(DateTime(2027, 1, 20)));
 
       // Assert
       expect(january.pastMonthKeys, ["2026-08", "2026-09", "2026-10", "2026-11", "2026-12"]);
@@ -151,13 +157,14 @@ void main() {
       // Assert
       final months = result.getRight().toNullable();
       expect(months?.map((month) => month.monthKey), windowKeys);
-      // Only the BRL categories are summed (the USD expense is ignored).
+      // Without a closing rate for USD, only the BRL categories are summed and the month is partial.
       expect(months?.first, const MonthlySummaryEntity(
         monthKey: "2025-09",
         revenue: 500009,
         essentialSpent: 200000,
         nonEssentialSpent: 50000,
         coinAcronym: "BRL",
+        isPartial: true,
       ));
       for ( final key in windowKeys ) {
         verify(() => categoryRepo.getUserCategories(monthKey: key)).called(1);
@@ -268,6 +275,92 @@ void main() {
 
       // Assert
       expect(result.getRight().toNullable(), hasLength(5));
+    } );
+
+    test( 'should not ask a closing rate for a month only in the user currency', () async {
+      // Arrange
+      stubCache(const []);
+      when(() => categoryRepo.getUserCategories(monthKey: any(named: "monthKey"))).thenAnswer((_) async => right([
+        buildCategory(isRevenue: true, valueSpent: 100000),
+        buildCategory(valueSpent: 1000, coinAcronym: ""),
+      ]));
+
+      // Act
+      final result = await useCase.getPastMonths(coinAcronym: "BRL");
+
+      // Assert
+      verifyNever(() => quoteUseCase.getMonthClosingRates(any(), monthKey: any(named: "monthKey")));
+      final months = result.getRight().toNullable() ?? [];
+      expect(months.every((month) => !month.isPartial && month.exchangeRates.isEmpty), isTrue);
+      expect(savedSummaries(), hasLength(5));
+    } );
+
+    test( 'should convert the other currencies by the closing rate of each month and keep the rates', () async {
+      // Arrange
+      stubCache(const []);
+      stubMonths();
+      final closing = buildRate("USD", "BRL", "5.25", quotedAt: DateTime.utc(2025, 9, 30));
+      when(() => quoteUseCase.getMonthClosingRates(any(), monthKey: any(named: "monthKey"))).thenAnswer((_) async => right([closing]));
+
+      // Act
+      final result = await useCase.getPastMonths(coinAcronym: "BRL");
+
+      // Assert
+      for ( final key in windowKeys ) {
+        verify(() => quoteUseCase.getMonthClosingRates(["USD-BRL"], monthKey: key)).called(1);
+      }
+      final first = result.getRight().toNullable()?.first;
+      // USD 999.99 x 5.25 = R$ 5.249,95 (524994.75 rounded half-even) added to the R$ 500,00 non-essential.
+      expect(first?.nonEssentialSpent, 50000 + 524995);
+      expect(first?.exchangeRates, [closing]);
+      expect(first?.isPartial, isFalse);
+      expect(savedSummaries(), hasLength(5));
+    } );
+
+    test( 'should show a month without its closing rate as partial and not cache it', () async {
+      // Arrange
+      stubCache(const []);
+      stubMonths();
+      when(() => quoteUseCase.getMonthClosingRates(any(), monthKey: any(named: "monthKey"))).thenAnswer((invocation) async {
+        final key = invocation.namedArguments[#monthKey] as String;
+        if ( key == "2025-11" ) {
+          return left(ServerFailure("toast.error.quote_unavailable"));
+        }
+
+        return right([buildRate("USD", "BRL", "5")]);
+      });
+
+      // Act
+      final result = await useCase.getPastMonths(coinAcronym: "BRL");
+
+      // Assert
+      // A missing quotation is not a failure of the analysis: the months are still returned.
+      final months = result.getRight().toNullable() ?? [];
+      expect(months, hasLength(5));
+      final november = months.firstWhere((month) => month.monthKey == "2025-11");
+      expect(november.isPartial, isTrue);
+      expect(november.exchangeRates, isEmpty);
+      expect(november.nonEssentialSpent, 50000);
+      // Only the months with the closing rate are cached; November is tried again later.
+      expect(savedSummaries().map((month) => month.monthKey), ["2025-09", "2025-10", "2025-12", "2026-01"]);
+    } );
+
+    test( 'should ask one pair per currency, never the user currency itself', () async {
+      // Arrange
+      stubCache(const []);
+      when(() => categoryRepo.getUserCategories(monthKey: any(named: "monthKey"))).thenAnswer((_) async => right([
+        buildCategory(valueSpent: 100, coinAcronym: "USD", coinSymbol: "\$"),
+        buildCategory(valueSpent: 200, coinAcronym: "USD", coinSymbol: "\$"),
+        buildCategory(valueSpent: 300, coinAcronym: "EUR", coinSymbol: "€"),
+        buildCategory(valueSpent: 400),
+      ]));
+
+      // Act
+      await useCase.getPastMonths(coinAcronym: "BRL");
+
+      // Assert
+      final pairs = verify(() => quoteUseCase.getMonthClosingRates(captureAny(), monthKey: "2025-09")).captured.single as List<String>;
+      expect(pairs, unorderedEquals(["USD-BRL", "EUR-BRL"]));
     } );
 
     test( 'should keep a month without categories as a summary without values', () async {

@@ -3,6 +3,7 @@ import 'package:ithring_vest/core/domain/entities/user_entity.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/card/card_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/categories/category_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/quote/quote_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/releases/release_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/store_result.dart';
 import 'package:ithring_vest/core/domain/usecases/auth_use_case.dart';
@@ -14,7 +15,7 @@ part 'user_mobx.g.dart';
 
 @lazySingleton
 class UserMobx extends _UserMobx with _$UserMobx {
-  UserMobx( super.accountMobx, super.categoryMobx, super.cardMobx, super.releaseMobx, super.financialHealthUseCase, super.authUseCase );
+  UserMobx( super.accountMobx, super.categoryMobx, super.cardMobx, super.releaseMobx, super.quoteMobx, super.financialHealthUseCase, super.authUseCase );
 
   /// Greeting key for an hour of the day (0-23): 5-11 morning, 12-17 afternoon, otherwise evening.
   static String greetingForHour( int hour ) {
@@ -36,10 +37,11 @@ abstract class _UserMobx with Store {
   final CategoryMobx _categoryMobx;
   final CardMobx _cardMobx;
   final ReleaseMobx _releaseMobx;
+  final QuoteMobx _quoteMobx;
   final FinancialHealthUseCase _financialHealthUseCase;
   final AuthUseCase _authUseCase;
 
-  _UserMobx( this._accountMobx, this._categoryMobx, this._cardMobx, this._releaseMobx, this._financialHealthUseCase, this._authUseCase );
+  _UserMobx( this._accountMobx, this._categoryMobx, this._cardMobx, this._releaseMobx, this._quoteMobx, this._financialHealthUseCase, this._authUseCase );
 
   @observable
   UserEntity user = UserEntity.empty();
@@ -61,6 +63,7 @@ abstract class _UserMobx with Store {
       user: user,
       totals: _categoryMobx.totals,
       emergencyReserve: _accountMobx.emergencyReserveAccount,
+      quotes: _quoteMobx.snapshot,
     );
   }
 
@@ -77,7 +80,8 @@ abstract class _UserMobx with Store {
     _getGreeting();
   }
 
-  /// Loads what the dashboard and the financial health need.
+  /// Loads what the dashboard and the financial health need, then the quotations they use
+  /// (kept in memory for `QuoteMobx.ttl`, so this does not fetch them on every call).
   @action
   Future<void> loadUserData({ bool forceRefresh = false }) async {
     await Future.wait([
@@ -85,6 +89,13 @@ abstract class _UserMobx with Store {
       _categoryMobx.getCategories(forceRefresh: forceRefresh),
       _releaseMobx.getLastReleases(forceRefresh: forceRefresh),
     ]);
+
+    await _quoteMobx.loadQuotes(
+      accounts: _accountMobx.allAccounts,
+      categories: _categoryMobx.categoriesList,
+      userCoinAcronym: user.coinAcronym,
+      isRefresh: forceRefresh,
+    );
   }
 
   /// Local copy of the register step after it was saved in Firestore.
@@ -112,6 +123,7 @@ abstract class _UserMobx with Store {
     _categoryMobx.reset();
     _cardMobx.reset();
     _releaseMobx.reset();
+    _quoteMobx.reset();
     Session.user = UserEntity.empty();
     user = UserEntity.empty();
   }

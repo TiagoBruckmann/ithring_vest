@@ -15,7 +15,7 @@ Fica na **raiz** do projeto.
 
 ## 1. Visão geral
 
-**IthringVest** é um app financeiro Android/iOS de **saúde financeira e controle de patrimônio**: contas com hierarquia pai/filha, cartões de crédito, carteira de investimentos (nacional e internacional, multi-moeda com cotação via Brapi), lançamentos (despesa, receita, transferência, investimento), categorias de gasto (essenciais e não essenciais) e pontuação de saúde financeira.
+**IthringVest** é um app financeiro Android/iOS de **saúde financeira e controle de patrimônio**: contas com hierarquia pai/filha, cartões de crédito, carteira de investimentos (nacional e internacional, multi-moeda com cotação via AwesomeAPI), lançamentos (despesa, receita, transferência, investimento), categorias de gasto (essenciais e não essenciais) e pontuação de saúde financeira.
 
 - **Stack:** Flutter 3.47.5 / Dart 3.13.4 (DevTools 2.60.0) · MobX (estado global) + Cubit (estado local) · Firebase (Firestore, Auth, Performance, Crashlytics, Analytics, App Check, Storage) · OneSignal · `go_router` · `get_it` + `injectable` · `http` · `fpdart`.
 - **Repositórios:** `ithring_vest` (este app) e `ithring_vest_liquibase` (dados padrão e migrations, rodado manualmente pelo dono do projeto).

@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:ithring_vest/core/domain/entities/exchange_rate_entity.dart';
 import 'package:ithring_vest/core/domain/entities/release_entity.dart';
 import 'package:ithring_vest/core/domain/enums/release_type_enum.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
+import 'package:ithring_vest/core/domain/usecases/quote_converter.dart';
 import 'package:ithring_vest/modules/dashboard/app/dashboard_page.dart';
 import 'package:ithring_vest/modules/releases/app/create_release_page.dart';
 import 'package:ithring_vest/modules/releases/app/releases_page.dart';
@@ -117,6 +119,37 @@ void main() {
       expect(release.amount, 100000);
       expect(release.destinationAmount, 19826);
       expect(release.destinationCoin?.acronym, "USD");
+
+      await finishFlow(tester);
+    } );
+
+    testWidgets( 'should register an expense in a category of another currency with the converted value', ( tester ) async {
+      // Arrange: 1 USD = R$ 5,25, fetched with the user data (the "Avenue" account is in USD).
+      when(() => app.quoteRepo.getLastRates(any())).thenAnswer((_) async => right([
+        ExchangeRateEntity(fromAcronym: "USD", toAcronym: "BRL", rateScaled: QuoteConverter.parseScaled("5.25") ?? BigInt.zero, quotedAt: DateTime.now().toUtc()),
+      ]));
+      await openReleases(tester);
+
+      // Act: USD 10,00 from "Avenue" in the BRL category "Moradia"
+      await tapVisible(tester, find.text("Nubank").first);
+      await tapVisible(tester, find.text("Avenue").last);
+      await fill(tester, amount: "1000", description: "Mercado em viagem");
+
+      // Assert: pre-filled by the quotation
+      expect(find.text(tr("pages.releases.category_amount")), findsOneWidget);
+      expect(find.text(formatCoin(5250)), findsOneWidget);
+
+      // Act
+      await tapVisible(tester, find.text(tr("pages.releases.btn.expense")));
+
+      // Assert
+      final release = saved.single;
+      expect(release.accountId, "avenue");
+      expect(release.coin.acronym, "USD");
+      expect(release.amount, 1000);
+      expect(release.categoryId, "house");
+      expect(release.categoryAmount, 5250);
+      expect(release.categoryCoin?.acronym, "BRL");
 
       await finishFlow(tester);
     } );

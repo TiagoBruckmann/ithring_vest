@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ithring_vest/core/data/model/monthly_summary_model.dart';
 import 'package:ithring_vest/core/domain/entities/monthly_summary_entity.dart';
 
+import '../../../helpers/quote_helpers.dart';
+
 void main() {
   final json = <String, dynamic>{
     "month_key": "2026-05",
@@ -9,6 +11,8 @@ void main() {
     "essential_spent": 450000,
     "non_essential_spent": 250050,
     "coin_acronym": "BRL",
+    "exchange_rates": <Map<String, dynamic>>[],
+    "is_partial": false,
   };
 
   group( 'MonthlySummaryModel', () {
@@ -65,6 +69,47 @@ void main() {
 
       // Act / Assert
       expect(() => MonthlySummaryModel.fromJson(withDouble), throwsA(isA<TypeError>()));
+    } );
+  } );
+
+  group( 'MonthlySummaryModel quotations', () {
+    test( 'should default to no rates and not partial when the fields are missing', () {
+      // Arrange
+      final withoutQuotes = Map<String, dynamic>.of(json)
+        ..remove("exchange_rates")
+        ..remove("is_partial");
+
+      // Act
+      final model = MonthlySummaryModel.fromJson(withoutQuotes);
+
+      // Assert
+      expect(model.exchangeRates, isEmpty);
+      expect(model.isPartial, isFalse);
+    } );
+
+    test( 'should round trip the closing rates and the partial flag', () {
+      // Arrange
+      final entity = MonthlySummaryEntity(
+        monthKey: "2026-01",
+        revenue: 100000,
+        essentialSpent: 5250,
+        nonEssentialSpent: 0,
+        coinAcronym: "BRL",
+        exchangeRates: [buildRate("USD", "BRL", "5.25", quotedAt: DateTime.utc(2026, 1, 30))],
+        isPartial: true,
+      );
+
+      // Act
+      final json = MonthlySummaryModel.fromEntity(entity).toJson();
+      final restored = MonthlySummaryModel.fromJson(json);
+
+      // Assert
+      expect(json["is_partial"], isTrue);
+      expect(json["exchange_rates"], [
+        {"from": "USD", "to": "BRL", "rate_scaled": "525000000", "quoted_at": "2026-01-30T00:00:00.000Z"},
+      ]);
+      expect(restored.isPartial, isTrue);
+      expect(restored.exchangeRates.single.props, entity.exchangeRates.single.props);
     } );
   } );
 }

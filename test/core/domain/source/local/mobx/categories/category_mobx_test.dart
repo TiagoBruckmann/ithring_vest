@@ -7,10 +7,12 @@ import 'package:ithring_vest/core/domain/usecases/financial_health_use_case.dart
 import 'package:ithring_vest/session.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../../../../../helpers/fixed_clock.dart';
 import '../../../../../../helpers/fixtures/coin_fixtures.dart';
 import '../../../../../../helpers/fixtures/domain_fixtures.dart';
 import '../../../../../../helpers/fixtures/user_fixtures.dart';
 import '../../../../../../helpers/mocks.dart';
+import '../../../../../../helpers/quote_helpers.dart';
 
 void main() {
   late MockCategoryUseCase categoryUseCase;
@@ -20,7 +22,7 @@ void main() {
     Session.user = buildUser();
     categoryUseCase = MockCategoryUseCase();
     when(() => categoryUseCase.currentMonthKey).thenReturn("2026-11");
-    store = CategoryMobx(categoryUseCase, const FinancialHealthUseCase());
+    store = CategoryMobx(categoryUseCase, const FinancialHealthUseCase(), buildQuoteMobx());
   } );
 
   group( 'CategoryMobx.getCategories', () {
@@ -126,6 +128,32 @@ void main() {
       expect(store.isLoaded, isFalse);
       expect(store.loadResult, isNull);
       expect(store.loadedMonthKey, "");
+    } );
+  } );
+
+  group( 'CategoryMobx totals with quotations', () {
+    test( 'should convert the categories in another currency when the quotation arrives', () async {
+      // Arrange
+      final quoteRepo = MockQuoteRepo();
+      stubQuotes(quoteRepo, rates: [buildRate("USD", "BRL", "5")]);
+      final quoteMobx = buildQuoteMobx(repo: quoteRepo, clock: FixedClock(DateTime(2026, 11, 19, 12, 30)));
+      store = CategoryMobx(categoryUseCase, const FinancialHealthUseCase(), quoteMobx);
+      when(() => categoryUseCase.getUserCategories()).thenAnswer((_) async => right([
+        buildCategory(id: "salary", isRevenue: true, valueSpent: 500000),
+        buildCategory(id: "trip", isEssentialExpense: false, coin: usd),
+      ]));
+      await store.getCategories();
+      expect(store.totals.isPartial, isTrue);
+
+      // Act
+      await quoteMobx.loadQuotes(accounts: const [], categories: store.categoriesList, userCoinAcronym: "BRL");
+
+      // Assert
+      // USD 100.00 x 5 = R$ 500,00.
+      expect(store.expenseAmount, 50000);
+      expect(store.revenueAmount, 500000);
+      expect(store.totals.isPartial, isFalse);
+      expect(store.totals.usedRates.single.pair, "USD-BRL");
     } );
   } );
 }

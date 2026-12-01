@@ -6,7 +6,8 @@ import 'package:ithring_vest/core/domain/enums/release_type_enum.dart';
 /// the local month of [date] (the same budget month rule of the categories).
 ///
 /// Money is always in minor units (value x 100): [amount] in the currency of the origin ([coin]),
-/// [destinationAmount] in the currency of the destination account of a transfer ([destinationCoin]).
+/// [destinationAmount] in the currency of the destination account of a transfer ([destinationCoin])
+/// and [categoryAmount] in the currency of the category ([categoryCoin]).
 class ReleaseEntity extends Equatable {
   final String id, description;
   final ReleaseTypeEnum type;
@@ -32,6 +33,13 @@ class ReleaseEntity extends Equatable {
   final CoinEntity coin;
   final CoinEntity? destinationCoin;
 
+  /// Value added to the spent value of the category, in its currency: the [amount] itself in the
+  /// same currency, converted (or informed by the user) in another one. Zero for a transfer.
+  final int categoryAmount;
+
+  /// Currency of the category (expense and revenue); null for a transfer.
+  final CoinEntity? categoryCoin;
+
   const ReleaseEntity({
     required this.type,
     required this.description,
@@ -46,6 +54,8 @@ class ReleaseEntity extends Equatable {
     this.destinationAccountId = "",
     this.destinationAmount = 0,
     this.destinationCoin,
+    this.categoryAmount = 0,
+    this.categoryCoin,
   });
 
   bool get isCredit => type.isExpense && cardId.trim().isNotEmpty;
@@ -54,6 +64,12 @@ class ReleaseEntity extends Equatable {
   bool get isCrossCurrencyTransfer {
     final destination = destinationCoin;
     return type.isTransfer && destination != null && destination.acronym != coin.acronym;
+  }
+
+  /// Expense or revenue in a category of another currency, compared by the ISO code.
+  bool get isCrossCurrencyCategory {
+    final category = categoryCoin;
+    return !type.isTransfer && category != null && category.acronym != coin.acronym;
   }
 
   /// Budget month of the release (local month of [date]), e.g. "2026-11".
@@ -77,7 +93,7 @@ class ReleaseEntity extends Equatable {
   int get cardDelta => isCredit ? amount : 0;
 
   /// Change applied to the spent value of the monthly category (none for a transfer).
-  int get categoryDelta => type.isTransfer ? 0 : amount;
+  int get categoryDelta => type.isTransfer ? 0 : categoryAmount;
 
   @override
   String toString() => "ReleaseEntity($id, ${type.name})";
@@ -97,5 +113,7 @@ class ReleaseEntity extends Equatable {
     destinationAmount,
     coin,
     destinationCoin,
+    categoryAmount,
+    categoryCoin,
   ];
 }

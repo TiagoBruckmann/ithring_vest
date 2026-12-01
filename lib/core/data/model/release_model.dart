@@ -18,11 +18,14 @@ class ReleaseModel extends ReleaseEntity {
     super.destinationAccountId,
     super.destinationAmount,
     super.destinationCoin,
+    super.categoryAmount,
+    super.categoryCoin,
   });
 
   /// The date is stored in UTC and kept in UTC here; the UI converts it to local time.
   factory ReleaseModel.fromJson( Map<String, dynamic> json ) {
     final hasDestinationCoin = ( json["destination_coin_acronym"] as String? ?? "" ).trim().isNotEmpty;
+    final hasCategoryCoin = ( json["category_coin_acronym"] as String? ?? "" ).trim().isNotEmpty;
 
     return ReleaseModel(
       id: json["id"] as String,
@@ -38,6 +41,8 @@ class ReleaseModel extends ReleaseEntity {
       destinationAmount: json["destination_amount"] as int,
       coin: _coinFromJson(json, ""),
       destinationCoin: hasDestinationCoin ? _coinFromJson(json, "destination_") : null,
+      categoryAmount: json["category_amount"] as int,
+      categoryCoin: hasCategoryCoin ? _coinFromJson(json, "category_") : null,
     );
   }
 
@@ -61,6 +66,8 @@ class ReleaseModel extends ReleaseEntity {
       destinationAmount: entity.destinationAmount,
       coin: entity.coin,
       destinationCoin: entity.destinationCoin,
+      categoryAmount: entity.categoryAmount,
+      categoryCoin: entity.categoryCoin,
     );
   }
 
@@ -101,6 +108,8 @@ class ReleaseModel extends ReleaseEntity {
       "destination_amount": destinationAmount,
       ..._coinToJson(coin, ""),
       ..._coinToJson(destinationCoin, "destination_"),
+      "category_amount": categoryAmount,
+      ..._coinToJson(categoryCoin, "category_"),
       "created_at": DateTime.now().toUtc().toIso8601String(),
     };
   }

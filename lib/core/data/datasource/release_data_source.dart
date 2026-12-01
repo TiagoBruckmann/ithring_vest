@@ -26,6 +26,7 @@ class ReleaseDataSourceImpl implements ReleaseDataSource {
   static const String accountNotFoundKey = "toast.error.release_account_not_found";
   static const String cardNotFoundKey = "toast.error.release_card_not_found";
   static const String categoryNotFoundKey = "toast.error.release_category_not_found";
+  static const String categoryCoinMismatchKey = "toast.error.release_category_coin_mismatch";
 
   CollectionReference<Map<String, dynamic>> _releases( String userId, String monthKey ) => db.collection("releases").doc(monthKey).collection(userId);
 
@@ -65,6 +66,9 @@ class ReleaseDataSourceImpl implements ReleaseDataSource {
         };
         final cardData = ( card == null ) ? null : _require(card, cardNotFoundKey);
         final categoryData = ( category == null ) ? null : _require(category, categoryNotFoundKey);
+        if ( categoryData != null ) {
+          _requireCategoryCoin(categoryData, release);
+        }
 
         for ( final entry in accountsData.entries ) {
           transaction.update(entry.key, {
@@ -174,6 +178,16 @@ class ReleaseDataSourceImpl implements ReleaseDataSource {
     }
 
     return data;
+  }
+
+  /// The category receives [ReleaseEntity.categoryAmount] in its own currency: a release prepared
+  /// for another currency is refused. A category without currency is in the user's currency,
+  /// which is not known here (it was resolved by the form).
+  void _requireCategoryCoin( Map<String, dynamic> data, ReleaseModel release ) {
+    final categoryCoin = ( data["coin_acronym"] as String? ?? "" ).trim();
+    if ( categoryCoin.isNotEmpty && categoryCoin != release.categoryCoin?.acronym ) {
+      throw GeneralException(categoryCoinMismatchKey);
+    }
   }
 
   /// New spent value of a card or category, with the percentage recalculated (product rule).

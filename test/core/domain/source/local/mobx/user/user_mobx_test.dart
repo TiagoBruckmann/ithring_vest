@@ -8,6 +8,7 @@ import 'package:ithring_vest/core/domain/enums/step_missing_enum.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/categories/category_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/quote/quote_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/releases/release_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/store_result.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/user/user_mobx.dart';
@@ -18,10 +19,13 @@ import 'package:mobx/mobx.dart' show runInAction;
 import 'package:mocktail/mocktail.dart';
 
 import '../../../../../../helpers/firebase_platform_mocks.dart';
+import '../../../../../../helpers/fixed_clock.dart';
 import '../../../../../../helpers/fixtures/account_fixtures.dart';
+import '../../../../../../helpers/fixtures/coin_fixtures.dart';
 import '../../../../../../helpers/fixtures/release_fixtures.dart';
 import '../../../../../../helpers/fixtures/user_fixtures.dart';
 import '../../../../../../helpers/mocks.dart';
+import '../../../../../../helpers/quote_helpers.dart';
 
 void main() {
   late MockAccountUseCase accountUseCase;
@@ -32,6 +36,7 @@ void main() {
   late ReleaseMobx releaseMobx;
   late AccountMobx accountMobx;
   late CategoryMobx categoryMobx;
+  late QuoteMobx quoteMobx;
   late UserMobx store;
 
   const aggregator = AccountAggregator();
@@ -52,9 +57,10 @@ void main() {
     releaseUseCase = MockReleaseUseCase();
     releaseMobx = ReleaseMobx(releaseUseCase);
     when(releaseUseCase.getLastReleases).thenAnswer((_) async => right(<ReleaseEntity>[buildRelease()]));
-    accountMobx = AccountMobx(accountUseCase, MockTypeAccountUseCase(), MockCoinUseCase(), aggregator);
-    categoryMobx = CategoryMobx(categoryUseCase, healthUseCase);
-    store = UserMobx(accountMobx, categoryMobx, cardMobx, releaseMobx, healthUseCase, authUseCase);
+    quoteMobx = buildQuoteMobx();
+    accountMobx = AccountMobx(accountUseCase, MockTypeAccountUseCase(), MockCoinUseCase(), aggregator, quoteMobx);
+    categoryMobx = CategoryMobx(categoryUseCase, healthUseCase, quoteMobx);
+    store = UserMobx(accountMobx, categoryMobx, cardMobx, releaseMobx, quoteMobx, healthUseCase, authUseCase);
     runInAction(() => store.user = buildUser());
   } );
 
@@ -195,6 +201,116 @@ void main() {
       verify(() => accountUseCase.getUserAccounts()).called(2);
       verify(() => categoryUseCase.getUserCategories()).called(2);
       verify(() => releaseUseCase.getLastReleases()).called(2);
+    } );
+  } );
+
+  group( 'UserMobx quotations', () {
+    late MockQuoteRepo quoteRepo;
+    final quoteNow = DateTime(2026, 11, 19, 12, 30);
+
+    setUp( () {
+      quoteRepo = MockQuoteRepo();
+      quoteMobx = buildQuoteMobx(repo: quoteRepo, clock: FixedClock(quoteNow));
+      accountMobx = AccountMobx(accountUseCase, MockTypeAccountUseCase(), MockCoinUseCase(), aggregator, quoteMobx);
+      categoryMobx = CategoryMobx(categoryUseCase, healthUseCase, quoteMobx);
+      store = UserMobx(accountMobx, categoryMobx, cardMobx, releaseMobx, quoteMobx, healthUseCase, authUseCase);
+      runInAction(() => store.user = buildUser());
+      stubQuotes(quoteRepo, rates: [buildRate("USD", "BRL", "5")]);
+    } );
+
+    test( 'should load the quotations needed by the accounts and categories after the data', () async {
+      // Arrange
+      stubData(
+        categories: [const CategoryEntity("trip", "trip", null, false, false, 0, 100, 0, 2, coinAcronym: "EUR", coinSymbol: "€")],
+        accounts: [buildAccount(), buildAccount(id: "usd", coin: usd)],
+      );
+
+      // Act
+      await store.loadUserData();
+
+      // Assert
+      final pairs = verify(() => quoteRepo.getLastRates(captureAny())).captured.single as List<String>;
+      expect(pairs, unorderedEquals(["USD-BRL", "EUR-BRL"]));
+      expect(quoteMobx.updatedAt, quoteNow.toUtc());
+      // The patrimony is rebuilt with the quotation.
+      expect(accountMobx.patrimony.single.coinAcronym, "BRL");
+    } );
+
+    test( 'should not fetch the quotations again inside the TTL, but retry a failure when forced', () async {
+      // Arrange
+      stubData(categories: [], accounts: [buildAccount(id: "usd", coin: usd)]);
+      stubQuotes(quoteRepo, failure: ServerFailure("toast.error.quote_unavailable"));
+      await store.loadUserData();
+
+      // Act
+      await store.loadUserData();
+      await store.loadUserData(forceRefresh: true);
+
+      // Assert
+      verify(() => quoteRepo.getLastRates(any())).called(2);
+      expect(quoteMobx.hasFailed, isTrue);
+    } );
+
+    test( 'should not fetch quotations when everything is in the user currency', () async {
+      // Arrange
+      stubData(categories: [const CategoryEntity("salary", "salary", null, true, false, 0, 100000, 0, 2)], accounts: [buildAccount()]);
+
+      // Act
+      await store.loadUserData(forceRefresh: true);
+
+      // Assert
+      verifyZeroInteractions(quoteRepo);
+    } );
+
+    test( 'should compare a reserve in another currency through the quotation', () async {
+      // Arrange
+      stubData(
+        categories: [
+          const CategoryEntity("salary", "salary", null, true, false, 0, 100000, 0, 2),
+          const CategoryEntity("house", "house", null, false, true, 0, 10000, 0, 2),
+        ],
+        // Suggested reserve = R$ 600,00; USD 10.00 x 5 = R$ 50,00.
+        accounts: [buildAccount(id: "reserve", amount: 1000, coin: usd, typeAccount: AccountEntity.emergencyReserveType)],
+      );
+
+      // Act
+      await store.loadUserData();
+
+      // Assert
+      expect(store.financialHealth.detailedMessage, "emergency_reserve_not_enough");
+    } );
+
+    test( 'should ignore a reserve in another currency without quotation', () async {
+      // Arrange
+      stubQuotes(quoteRepo, failure: UnauthorizedFailure("toast.error.quote_unavailable"));
+      stubData(
+        categories: [
+          const CategoryEntity("salary", "salary", null, true, false, 0, 100000, 0, 2),
+          const CategoryEntity("house", "house", null, false, true, 0, 10000, 0, 2),
+        ],
+        accounts: [buildAccount(id: "reserve", amount: 1000, coin: usd, typeAccount: AccountEntity.emergencyReserveType)],
+      );
+
+      // Act
+      await store.loadUserData();
+
+      // Assert
+      expect(store.financialHealth.detailedMessage, isNull);
+    } );
+
+    test( 'should clear the quotations on logout', () async {
+      // Arrange
+      stubData(categories: [], accounts: [buildAccount(id: "usd", coin: usd)]);
+      when(() => authUseCase.logout()).thenAnswer((_) async => right(null));
+      await store.loadUserData();
+      expect(quoteMobx.snapshot.isEmpty, isFalse);
+
+      // Act
+      await store.logout();
+
+      // Assert
+      expect(quoteMobx.snapshot.isEmpty, isTrue);
+      expect(quoteMobx.updatedAt, isNull);
     } );
   } );
 

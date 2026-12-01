@@ -9,13 +9,22 @@ class TypeAccountEntity extends Equatable {
   final IconEntity? icon;
   final int? rate;
 
+  /// Ticker used by the crypto quotation (e.g. "BTC"); null for the other types.
+  final String? cryptoTicker;
+
   const TypeAccountEntity({
     required this.id, required this.name, required this.decimalPlaces,
     this.isSelected = false, this.isInvestmentAccount = false,
-    this.hasRate = false, this.hasQtdStock = false, this.icon, this.rate,
+    this.hasRate = false, this.hasQtdStock = false, this.icon, this.rate, this.cryptoTicker,
   });
 
-  const TypeAccountEntity.empty() : id = "", name = "", decimalPlaces = 2, isSelected = false, isInvestmentAccount = false, hasRate = false, hasQtdStock = false, icon = null, rate = null;
+  const TypeAccountEntity.empty() : id = "", name = "", decimalPlaces = 2, isSelected = false, isInvestmentAccount = false, hasRate = false, hasQtdStock = false, icon = null, rate = null, cryptoTicker = null;
+
+  /// Precision of the quantity field: the type precision, capped so the quantity still fits a
+  /// `double` without losing digits (ETH has 18 places).
+  static const int maxQuantityPlaces = 8;
+
+  int get quantityPlaces => ( decimalPlaces > maxQuantityPlaces ) ? maxQuantityPlaces : decimalPlaces;
 
   TypeAccountEntity copyWith({
     bool? isSelected,
@@ -32,6 +41,7 @@ class TypeAccountEntity extends Equatable {
       hasRate: hasRate,
       hasQtdStock: hasQtdStock,
       rate: rate ?? this.rate,
+      cryptoTicker: cryptoTicker,
     );
   }
 
@@ -48,6 +58,7 @@ class TypeAccountEntity extends Equatable {
     hasRate,
     hasQtdStock,
     rate,
+    cryptoTicker,
   ];
 
 }

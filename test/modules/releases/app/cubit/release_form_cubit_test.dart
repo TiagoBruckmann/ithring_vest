@@ -7,6 +7,8 @@ import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/entities/card_entity.dart';
 import 'package:ithring_vest/core/domain/entities/category_entity.dart';
 import 'package:ithring_vest/core/domain/entities/payment_method_entity.dart';
+import 'package:ithring_vest/core/domain/entities/quote_request.dart';
+import 'package:ithring_vest/core/domain/entities/quote_snapshot.dart';
 import 'package:ithring_vest/core/domain/entities/release_entity.dart';
 import 'package:ithring_vest/core/domain/entities/user_entity.dart';
 import 'package:ithring_vest/core/domain/enums/release_type_enum.dart';
@@ -24,6 +26,7 @@ import '../../../../helpers/fixtures/modules_fixtures.dart';
 import '../../../../helpers/fixtures/release_fixtures.dart';
 import '../../../../helpers/fixtures/user_fixtures.dart';
 import '../../../../helpers/mocks.dart';
+import '../../../../helpers/quote_helpers.dart';
 
 void main() {
   late MockReleaseUseCase releaseUseCase;
@@ -31,6 +34,7 @@ void main() {
   late MockCardUseCase cardUseCase;
   late MockCategoryUseCase categoryUseCase;
   late MockPaymentMethodUseCase paymentMethodUseCase;
+  late MockQuoteUseCase quoteUseCase;
 
   const aggregator = AccountAggregator();
 
@@ -53,6 +57,8 @@ void main() {
 
   setUpAll( () {
     registerFallbackValue(buildRelease());
+    registerFallbackValue(const QuoteRequest());
+    registerFallbackValue(DateTime(2026));
   } );
 
   setUp( () {
@@ -62,12 +68,14 @@ void main() {
     cardUseCase = MockCardUseCase();
     categoryUseCase = MockCategoryUseCase();
     paymentMethodUseCase = MockPaymentMethodUseCase();
+    quoteUseCase = MockQuoteUseCase();
 
     when(() => accountUseCase.getUserAccounts()).thenAnswer((_) async => right(aggregator.buildHierarchy(accounts)));
     when(cardUseCase.getCards).thenAnswer((_) async => right(<CardEntity>[card, usdCard, sampleCard(id: "blocked", isActive: false)]));
     when(categoryUseCase.getUserCategories).thenAnswer((_) async => right(categories));
     when(paymentMethodUseCase.getPaymentMethods).thenAnswer((_) async => right(<PaymentMethodEntity>[...samplePaymentMethods]));
     when(() => releaseUseCase.createRelease(any())).thenAnswer((invocation) async => right(invocation.positionalArguments.first as ReleaseEntity));
+    when(() => quoteUseCase.getQuotes(any(), now: any(named: 'now'))).thenAnswer((_) async => left(UnauthorizedFailure("toast.error.quote_unavailable")));
   } );
 
   tearDown( () {
@@ -75,7 +83,7 @@ void main() {
   } );
 
   ReleaseFormCubit build() {
-    return ReleaseFormCubit(releaseUseCase, accountUseCase, cardUseCase, categoryUseCase, paymentMethodUseCase, aggregator, FixedClock(releaseNow));
+    return ReleaseFormCubit(releaseUseCase, accountUseCase, cardUseCase, categoryUseCase, paymentMethodUseCase, quoteUseCase, aggregator, FixedClock(releaseNow));
   }
 
   Future<ReleaseFormCubit> loaded({ ReleaseTypeEnum type = ReleaseTypeEnum.expense }) async {
@@ -112,7 +120,7 @@ void main() {
           .having((state) => state.account?.id, "account", "checking")
           .having((state) => state.paymentMethod, "paymentMethod", pixMethod)
           .having((state) => state.category, "category", house)
-          .having((state) => state.categoryOptions, "categoryOptions", [house, leisure])
+          .having((state) => state.categoryOptions, "categoryOptions", [house, leisure, travel])
           .having((state) => state.date, "date", DateTime(2026, 11, 15))
           .having((state) => state.coin, "coin", brl)
           .having((state) => state.isCredit, "isCredit", isFalse)
@@ -264,11 +272,13 @@ void main() {
       // Assert
       expect(ready(cubit).coin.acronym, "USD");
       expect(ready(cubit).amountController.text, "\$ 1,234.50");
-      expect(ready(cubit).category, travel);
+      // The BRL category is kept: its value is informed in BRL.
+      expect(ready(cubit).category, house);
+      expect(ready(cubit).needsCategoryAmount, isTrue);
       await cubit.close();
     } );
 
-    test( 'should follow the currency of the chosen account and offer its categories', () async {
+    test( 'should offer the categories of every currency and keep the selected one', () async {
       // Arrange
       final cubit = await loaded();
 
@@ -277,8 +287,9 @@ void main() {
 
       // Assert
       expect(ready(cubit).coin.acronym, "USD");
-      expect(ready(cubit).categoryOptions, [travel]);
-      expect(ready(cubit).category, travel);
+      expect(ready(cubit).categoryOptions, [house, leisure, travel]);
+      expect(ready(cubit).category, house);
+      expect(ready(cubit).categoryCoin.acronym, "BRL");
       await cubit.close();
     } );
 
@@ -608,6 +619,226 @@ void main() {
 
       // Assert
       expect(cubit.isClosed, isTrue);
+    } );
+  } );
+
+  group( 'ReleaseFormCubit category in another currency', () {
+    final usdToBrl = buildRate("USD", "BRL", "5.00");
+
+    /// Expense in the USD account ("Avenue") with the BRL category "house" selected.
+    Future<ReleaseFormCubit> usdExpense({ QuoteSnapshot quotes = const QuoteSnapshot.empty() }) async {
+      final cubit = build();
+      await cubit.load(quotes: quotes);
+      cubit.selectAccount(account("avenue"));
+      await pumpEventQueue();
+      return cubit;
+    }
+
+    void typeAmount( ReleaseFormCubit cubit, double value ) {
+      ready(cubit).amountController.updateValue(value);
+      cubit.onAmountChanged();
+    }
+
+    test( 'should not need a category amount in the same currency nor in a transfer', () async {
+      // Arrange
+      final cubit = await loaded();
+
+      // Assert
+      expect(ready(cubit).needsCategoryAmount, isFalse);
+      expect(ready(cubit).categoryRate, isNull);
+
+      // Act
+      cubit.selectType(ReleaseTypeEnum.transfer);
+
+      // Assert
+      expect(ready(cubit).needsCategoryAmount, isFalse);
+      expect(ready(cubit).categoryCoin.acronym, "BRL");
+      verifyNever(() => quoteUseCase.getQuotes(any(), now: any(named: 'now')));
+      await cubit.close();
+    } );
+
+    test( 'should pre-fill the converted value with the quotation of the moment', () async {
+      // Arrange
+      final cubit = await usdExpense(quotes: QuoteSnapshot(rates: [usdToBrl], updatedAt: quoteTime));
+
+      // Act
+      typeAmount(cubit, 10);
+
+      // Assert
+      expect(ready(cubit).categoryRate, usdToBrl);
+      expect(ready(cubit).categoryAmountController.text, "R\$ 50,00");
+      verifyNever(() => quoteUseCase.getQuotes(any(), now: any(named: 'now')));
+      await cubit.close();
+    } );
+
+    test( 'should round the converted value half to even', () async {
+      // Arrange
+      final cubit = await usdExpense(quotes: QuoteSnapshot(rates: [buildRate("USD", "BRL", "2.5")]));
+
+      // Act / Assert: 0.01 x 2.5 = 0.025 -> 0.02; 0.03 x 2.5 = 0.075 -> 0.08
+      typeAmount(cubit, 0.01);
+      expect(ready(cubit).categoryAmountController.text, "R\$ 0,02");
+
+      typeAmount(cubit, 0.03);
+      expect(ready(cubit).categoryAmountController.text, "R\$ 0,08");
+      await cubit.close();
+    } );
+
+    test( 'should fetch a pair missing in the quotations once and use it', () async {
+      // Arrange
+      when(() => quoteUseCase.getQuotes(any(), now: any(named: 'now'))).thenAnswer((_) async => right(QuoteSnapshot(rates: [usdToBrl], updatedAt: quoteTime)));
+
+      // Act
+      final cubit = await usdExpense();
+      typeAmount(cubit, 10);
+      cubit.selectCategory(leisure);
+      await pumpEventQueue();
+
+      // Assert
+      expect(ready(cubit).isLoadingCategoryRate, isFalse);
+      expect(ready(cubit).categoryRate, usdToBrl);
+      expect(ready(cubit).categoryAmountController.text, "R\$ 50,00");
+      final request = verify(() => quoteUseCase.getQuotes(captureAny(), now: any(named: 'now'))).captured.single as QuoteRequest;
+      expect(request.currencyPairs, {"USD-BRL"});
+      await cubit.close();
+    } );
+
+    test( 'should pre-fill the value already typed when the fetched quotation arrives', () async {
+      // Arrange
+      final completer = Completer<Either<Failure, QuoteSnapshot>>();
+      when(() => quoteUseCase.getQuotes(any(), now: any(named: 'now'))).thenAnswer((_) => completer.future);
+      final cubit = await usdExpense();
+      expect(ready(cubit).isLoadingCategoryRate, isTrue);
+      typeAmount(cubit, 10);
+
+      // Act
+      completer.complete(right(QuoteSnapshot(rates: [usdToBrl])));
+      await pumpEventQueue();
+
+      // Assert
+      expect(ready(cubit).isLoadingCategoryRate, isFalse);
+      expect(ready(cubit).categoryAmountController.text, "R\$ 50,00");
+      await cubit.close();
+    } );
+
+    test( 'should leave the value to the user when the quotation fails, without asking again', () async {
+      // Act
+      final cubit = await usdExpense();
+      typeAmount(cubit, 10);
+      cubit.selectCategory(leisure);
+      await pumpEventQueue();
+
+      // Assert
+      expect(ready(cubit).categoryRate, isNull);
+      expect(ready(cubit).isLoadingCategoryRate, isFalse);
+      expect(ready(cubit).categoryAmountController.text, "R\$ 0,00");
+      verify(() => quoteUseCase.getQuotes(any(), now: any(named: 'now'))).called(1);
+      await cubit.close();
+    } );
+
+    test( 'should keep the value edited by the user until the category changes', () async {
+      // Arrange
+      final cubit = await usdExpense(quotes: QuoteSnapshot(rates: [usdToBrl]));
+      typeAmount(cubit, 10);
+
+      // Act
+      ready(cubit).categoryAmountController.updateValue(48);
+      cubit.onCategoryAmountEdited();
+      cubit.onCategoryAmountEdited();
+      typeAmount(cubit, 20);
+
+      // Assert
+      expect(ready(cubit).isCategoryAmountEdited, isTrue);
+      expect(ready(cubit).categoryAmountController.text, "R\$ 48,00");
+
+      // Act
+      cubit.selectCategory(leisure);
+
+      // Assert
+      expect(ready(cubit).isCategoryAmountEdited, isFalse);
+      expect(ready(cubit).categoryAmountController.text, "R\$ 100,00");
+      await cubit.close();
+    } );
+
+    test( 'should save the value in the currency of the category', () async {
+      // Arrange
+      final cubit = await usdExpense(quotes: QuoteSnapshot(rates: [usdToBrl]));
+      typeAmount(cubit, 10);
+
+      // Act
+      final release = await saved(cubit);
+
+      // Assert
+      expect(release.amount, 1000);
+      expect(release.coin.acronym, "USD");
+      expect(release.categoryAmount, 5000);
+      expect(release.categoryCoin?.acronym, "BRL");
+      expect(release.isCrossCurrencyCategory, isTrue);
+      await cubit.close();
+    } );
+
+    test( 'should save the amount itself for a category in the same currency', () async {
+      // Arrange
+      final cubit = await loaded(type: ReleaseTypeEnum.revenue);
+      typeAmount(cubit, 10);
+
+      // Act
+      final release = await saved(cubit);
+
+      // Assert
+      expect(release.categoryAmount, 1000);
+      expect(release.categoryCoin?.acronym, "BRL");
+      await cubit.close();
+    } );
+
+    test( 'should not save while the quotation is being fetched', () async {
+      // Arrange
+      final completer = Completer<Either<Failure, QuoteSnapshot>>();
+      when(() => quoteUseCase.getQuotes(any(), now: any(named: 'now'))).thenAnswer((_) => completer.future);
+      final cubit = await usdExpense();
+
+      // Act
+      await cubit.save();
+
+      // Assert
+      verifyNever(() => releaseUseCase.createRelease(any()));
+      completer.complete(right(const QuoteSnapshot.empty()));
+      await pumpEventQueue();
+      await cubit.close();
+    } );
+
+    test( 'should ignore the fetched quotation when the form is no longer ready', () async {
+      // Arrange
+      final completer = Completer<Either<Failure, QuoteSnapshot>>();
+      when(() => quoteUseCase.getQuotes(any(), now: any(named: 'now'))).thenAnswer((_) => completer.future);
+      final cubit = await usdExpense();
+      when(() => accountUseCase.getUserAccounts()).thenAnswer((_) => Completer<Never>().future);
+      unawaited(cubit.load());
+
+      // Act
+      completer.complete(right(QuoteSnapshot(rates: [usdToBrl])));
+      await pumpEventQueue();
+
+      // Assert
+      expect(cubit.state, const ReleaseFormLoadingState());
+      await cubit.close();
+    } );
+
+    test( 'should validate the value in the currency of the category', () async {
+      // Arrange
+      final cubit = await loaded();
+
+      // Act / Assert
+      expect(cubit.validateCategoryAmount("R\$ 0,00", brl), "validations.invalid.release_category_amount");
+      expect(cubit.validateCategoryAmount("R\$ 1.000.000.000.000,00", brl), "validations.invalid.amount_above_max");
+      expect(cubit.validateCategoryAmount("R\$ 10,00", brl), isNull);
+      await cubit.close();
+    } );
+
+    test( 'should use the user currency for a category without currency', () {
+      // Act / Assert
+      expect(ReleaseFormReadyState.coinOfCategory(buildCategory(coin: null)).acronym, "BRL");
+      expect(ReleaseFormReadyState.coinOfCategory(travel).symbol, "\$");
     } );
   } );
 

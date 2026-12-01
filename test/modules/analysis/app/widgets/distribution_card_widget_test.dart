@@ -1,12 +1,16 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ithring_vest/core/domain/entities/monthly_summary_entity.dart';
+import 'package:ithring_vest/core/domain/entities/user_entity.dart';
 import 'package:ithring_vest/core/domain/usecases/spending_distribution.dart';
 import 'package:ithring_vest/modules/analysis/app/widgets/distribution_card_widget.dart';
+import 'package:ithring_vest/modules/analysis/app/widgets/exchange_rate_note_widget.dart';
 
 import '../../../../helpers/fixtures/analysis_fixtures.dart';
 import '../../../../helpers/fixtures/user_fixtures.dart';
 import '../../../../helpers/pump_app.dart';
+import '../../../../helpers/quote_helpers.dart';
 
 void main() {
   const monthKeys = ["2025-12", "2026-01", "2026-02"];
@@ -133,6 +137,53 @@ void main() {
       // Assert
       expect(tester.widget<DropdownButton<String>>(find.byType(DropdownButton<String>)).value, "2025-12");
       expect(find.text("Dezembro 2025"), findsOneWidget);
+    } );
+
+    testWidgets( 'should show the closing rate note of a past month converted by quotation', ( tester ) async {
+      // Arrange
+      final summary = MonthlySummaryEntity(
+        monthKey: "2025-12",
+        revenue: 1000000,
+        essentialSpent: 450000,
+        nonEssentialSpent: 250000,
+        coinAcronym: "BRL",
+        exchangeRates: [buildRate("USD", "BRL", "5.5", quotedAt: DateTime.utc(2025, 12, 31))],
+        isPartial: true,
+      );
+
+      // Act
+      await pumpCard(tester, SpendingDistribution(summary, UserFinancialBalanceEntity.default503020()), selected: "2025-12");
+
+      // Assert
+      expect(find.byType(ExchangeRateNoteWidget), findsOneWidget);
+      expect(find.text("Cotação de fechamento (31/12): 1 USD = R\$ 5,50"), findsOneWidget);
+      expect(find.text("Valores em moedas sem cotação não foram incluídos"), findsOneWidget);
+    } );
+
+    testWidgets( 'should show the current rate note in the current month', ( tester ) async {
+      // Arrange
+      final summary = MonthlySummaryEntity(
+        monthKey: "2026-02",
+        revenue: 0,
+        essentialSpent: 0,
+        nonEssentialSpent: 0,
+        coinAcronym: "BRL",
+        exchangeRates: [buildRate("USD", "BRL", "5.5")],
+      );
+
+      // Act
+      await pumpCard(tester, SpendingDistribution(summary, UserFinancialBalanceEntity.default503020()));
+
+      // Assert
+      expect(find.text("Cotação atual: 1 USD = R\$ 5,50"), findsOneWidget);
+    } );
+
+    testWidgets( 'should not show a rate note for a month only in the user currency', ( tester ) async {
+      // Act
+      await pumpCard(tester, buildDistribution("2026-02"));
+
+      // Assert
+      expect(find.textContaining("Cotação"), findsNothing);
     } );
   } );
 }

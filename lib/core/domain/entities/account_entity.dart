@@ -17,6 +17,13 @@ class AccountEntity extends Equatable {
   final String? coinAcronym, coinSymbol, thousandSeparator, decimalSeparator;
   final List<AccountEntity> investmentChildren, accountsChildren;
 
+  /// Ticker used by the crypto quotation (e.g. "BTC"), copied from the type account.
+  final String? cryptoTicker;
+
+  /// Market value (quantity x current price) in minor units, calculated at runtime from the
+  /// quotation and never persisted. Null when there is no quotation for this account.
+  final int? marketAmountInCents;
+
   AccountEntity({
     required this.name, required this.typeAccount,
     required this.amount, required this.oldBalance, required this.isDefault,
@@ -25,6 +32,7 @@ class AccountEntity extends Equatable {
     this.father = "", this.coinAcronym, this.coinSymbol, this.thousandSeparator,
     this.decimalSeparator, this.investmentAmount = 0, this.childrenAmount = 0,
     this.totalAmount = 0, this.decimalPlaces = 2, this.rate = 0,
+    this.cryptoTicker, this.marketAmountInCents,
     List<AccountEntity>? investmentChildren, List<AccountEntity>? accountsChildren,
   })  : investmentChildren = investmentChildren ?? [],
         accountsChildren = accountsChildren ?? [];
@@ -53,7 +61,9 @@ class AccountEntity extends Equatable {
         decimalPlaces = 2,
         rate = 0,
         hasRate = false,
-        hasQtdStock = false;
+        hasQtdStock = false,
+        cryptoTicker = null,
+        marketAmountInCents = null;
 
   factory AccountEntity.createAccount( String name, String amount, CoinEntity coin, TypeAccountEntity typeAccount, { bool isDefaultAccount = false, double qtdStock = 0, double rate = 0, String father = "" }) {
     return AccountEntity(
@@ -75,6 +85,7 @@ class AccountEntity extends Equatable {
       hasQtdStock: typeAccount.hasQtdStock,
       rate: Session.coinFormatter.doubleToInt(rate),
       father: father,
+      cryptoTicker: typeAccount.cryptoTicker,
     );
   }
 
@@ -82,6 +93,18 @@ class AccountEntity extends Equatable {
   int get amountInCents => Session.coinFormatter.maskToInt(amount, thousandSeparator: thousandSeparator, decimalSeparator: decimalSeparator);
 
   int get oldBalanceInCents => Session.coinFormatter.maskToInt(oldBalance, thousandSeparator: thousandSeparator, decimalSeparator: decimalSeparator);
+
+  bool get isCrypto => ( cryptoTicker ?? "" ).trim().isNotEmpty;
+
+  /// Value used by the aggregators: the market value when there is a quotation, otherwise the
+  /// balance typed by the user.
+  int get valueInCents => marketAmountInCents ?? amountInCents;
+
+  /// Own value shown on the screens: the market value when there is one, otherwise the balance.
+  String get displayAmount {
+    final market = marketAmountInCents;
+    return ( market == null ) ? amount : formatAmount(market);
+  }
 
   bool get isEmergencyReserve => typeAccount.trim() == emergencyReserveType;
 
@@ -116,6 +139,7 @@ class AccountEntity extends Equatable {
     int? rate,
     List<AccountEntity>? investmentChildren,
     List<AccountEntity>? accountsChildren,
+    String? cryptoTicker,
   }) {
 
     final coinSymbol = coin?.symbol ?? this.coinSymbol;
@@ -152,6 +176,40 @@ class AccountEntity extends Equatable {
       rate: rate ?? this.rate,
       hasRate: hasRate ?? this.hasRate,
       hasQtdStock: hasQtdStock ?? this.hasQtdStock,
+      cryptoTicker: cryptoTicker ?? this.cryptoTicker,
+      marketAmountInCents: marketAmountInCents,
+    );
+  }
+
+  /// Copy with the runtime market value replaced ([value] null removes it).
+  AccountEntity withMarketAmount( int? value ) {
+    return AccountEntity(
+      id: id,
+      name: name,
+      father: father,
+      coinAcronym: coinAcronym,
+      coinSymbol: coinSymbol,
+      thousandSeparator: thousandSeparator,
+      decimalSeparator: decimalSeparator,
+      decimalPlaces: decimalPlaces,
+      typeAccount: typeAccount,
+      isDefault: isDefault,
+      isBlocked: isBlocked,
+      isInvestmentAccount: isInvestmentAccount,
+      amount: amount,
+      oldBalance: oldBalance,
+      qtdStock: qtdStock,
+      icon: icon,
+      investmentAmount: investmentAmount,
+      childrenAmount: childrenAmount,
+      totalAmount: totalAmount,
+      investmentChildren: investmentChildren,
+      accountsChildren: accountsChildren,
+      rate: rate,
+      hasRate: hasRate,
+      hasQtdStock: hasQtdStock,
+      cryptoTicker: cryptoTicker,
+      marketAmountInCents: value,
     );
   }
 
@@ -179,6 +237,7 @@ class AccountEntity extends Equatable {
       "has_rate": hasRate,
       "has_qtd_stock": hasQtdStock,
       "rate": rate,
+      if ( isCrypto ) "crypto_ticker": cryptoTicker,
       "created_at": DateTime.now().toUtc().toIso8601String(),
     };
   }
@@ -210,7 +269,7 @@ class AccountEntity extends Equatable {
   List<Object?> get props => [
     id, name, typeAccount, amount, oldBalance, father, isDefault, isBlocked, isInvestmentAccount, qtdStock,
     icon, coinAcronym, coinSymbol, thousandSeparator, decimalSeparator, investmentAmount, childrenAmount, totalAmount, decimalPlaces,
-    investmentChildren, accountsChildren, rate, hasRate, hasQtdStock,
+    investmentChildren, accountsChildren, rate, hasRate, hasQtdStock, cryptoTicker, marketAmountInCents,
   ];
 
 }

@@ -11,18 +11,21 @@ import 'package:ithring_vest/core/domain/entities/monthly_summary_entity.dart';
 import 'package:ithring_vest/core/domain/entities/payment_method_entity.dart';
 import 'package:ithring_vest/core/domain/entities/release_entity.dart';
 import 'package:ithring_vest/core/domain/entities/user_entity.dart';
+import 'package:ithring_vest/core/domain/failures/failure.dart';
 import 'package:ithring_vest/core/domain/source/local/app_clock.dart';
 import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/card/card_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/categories/category_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/connection/connection_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/quote/quote_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/releases/release_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/user/user_mobx.dart';
 import 'package:ithring_vest/core/domain/usecases/account_aggregator.dart';
 import 'package:ithring_vest/core/domain/usecases/card_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/category_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/financial_health_use_case.dart';
+import 'package:ithring_vest/core/domain/usecases/quote_use_case.dart';
 import 'package:ithring_vest/core/services/language_service.dart';
 import 'package:ithring_vest/design_system/style/theme/themes.dart';
 import 'package:ithring_vest/modules/analysis/app/cubit/analysis_cubit.dart';
@@ -42,6 +45,7 @@ import 'fixtures/release_fixtures.dart';
 import 'fixtures/user_fixtures.dart';
 import 'mocks.dart';
 import 'pump_app.dart';
+import 'quote_helpers.dart';
 import 'secure_storage_mock.dart';
 
 class MockCardUseCase extends Mock implements CardUseCase {}
@@ -73,11 +77,13 @@ class ModulesTestEnv {
   final cubitUserMobx = MockUserMobx();
   final connectionMobx = TestConnectionMobx();
 
-  late final AccountMobx accountMobx = AccountMobx(accountUseCase, typeAccountUseCase, coinUseCase, const AccountAggregator());
-  late final CategoryMobx categoryMobx = CategoryMobx(categoryUseCase, const FinancialHealthUseCase());
+  final quoteRepo = MockQuoteRepo();
+  late final QuoteMobx quoteMobx = buildQuoteMobx(repo: quoteRepo, clock: clock);
+  late final AccountMobx accountMobx = AccountMobx(accountUseCase, typeAccountUseCase, coinUseCase, const AccountAggregator(), quoteMobx);
+  late final CategoryMobx categoryMobx = CategoryMobx(categoryUseCase, const FinancialHealthUseCase(), quoteMobx);
   late final CardMobx cardMobx = CardMobx(cardUseCase, accountMobx);
   late final ReleaseMobx releaseMobx = ReleaseMobx(releaseUseCase);
-  late final UserMobx userMobx = UserMobx(accountMobx, categoryMobx, cardMobx, releaseMobx, const FinancialHealthUseCase(), authUseCase);
+  late final UserMobx userMobx = UserMobx(accountMobx, categoryMobx, cardMobx, releaseMobx, quoteMobx, const FinancialHealthUseCase(), authUseCase);
 
   /// Registers fallbacks, default (successful and empty) stubs and every dependency in `getIt`.
   Future<void> setUp({ UserEntity? user }) async {
@@ -98,6 +104,8 @@ class ModulesTestEnv {
     when(typeAccountUseCase.getAllTypeAccounts).thenAnswer((_) async => right(sampleTypeAccounts()));
     when(typeAccountUseCase.getUserRegisterTypeAccounts).thenAnswer((_) async => right(sampleTypeAccounts()));
     when(coinUseCase.getCoins).thenAnswer((_) async => right(sampleCoins));
+    // No quotation by default (e.g. token without the module): other currencies stay apart.
+    stubQuotes(quoteRepo, failure: UnauthorizedFailure("toast.error.quote_unavailable"));
     when(cardUseCase.getCards).thenAnswer((_) async => right(<CardEntity>[]));
     when(categoryUseCase.getUserCategories).thenAnswer((_) async => right(<CategoryEntity>[]));
     when(() => categoryUseCase.currentMonthKey).thenReturn(ReleaseEntity.monthKeyOf(releaseNow));
@@ -136,6 +144,7 @@ class ModulesTestEnv {
 
     getIt
       ..registerSingleton<ConnectionMobx>(connectionMobx)
+      ..registerSingleton<QuoteMobx>(quoteMobx)
       ..registerSingleton<AccountMobx>(accountMobx)
       ..registerSingleton<CategoryMobx>(categoryMobx)
       ..registerSingleton<CardMobx>(cardMobx)
@@ -146,7 +155,7 @@ class ModulesTestEnv {
       ..registerFactory<SplashCubit>(() => SplashCubit(authUseCase, cubitUserMobx))
       ..registerFactory<RegisterCubit>(() => RegisterCubit(categoryUseCase, authUseCase, coinUseCase, userUseCase, cubitUserMobx))
       ..registerFactory<CategoryFormCubit>(() => CategoryFormCubit(categoryUseCase, coinUseCase))
-      ..registerFactory<ReleaseFormCubit>(() => ReleaseFormCubit(releaseUseCase, accountUseCase, cardUseCase, categoryUseCase, paymentMethodUseCase, const AccountAggregator(), clock))
+      ..registerFactory<ReleaseFormCubit>(() => ReleaseFormCubit(releaseUseCase, accountUseCase, cardUseCase, categoryUseCase, paymentMethodUseCase, QuoteUseCase(quoteRepo), const AccountAggregator(), clock))
       ..registerFactory<ReleaseListCubit>(() => ReleaseListCubit(releaseUseCase, clock))
       ..registerFactory<AnalysisCubit>(() => AnalysisCubit(analysisUseCase));
   }

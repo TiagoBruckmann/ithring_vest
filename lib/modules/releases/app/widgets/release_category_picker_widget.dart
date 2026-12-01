@@ -9,7 +9,10 @@ class ReleaseCategoryPickerWidget extends StatelessWidget {
   final CategoryEntity? selected;
   final Color color;
   final ValueChanged<CategoryEntity> onSelected;
-  const ReleaseCategoryPickerWidget({ super.key, required this.categories, required this.selected, required this.color, required this.onSelected });
+
+  /// ISO code shown on a category in another currency than the release (null: same currency).
+  final String? Function( CategoryEntity category ) coinBadgeOf;
+  const ReleaseCategoryPickerWidget({ super.key, required this.categories, required this.selected, required this.color, required this.onSelected, required this.coinBadgeOf });
 
   /// Categories shown in the row (the selected one is always visible).
   static const int visibleCount = 4;
@@ -42,6 +45,7 @@ class ReleaseCategoryPickerWidget extends StatelessWidget {
                   category: category,
                   isSelected: category == selected,
                   color: color,
+                  coinBadge: coinBadgeOf(category),
                   onTap: () => Navigator.of(context).pop(category),
                 ),
 
@@ -69,6 +73,7 @@ class ReleaseCategoryPickerWidget extends StatelessWidget {
             category: category,
             isSelected: category == selected,
             color: color,
+            coinBadge: coinBadgeOf(category),
             onTap: () => onSelected(category),
           ),
 
@@ -98,18 +103,20 @@ class _CategoryItem extends StatelessWidget {
   final bool isSelected;
   final Color color;
   final VoidCallback onTap;
-  const _CategoryItem({ required this.category, required this.isSelected, required this.color, required this.onTap });
+  final String? coinBadge;
+  const _CategoryItem({ required this.category, required this.isSelected, required this.color, required this.onTap, this.coinBadge });
 
   @override
   Widget build(BuildContext context) {
 
     final theme = Theme.of(context);
     final name = FlutterI18n.translate(context, category.name);
+    final coinBadge = this.coinBadge;
 
     return Semantics(
       button: true,
       selected: isSelected,
-      label: name,
+      label: ( coinBadge == null ) ? name : "$name ($coinBadge)",
       excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
@@ -139,6 +146,16 @@ class _CategoryItem extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: theme.textTheme.labelSmall,
               ),
+
+              if ( coinBadge != null )
+                Text(
+                  coinBadge,
+                  maxLines: 1,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: color,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
 
             ],
           ),

@@ -220,7 +220,7 @@ String describeEntry( EntryEntity? entry ) {
 - Trate **sem conexão**, **timeout**, **4xx**, **5xx** e **resposta malformada** como `Failure` distintas.
 - Nunca confie no formato da resposta: valide/parseie defensivamente.
 - Use **HTTPS** sempre. Considere *certificate pinning* para APIs financeiras sensíveis.
-- Cotações (Brapi): buscadas pelo **código ISO** da moeda (`coin_acronym`), nunca pelo símbolo. **Não** busque a cada abertura de tela (problema da versão antiga). A estratégia de cache/atualização está _(em aberto)_: proponha (ex.: cache em memória no MobX com TTL e data/hora da última atualização visível) e **pergunte** antes de implementar.
+- Cotações (AwesomeAPI): buscadas pelo **código ISO** da moeda (`coin_acronym`), nunca pelo símbolo. **Não** busque a cada abertura de tela (problema da versão antiga). A estratégia é cache em memória no `QuoteMobx` com TTL de 1h e hora da cotação visível (veja `docs/product-context.md`); mudar TTL ou gatilho é regra de produto — pergunte.
 - Retry apenas em operações **idempotentes**, com backoff.
 - Não logue request/response com dados sensíveis.
 

@@ -108,7 +108,7 @@ Cubra nesta ordem. Cada item inclui os casos mínimos.
     - Exclusão bloqueada para conta (independente, pai ou filha) com saldo ≠ 0.
 4. **Conversão de moeda e cotação** (quando implementadas)
     - Conversão pela taxa, com arredondamento explícito; mesma moeda = sem conversão.
-    - Falha da Brapi (timeout, 4xx, 5xx, resposta malformada) → `Failure` distinta, sem quebrar o patrimônio exibido.
+    - Falha da AwesomeAPI (timeout, 4xx, 5xx, resposta malformada) → `Failure` distinta, sem quebrar o patrimônio exibido.
     - Nunca usar o símbolo para identificar a moeda; usar `coin_acronym`.
     - Conversão entre moedas com `decimal_places` diferentes.
 5. **Lançamentos de investimento** — atualização de quantidade e **preço médio** (compra inicial, compras sucessivas, quantidade fracionária).

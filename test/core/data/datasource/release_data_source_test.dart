@@ -89,6 +89,50 @@ void main() {
       expect(( await read("categories/2026-11/uid/salary") )?["value_spent"], 110000);
     } );
 
+    test( 'should charge a category in another currency with the converted amount', () async {
+      // Arrange: USD 10,00 from "Avenue" in the BRL category "house" = R$ 50,00.
+      final release = buildRelease(amount: 1000, coin: usd, accountId: "avenue", categoryAmount: 5000, categoryCoin: brl);
+
+      // Act
+      await dataSource.createRelease(model(release));
+
+      // Assert
+      expect(( await read("accounts/uid/uid/avenue") )?["amount"], 9000);
+      final category = await read("categories/2026-11/uid/house");
+      expect(category?["value_spent"], 15000);
+      // 150,00 of 500,00 = 30% (x100 scale).
+      expect(category?["percentage"], 3000);
+      final saved = await read("releases/2026-11/uid/release");
+      expect(saved?["amount"], 1000);
+      expect(saved?["category_amount"], 5000);
+      expect(saved?["category_coin_acronym"], "BRL");
+    } );
+
+    test( 'should refuse a release prepared for another currency of the category, writing nothing', () async {
+      // Arrange: "house" is in BRL, the release says USD.
+      final release = buildRelease(amount: 1000, coin: usd, accountId: "avenue", categoryAmount: 1000, categoryCoin: usd);
+
+      // Act / Assert
+      await expectLater(
+        dataSource.createRelease(model(release)),
+        throwsA(isA<GeneralException>().having((error) => error.message, "message", ReleaseDataSourceImpl.categoryCoinMismatchKey)),
+      );
+      expect(( await read("accounts/uid/uid/avenue") )?["amount"], 10000);
+      expect(( await read("categories/2026-11/uid/house") )?["value_spent"], 10000);
+      expect(await read("releases/2026-11/uid/release"), isNull);
+    } );
+
+    test( 'should accept a category without currency (the user currency resolved by the form)', () async {
+      // Arrange
+      await seed("categories/2026-11/uid/legacy", categoryJson(id: "legacy")..["coin_acronym"] = "");
+
+      // Act
+      await dataSource.createRelease(model(buildRelease(categoryId: "legacy")));
+
+      // Assert
+      expect(( await read("categories/2026-11/uid/legacy") )?["value_spent"], 13500);
+    } );
+
     test( 'should move the amounts of a transfer between currencies without touching categories', () async {
       // Arrange
       final release = buildRelease(

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
+import 'package:ithring_vest/core/domain/entities/type_account_entity.dart';
 import 'package:ithring_vest/session.dart';
 
 import '../../../helpers/fixtures/account_fixtures.dart';
@@ -267,6 +268,108 @@ void main() {
       expect(account, buildAccount(id: "main").copyWith(accountsChildren: [buildAccount(id: "child")]));
       expect(account == buildAccount(id: "other"), isFalse);
       expect(account.toString(), "AccountEntity(main, qtd_investments: 0, qtd_children: 1)");
+    } );
+  } );
+
+  group( 'AccountEntity crypto and market value', () {
+    AccountEntity bitcoin() => AccountEntity.createAccount(
+      "Bitcoin",
+      "R\$ 1.000,00",
+      brl,
+      const TypeAccountEntity(id: "btc", name: "default_type_account.bitcoin", decimalPlaces: 8, isInvestmentAccount: true, cryptoTicker: "BTC"),
+      qtdStock: 0.5,
+      father: "investments",
+    );
+
+    test( 'should copy the crypto ticker of the type account on create', () {
+      // Act
+      final account = bitcoin();
+
+      // Assert
+      expect(account.cryptoTicker, "BTC");
+      expect(account.isCrypto, isTrue);
+      expect(account.marketAmountInCents, isNull);
+    } );
+
+    test( 'should not be crypto without a ticker or with a blank one', () {
+      // Act / Assert
+      expect(buildAccount().isCrypto, isFalse);
+      expect(buildAccount().copyWith(cryptoTicker: "  ").isCrypto, isFalse);
+      expect(const AccountEntity.empty().cryptoTicker, isNull);
+      expect(const AccountEntity.empty().marketAmountInCents, isNull);
+    } );
+
+    test( 'should use the typed balance as value and display without a market value', () {
+      // Act
+      final account = bitcoin();
+
+      // Assert
+      expect(account.valueInCents, 100000);
+      expect(account.displayAmount, account.amount);
+    } );
+
+    test( 'should use the market value as value and display when there is one', () {
+      // Act
+      final account = bitcoin().withMarketAmount(25000000);
+
+      // Assert
+      expect(account.marketAmountInCents, 25000000);
+      expect(account.valueInCents, 25000000);
+      expect(account.displayAmount, "R\$ 250.000,00");
+      // The typed balance is kept (what was invested).
+      expect(account.amountInCents, 100000);
+    } );
+
+    test( 'should remove the market value when withMarketAmount receives null', () {
+      // Act
+      final account = bitcoin().withMarketAmount(25000000).withMarketAmount(null);
+
+      // Assert
+      expect(account.marketAmountInCents, isNull);
+      expect(account, bitcoin());
+    } );
+
+    test( 'should keep every other field in withMarketAmount', () {
+      // Arrange
+      final account = buildAccount(id: "main", amount: 500, father: "father", coin: usd, isDefault: true)
+          .copyWith(icon: testIcon, qtdStock: 2, cryptoTicker: "ETH", accountsChildren: [buildAccount(id: "child")]);
+
+      // Act
+      final copy = account.withMarketAmount(10);
+
+      // Assert
+      expect(copy.marketAmountInCents, 10);
+      expect(copy.withMarketAmount(null), account);
+    } );
+
+    test( 'should keep the ticker and the market value in copyWith', () {
+      // Arrange
+      final account = bitcoin().withMarketAmount(25000000);
+
+      // Act
+      final copy = account.copyWith(childrenAmount: 10);
+
+      // Assert
+      expect(copy.cryptoTicker, "BTC");
+      expect(copy.marketAmountInCents, 25000000);
+    } );
+
+    test( 'should persist the ticker only for crypto accounts and never the market value', () {
+      // Act
+      final crypto = bitcoin().withMarketAmount(25000000).toJson();
+      final regular = buildAccount().toJson();
+
+      // Assert
+      expect(crypto["crypto_ticker"], "BTC");
+      expect(crypto["amount"], 100000);
+      expect(crypto.values, isNot(contains(25000000)));
+      expect(regular.containsKey("crypto_ticker"), isFalse);
+    } );
+
+    test( 'should compare the ticker and the market value', () {
+      // Act / Assert
+      expect(bitcoin() == bitcoin().withMarketAmount(1), isFalse);
+      expect(buildAccount() == buildAccount().copyWith(cryptoTicker: "BTC"), isFalse);
     } );
   } );
 }

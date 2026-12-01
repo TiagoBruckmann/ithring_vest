@@ -89,8 +89,8 @@ Verifique contra `docs/product-context.md`:
 - **Agregador da conta pai** (pai + filhas) calculado em tempo de execução; **nunca persistido** (🟠).
 - **Exclusão de conta com saldo** (independente, pai ou filha) deve ser **bloqueada** (🔴 se permitida).
 - **Tipos de conta e classes de ativo** são fixos (vindos do liquibase); código não deve criá-los dinamicamente (🟠).
-- **Cotação (Brapi):** por código ISO; não buscar a cada abertura de tela (comportamento antigo); estratégia de cache ainda em aberto — sinalize se o autor definiu uma sem decisão registrada (🟠).
-- **Transferência entre moedas** usa a taxa da Brapi e é atômica (`WriteBatch`/`Transaction`) (🔴).
+- **Cotação (AwesomeAPI):** por código ISO; não buscar a cada abertura de tela (comportamento antigo); estratégia de cache ainda em aberto — sinalize se o autor definiu uma sem decisão registrada (🟠).
+- **Transferência entre moedas** usa a taxa da AwesomeAPI e é atômica (`WriteBatch`/`Transaction`) (🔴).
 - **Lançamento de investimento** atualiza quantidade e preço médio do ativo de forma consistente (🔴 se divergir).
 - **Pontuação de saúde financeira:** calculada no app, escala 0–100, níveis Bom / No caminho / Ruim; não persistida; mensagens construtivas, nunca julgadoras (🟠).
 - **Limite de categoria** é mensal e **não gera alertas** — só afeta as mensagens de saúde financeira (🟠).

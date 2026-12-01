@@ -87,6 +87,26 @@ void main() {
     } );
   } );
 
+  group( 'ReleaseEntity category in another currency', () {
+    test( 'should charge the category with its own amount', () {
+      // Arrange: USD 10,00 in a BRL category = R$ 52,50.
+      final release = buildRelease(amount: 1000, coin: usd, accountId: "avenue", categoryAmount: 5250, categoryCoin: brl);
+
+      // Act / Assert
+      expect(release.accountDeltas, {"avenue": -1000});
+      expect(release.categoryDelta, 5250);
+      expect(release.isCrossCurrencyCategory, isTrue);
+    } );
+
+    test( 'should be cross-currency only for an expense or revenue in another ISO currency', () {
+      // Act / Assert
+      expect(buildRelease().isCrossCurrencyCategory, isFalse);
+      expect(buildRelease(type: ReleaseTypeEnum.revenue, categoryCoin: usd).isCrossCurrencyCategory, isTrue);
+      expect(buildRelease(type: ReleaseTypeEnum.transfer, categoryCoin: usd).isCrossCurrencyCategory, isFalse);
+      expect(ReleaseEntity(type: ReleaseTypeEnum.expense, description: "x", amount: 1, date: releaseNow, coin: brl).isCrossCurrencyCategory, isFalse);
+    } );
+  } );
+
   group( 'ReleaseEntity equality', () {
     test( 'should compare by value', () {
       // Act / Assert

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
+import 'package:ithring_vest/core/domain/usecases/account_aggregator.dart';
 import 'package:ithring_vest/core/routes/paths/wallet_path.dart';
 import 'package:ithring_vest/design_system/widgets/default_icon_button.dart';
 import 'package:ithring_vest/modules/wallet/app/wallet_page.dart';
@@ -15,6 +16,7 @@ import '../../../helpers/fixtures/coin_fixtures.dart';
 import '../../../helpers/fixtures/modules_fixtures.dart';
 import '../../../helpers/modules_test_helpers.dart';
 import '../../../helpers/pump_app.dart';
+import '../../../helpers/quote_helpers.dart';
 
 void main() {
   late ModulesTestEnv env;
@@ -29,7 +31,7 @@ void main() {
   Future<void> pumpWallet( WidgetTester tester ) async {
     await pumpApp(
       tester,
-      const WalletPage(),
+      WalletPage(key: UniqueKey()),
       routes: [WalletPath().addAccount, WalletPath().addCard],
     );
   }
@@ -255,6 +257,160 @@ void main() {
       // Assert
       expect(find.byType(AlertDialog), findsOneWidget);
       expect(find.byType(WalletPage), findsOneWidget);
+    } );
+  } );
+
+  group( 'WalletPage quotations', () {
+    /// Broker (BRL) with a crypto child: 0.5 BTC typed with R$ 1.000,00 invested.
+    List<AccountEntity> cryptoWallet() {
+      return const AccountAggregator().buildHierarchy([
+        sampleAccount(id: "broker", name: "Corretora", amount: 10000, isInvestmentAccount: true),
+        sampleAccount(
+          id: "btc",
+          name: "Bitcoin wallet",
+          father: "broker",
+          amount: 100000,
+          typeAccount: "default_type_account.bitcoin",
+          isInvestmentAccount: true,
+          qtdStock: 0.5,
+        ).copyWith(cryptoTicker: "BTC"),
+      ]);
+    }
+
+    /// Loads the quotations the way the dashboard does (the wallet only reads them).
+    Future<void> loadQuotes( List<AccountEntity> hierarchy ) {
+      return env.quoteMobx.loadQuotes(
+        accounts: const AccountAggregator().flatten(hierarchy),
+        categories: const [],
+        userCoinAcronym: "BRL",
+      );
+    }
+
+    Future<void> expandAccount( WidgetTester tester, String name ) async {
+      await tester.tap(find.text(name));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets( 'should show the market value, the quantity and the invested value of a crypto account with a price', ( tester ) async {
+      // Arrange
+      stubQuotes(env.quoteRepo, rates: [buildRate("BTC", "BRL", "500000")]);
+      when(() => env.accountUseCase.getUserAccounts()).thenAnswer((_) async => right(cryptoWallet()));
+      await loadQuotes(cryptoWallet());
+      await pumpWallet(tester);
+
+      // Act
+      await expandAccount(tester, "Corretora");
+
+      // Assert
+      // 0.5 BTC x R$ 500.000,00 = R$ 250.000,00 (market); father total = R$ 100,00 + R$ 250.000,00.
+      expect(find.text("R\$ 250.100,00"), findsOneWidget);
+      expect(find.text("R\$ 250.000,00"), findsOneWidget);
+      expect(find.text("Quantidade: 0.5"), findsOneWidget);
+      expect(find.text("Valor aplicado"), findsOneWidget);
+      expect(find.text("R\$ 1.000,00"), findsOneWidget);
+      expect(find.text("Preço atual: "), findsOneWidget);
+      expect(find.text("1 BTC = R\$ 500.000,00"), findsOneWidget);
+      expect(find.textContaining("Cotação das"), findsOneWidget);
+    } );
+
+    testWidgets( 'should show the typed balance of a crypto account without a price', ( tester ) async {
+      // Arrange
+      when(() => env.accountUseCase.getUserAccounts()).thenAnswer((_) async => right(cryptoWallet()));
+      await loadQuotes(cryptoWallet());
+      await pumpWallet(tester);
+
+      // Act
+      await expandAccount(tester, "Corretora");
+
+      // Assert
+      expect(env.quoteMobx.hasFailed, isTrue);
+      expect(find.text("R\$ 1.000,00"), findsOneWidget);
+      expect(find.text("Quantidade: 0.5"), findsOneWidget);
+      expect(find.text("Valor aplicado"), findsNothing);
+      expect(find.text("R\$ 250.000,00"), findsNothing);
+      expect(find.text("Preço atual: "), findsOneWidget);
+      expect(find.text("Indisponível"), findsOneWidget);
+      expect(find.textContaining("Cotação indisponível"), findsOneWidget);
+    } );
+
+    testWidgets( 'should show the quotas of an asset that is not crypto', ( tester ) async {
+      // Arrange
+      stubWallet();
+      await pumpWallet(tester);
+
+      // Act
+      await expandAccount(tester, "Nubank");
+
+      // Assert
+      expect(find.text("10 Cotas"), findsOneWidget);
+      expect(find.text("Valor aplicado"), findsNothing);
+    } );
+
+    testWidgets( 'should show the rate of an independent account in another currency without expanding it', ( tester ) async {
+      // Arrange
+      stubWallet();
+      stubQuotes(env.quoteRepo, rates: [buildRate("USD", "BRL", "5.389")]);
+      await loadQuotes(sampleWalletAccounts());
+
+      // Act
+      await pumpWallet(tester);
+
+      // Assert
+      // Only "Avenue" (USD) is visible; the accounts in BRL show no quotation.
+      expect(find.text("1 USD = R\$ 5,39"), findsOneWidget);
+      expect(find.text("Cotação atual: "), findsOneWidget);
+      expect(find.textContaining("Cotação das"), findsOneWidget);
+    } );
+
+    testWidgets( 'should show the rate of an asset in another currency', ( tester ) async {
+      // Arrange
+      stubWallet();
+      stubQuotes(env.quoteRepo, rates: [buildRate("USD", "BRL", "5.389")]);
+      await loadQuotes(sampleWalletAccounts());
+      await pumpWallet(tester);
+
+      // Act
+      await expandAccount(tester, "Nubank");
+
+      // Assert
+      // AAPL (asset) and Avenue (independent), both in USD.
+      expect(find.text("1 USD = R\$ 5,39"), findsNWidgets(2));
+      expect(find.text("Indisponível"), findsNothing);
+    } );
+
+    testWidgets( 'should show the rate of a subaccount in another currency', ( tester ) async {
+      // Arrange
+      final hierarchy = const AccountAggregator().buildHierarchy([
+        sampleAccount(),
+        sampleAccount(id: "wise", name: "Wise", father: "checking", amount: 5000, coin: usd),
+      ]);
+      when(() => env.accountUseCase.getUserAccounts()).thenAnswer((_) async => right(hierarchy));
+      stubQuotes(env.quoteRepo, rates: [buildRate("USD", "BRL", "5.389")]);
+      await loadQuotes(hierarchy);
+      await pumpWallet(tester);
+      expect(find.text("1 USD = R\$ 5,39"), findsNothing);
+
+      // Act
+      await expandAccount(tester, "Nubank");
+
+      // Assert
+      expect(find.text("Wise"), findsOneWidget);
+      expect(find.text("1 USD = R\$ 5,39"), findsOneWidget);
+    } );
+
+    testWidgets( 'should show the rate as unavailable without a quotation', ( tester ) async {
+      // Arrange
+      stubWallet();
+      await pumpWallet(tester);
+
+      // Act
+      await expandAccount(tester, "Nubank");
+
+      // Assert
+      // AAPL (asset) and Avenue (independent), both in USD; no quotation was needed nor fetched.
+      expect(find.text("Indisponível"), findsNWidgets(2));
+      expect(find.textContaining("1 USD ="), findsNothing);
+      expect(find.textContaining("Cotação das"), findsNothing);
     } );
   } );
 }

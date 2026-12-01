@@ -249,7 +249,10 @@
       },
       "category": "Categoria *",
       "see_all": "Ver todas",
-      "no_categories": "Nenhuma categoria deste tipo em {coin} no mês. Crie uma em Categorias.",
+      "no_categories": "Nenhuma categoria deste tipo no mês. Crie uma em Categorias.",
+      "category_amount": "Valor na moeda da categoria",
+      "category_amount_rate": "Convertido pela cotação ({rate}, às {time}). Ajuste se o valor cobrado foi outro.",
+      "category_amount_no_rate": "Cotação indisponível: informe quanto o lançamento vale em {coin}.",
       "payment": "Pagamento",
       "account": "Conta",
       "card": "Cartão",
@@ -336,9 +339,12 @@
         "financial_assets": "Ativos ({qtd})",
         "quotas": "{qtd} Cotas",
         "exchange_rate": "Cotação atual: ",
+        "crypto_price": "Preço atual: ",
         "register_account": "Cadastrar conta",
         "upd_account": "Atualizar conta",
-        "no_quotation": "Cotação em breve",
+        "no_quotation": "Indisponível",
+        "invested": "Valor aplicado",
+        "quantity": "Quantidade: {qtd}",
         "status_account": "Status da conta",
         "active_account_title": "Conta ativa",
         "active_account_subtitle": "A conta aparece na carteira e entra no seu patrimônio e nos cálculos.",
@@ -380,6 +386,7 @@
   },
   "toast": {
     "error": {
+      "quote_unavailable": "Não foi possível buscar a cotação.",
       "user_unauthorized": "Usuário não autenticado ou sem conta.",
       "fail_get_user": "Falha ao buscar usuário.",
       "invalid_fields_red_validations": "Campos inválidos, verifique as validações em vermelho e tente novamente.",
@@ -404,6 +411,7 @@
       "release_account_not_found": "A conta do lançamento não foi encontrada. Atualize a tela e tente novamente.",
       "release_card_not_found": "O cartão do lançamento não foi encontrado. Atualize a tela e tente novamente.",
       "release_category_not_found": "A categoria não existe no mês da data escolhida. Escolha outra data ou categoria.",
+      "release_category_coin_mismatch": "A moeda da categoria mudou. Atualize a tela e tente novamente.",
       "release_not_found": "Não foi possível carregar mais lançamentos. Atualize a lista e tente novamente."
     },
     "success": {
@@ -515,8 +523,16 @@
       "release_amount": "O valor deve ser maior que 0.",
       "release_date": "Lançamentos com data futura ainda não estão disponíveis.",
       "release_same_account": "A conta de destino deve ser diferente da conta de origem.",
-      "release_destination_amount": "O valor recebido no destino deve ser maior que 0."
+      "release_destination_amount": "O valor recebido no destino deve ser maior que 0.",
+      "release_category_amount": "O valor na moeda da categoria deve ser maior que 0."
     }
+  },
+  "quotes": {
+    "updated_at": "Cotação das {time}",
+    "unavailable": "Cotação indisponível: outras moedas aparecem separadas",
+    "current": "Cotação atual: {rates}",
+    "closing": "Cotação de fechamento ({date}): {rates}",
+    "partial": "Valores em moedas sem cotação não foram incluídos"
   },
   "coins": {
     "BRL": "Real Brasileiro",
