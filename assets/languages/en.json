@@ -249,7 +249,10 @@
       },
       "category": "Category *",
       "see_all": "See all",
-      "no_categories": "No category of this kind in {coin} this month. Create one in Categories.",
+      "no_categories": "No category of this kind this month. Create one in Categories.",
+      "category_amount": "Amount in the category currency",
+      "category_amount_rate": "Converted by the quotation ({rate}, at {time}). Adjust it if the amount charged was different.",
+      "category_amount_no_rate": "Quotation unavailable: inform how much the release is worth in {coin}.",
       "payment": "Payment",
       "account": "Account",
       "card": "Card",
@@ -336,6 +339,7 @@
         "financial_assets": "Assets ({qtd})",
         "quotas": "{qtd} Shares",
         "exchange_rate": "Current rate: ",
+        "crypto_price": "Current price: ",
         "no_quotation": "Unavailable",
         "invested": "Invested amount",
         "quantity": "Quantity: {qtd}",
@@ -407,6 +411,7 @@
       "release_account_not_found": "The account of the release was not found. Refresh the screen and try again.",
       "release_card_not_found": "The card of the release was not found. Refresh the screen and try again.",
       "release_category_not_found": "The category does not exist in the month of the chosen date. Choose another date or category.",
+      "release_category_coin_mismatch": "The currency of the category changed. Refresh the screen and try again.",
       "release_not_found": "Could not load more releases. Refresh the list and try again."
     },
     "success": {
@@ -518,7 +523,8 @@
       "release_amount": "The amount must be greater than 0.",
       "release_date": "Releases with a future date are not available yet.",
       "release_same_account": "The destination account must be different from the origin account.",
-      "release_destination_amount": "The amount received at the destination must be greater than 0."
+      "release_destination_amount": "The amount received at the destination must be greater than 0.",
+      "release_category_amount": "The amount in the category currency must be greater than 0."
     }
   },
   "quotes": {

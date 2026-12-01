@@ -4,25 +4,19 @@ import 'package:ithring_vest/core/data/model/exchange_rate_model.dart';
 import '../../../helpers/quote_helpers.dart';
 
 void main() {
-  Map<String, dynamic> brapiJson({ String bidPrice = "5.3890" }) => {
-    "fromCurrency": "USD",
-    "toCurrency": "BRL",
+  Map<String, dynamic> awesomeJson({ String bid = "5.3890" }) => {
+    "code": "USD",
+    "codein": "BRL",
     "name": "Dólar Americano/Real Brasileiro",
-    "bidPrice": bidPrice,
-    "askPrice": "5.3900",
-    "updatedAtTimestamp": "1763566200",
+    "bid": bid,
+    "ask": "5.3900",
+    "timestamp": "1763566200",
   };
 
-  Map<String, dynamic> historicalJson( List<Map<String, dynamic>> observations ) => {
-    "fromCurrency": "USD",
-    "toCurrency": "BRL",
-    "observations": observations,
-  };
-
-  group( 'ExchangeRateModel.fromBrapiJson', () {
-    test( 'should read the pair, the bid price as text and the timestamp in seconds (UTC)', () {
+  group( 'ExchangeRateModel.fromAwesomeJson', () {
+    test( 'should read the asked pair, the bid as text and the timestamp in seconds (UTC)', () {
       // Act
-      final model = ExchangeRateModel.fromBrapiJson(brapiJson());
+      final model = ExchangeRateModel.fromAwesomeJson(awesomeJson(), from: "USD", to: "BRL");
 
       // Assert
       expect(model.fromAcronym, "USD");
@@ -33,63 +27,34 @@ void main() {
       expect(model.quotedAt.isUtc, isTrue);
     } );
 
+    test( 'should use the asked pair even without the codes in the item', () {
+      // Act
+      final model = ExchangeRateModel.fromAwesomeJson({"bid": "6.2", "timestamp": "1763566200"}, from: "EUR", to: "BRL");
+
+      // Assert
+      expect(model.pair, "EUR-BRL");
+      expect(model.rateScaled, BigInt.from(620000000));
+    } );
+
     test( 'should throw a FormatException when the rate is zero', () {
       // Act / Assert
-      expect(() => ExchangeRateModel.fromBrapiJson(brapiJson(bidPrice: "0.0000")), throwsFormatException);
+      expect(() => ExchangeRateModel.fromAwesomeJson(awesomeJson(bid: "0.0000"), from: "USD", to: "BRL"), throwsFormatException);
     } );
 
     test( 'should throw a FormatException when the rate is not a decimal', () {
       // Act / Assert
-      expect(() => ExchangeRateModel.fromBrapiJson(brapiJson(bidPrice: "abc")), throwsFormatException);
-      expect(() => ExchangeRateModel.fromBrapiJson(brapiJson(bidPrice: "-5.3")), throwsFormatException);
+      expect(() => ExchangeRateModel.fromAwesomeJson(awesomeJson(bid: "abc"), from: "USD", to: "BRL"), throwsFormatException);
+      expect(() => ExchangeRateModel.fromAwesomeJson(awesomeJson(bid: "-5.3"), from: "USD", to: "BRL"), throwsFormatException);
     } );
 
     test( 'should throw a FormatException when the timestamp is not a number', () {
       // Act / Assert
-      expect(() => ExchangeRateModel.fromBrapiJson(brapiJson()..["updatedAtTimestamp"] = "now"), throwsFormatException);
+      expect(() => ExchangeRateModel.fromAwesomeJson(awesomeJson()..["timestamp"] = "now", from: "USD", to: "BRL"), throwsFormatException);
     } );
 
-    test( 'should throw a TypeError when the bid price is a number', () {
+    test( 'should throw a TypeError when the bid is a number', () {
       // Act / Assert
-      expect(() => ExchangeRateModel.fromBrapiJson(brapiJson()..["bidPrice"] = 5.38), throwsA(isA<TypeError>()));
-    } );
-  } );
-
-  group( 'ExchangeRateModel.tryFromHistoricalJson', () {
-    test( 'should take the last date of the period as the closing rate', () {
-      // Arrange
-      final json = historicalJson([
-        {"date": "2026-02-27", "value": 5.70},
-        {"date": "2026-02-02", "value": 5.40},
-        {"date": "2026-02-26", "value": 5.60},
-      ]);
-
-      // Act
-      final model = ExchangeRateModel.tryFromHistoricalJson(json);
-
-      // Assert
-      expect(model?.pair, "USD-BRL");
-      expect(model?.rateScaled, BigInt.from(570000000));
-      expect(model?.quotedAt, DateTime.utc(2026, 2, 27));
-    } );
-
-    test( 'should read an int value', () {
-      // Act
-      final model = ExchangeRateModel.tryFromHistoricalJson(historicalJson([{"date": "2026-02-27", "value": 6}]));
-
-      // Assert
-      expect(model?.rateScaled, BigInt.from(600000000));
-    } );
-
-    test( 'should return null when the period has no observation', () {
-      // Act / Assert
-      expect(ExchangeRateModel.tryFromHistoricalJson(historicalJson(const [])), isNull);
-    } );
-
-    test( 'should throw a FormatException when the last value is zero or negative', () {
-      // Act / Assert
-      expect(() => ExchangeRateModel.tryFromHistoricalJson(historicalJson([{"date": "2026-02-27", "value": 0}])), throwsFormatException);
-      expect(() => ExchangeRateModel.tryFromHistoricalJson(historicalJson([{"date": "2026-02-27", "value": -1.5}])), throwsFormatException);
+      expect(() => ExchangeRateModel.fromAwesomeJson(awesomeJson()..["bid"] = 5.38, from: "USD", to: "BRL"), throwsA(isA<TypeError>()));
     } );
   } );
 

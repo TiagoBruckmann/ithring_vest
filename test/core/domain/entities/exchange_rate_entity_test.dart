@@ -9,7 +9,7 @@ void main() {
   }
 
   group( 'ExchangeRateEntity', () {
-    test( 'should build the pair in the Brapi format trimming the ISO codes', () {
+    test( 'should build the pair in the AwesomeAPI format trimming the ISO codes', () {
       // Act / Assert
       expect(ExchangeRateEntity.pairOf(" USD ", "BRL "), "USD-BRL");
       expect(rate(from: "EUR", to: "USD").pair, "EUR-USD");

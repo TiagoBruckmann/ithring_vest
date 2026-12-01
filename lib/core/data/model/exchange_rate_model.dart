@@ -9,34 +9,16 @@ class ExchangeRateModel extends ExchangeRateEntity {
     required super.quotedAt,
   });
 
-  /// Item of `currency[]` from `GET /v2/currency`. The Brapi returns the numbers as text.
-  factory ExchangeRateModel.fromBrapiJson( Map<String, dynamic> json ) {
-    final seconds = int.parse(json["updatedAtTimestamp"] as String);
+  /// Quotation item of the AwesomeAPI (`/json/last` and `/json/daily`). The numbers come as
+  /// text. The pair is the one that was asked ([from] -> [to]): the extra items of
+  /// `/json/daily` do not carry the currency codes.
+  factory ExchangeRateModel.fromAwesomeJson( Map<String, dynamic> json, { required String from, required String to } ) {
+    final seconds = int.parse(json["timestamp"] as String);
     return ExchangeRateModel(
-      fromAcronym: json["fromCurrency"] as String,
-      toAcronym: json["toCurrency"] as String,
-      rateScaled: _positiveRate(QuoteConverter.parseScaled(json["bidPrice"] as String)),
+      fromAcronym: from,
+      toAcronym: to,
+      rateScaled: _positiveRate(QuoteConverter.parseScaled(json["bid"] as String)),
       quotedAt: DateTime.fromMillisecondsSinceEpoch(seconds * 1000, isUtc: true),
-    );
-  }
-
-  /// Item of `results[]` from `GET /v2/currency/historical`: the last observation of the period
-  /// (the closing rate). Null when the period has no observation.
-  static ExchangeRateModel? tryFromHistoricalJson( Map<String, dynamic> json ) {
-    final observations = ( json["observations"] as List<dynamic> ).cast<Map<String, dynamic>>();
-    if ( observations.isEmpty ) {
-      return null;
-    }
-
-    // Dates are "yyyy-MM-dd", so the text order is the date order.
-    final last = observations.reduce((a, b) => ( a["date"] as String ).compareTo(b["date"] as String) >= 0 ? a : b);
-    final date = DateTime.parse(last["date"] as String);
-
-    return ExchangeRateModel(
-      fromAcronym: json["fromCurrency"] as String,
-      toAcronym: json["toCurrency"] as String,
-      rateScaled: _positiveRate(QuoteConverter.scaledFromNum(last["value"] as num)),
-      quotedAt: DateTime.utc(date.year, date.month, date.day),
     );
   }
 

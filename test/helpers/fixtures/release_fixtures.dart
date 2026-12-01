@@ -29,6 +29,8 @@ ReleaseEntity buildRelease({
   String destinationAccountId = "",
   int destinationAmount = 0,
   CoinEntity? destinationCoin,
+  int? categoryAmount,
+  CoinEntity? categoryCoin,
 } ) {
   return ReleaseEntity(
     id: id,
@@ -44,5 +46,8 @@ ReleaseEntity buildRelease({
     destinationAccountId: destinationAccountId,
     destinationAmount: destinationAmount,
     destinationCoin: destinationCoin,
+    // Same currency by default: the category receives the amount itself (none for a transfer).
+    categoryAmount: categoryAmount ?? ( type.isTransfer ? 0 : amount ),
+    categoryCoin: categoryCoin ?? ( type.isTransfer ? null : coin ),
   );
 }

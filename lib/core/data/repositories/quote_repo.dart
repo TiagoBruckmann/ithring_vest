@@ -2,14 +2,13 @@ import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
 import 'package:ithring_vest/core/data/datasource/quote_data_source.dart';
 import 'package:ithring_vest/core/data/exceptions/exception_mapper.dart';
-import 'package:ithring_vest/core/domain/entities/crypto_price_entity.dart';
 import 'package:ithring_vest/core/domain/entities/exchange_rate_entity.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
 
 abstract class QuoteRepo {
-  Future<Either<Failure, List<ExchangeRateEntity>>> getExchangeRates( List<String> pairs );
-  Future<Either<Failure, CryptoPriceEntity>> getCryptoPrice( String ticker, String coinAcronym );
-  Future<Either<Failure, List<ExchangeRateEntity>>> getClosingRates( List<String> pairs, { required String startDate, required String endDate } );
+  Future<Either<Failure, Set<String>>> getAvailablePairs();
+  Future<Either<Failure, List<ExchangeRateEntity>>> getLastRates( List<String> pairs );
+  Future<Either<Failure, ExchangeRateEntity?>> getClosingRate( String pair, { required String startDate, required String endDate } );
 }
 
 @Injectable(as: QuoteRepo)
@@ -18,9 +17,9 @@ class QuoteRepoImpl implements QuoteRepo {
   QuoteRepoImpl( this._dataSource );
 
   @override
-  Future<Either<Failure, List<ExchangeRateEntity>>> getExchangeRates( List<String> pairs ) async {
+  Future<Either<Failure, Set<String>>> getAvailablePairs() async {
     try {
-      final result = await _dataSource.getExchangeRates(pairs);
+      final result = await _dataSource.getAvailablePairs();
       return right(result);
     } catch (e) {
       return left(ExceptionMapper.toFailure(e));
@@ -28,9 +27,9 @@ class QuoteRepoImpl implements QuoteRepo {
   }
 
   @override
-  Future<Either<Failure, CryptoPriceEntity>> getCryptoPrice( String ticker, String coinAcronym ) async {
+  Future<Either<Failure, List<ExchangeRateEntity>>> getLastRates( List<String> pairs ) async {
     try {
-      final result = await _dataSource.getCryptoPrice(ticker, coinAcronym);
+      final result = await _dataSource.getLastRates(pairs);
       return right(result);
     } catch (e) {
       return left(ExceptionMapper.toFailure(e));
@@ -38,9 +37,9 @@ class QuoteRepoImpl implements QuoteRepo {
   }
 
   @override
-  Future<Either<Failure, List<ExchangeRateEntity>>> getClosingRates( List<String> pairs, { required String startDate, required String endDate } ) async {
+  Future<Either<Failure, ExchangeRateEntity?>> getClosingRate( String pair, { required String startDate, required String endDate } ) async {
     try {
-      final result = await _dataSource.getClosingRates(pairs, startDate: startDate, endDate: endDate);
+      final result = await _dataSource.getClosingRate(pair, startDate: startDate, endDate: endDate);
       return right(result);
     } catch (e) {
       return left(ExceptionMapper.toFailure(e));

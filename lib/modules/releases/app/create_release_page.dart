@@ -8,6 +8,7 @@ import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/card/card_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/categories/category_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/quote/quote_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/releases/release_mobx.dart';
 import 'package:ithring_vest/core/routes/paths/dash_path.dart';
 import 'package:ithring_vest/design_system/widgets/bottom_navigation_bar_widget.dart';
@@ -47,7 +48,8 @@ class CreateReleasePage extends StatelessWidget {
     final today = DateTime(now.year, now.month, now.day);
 
     return BlocProvider(
-      create: ( _ ) => getIt<ReleaseFormCubit>()..load(type: initialType),
+      // The quotations of the moment convert the value of a category in another currency.
+      create: ( _ ) => getIt<ReleaseFormCubit>()..load(type: initialType, quotes: getIt<QuoteMobx>().snapshot),
       child: BlocConsumer<ReleaseFormCubit, ReleaseFormState>(
         listener: _onState,
         buildWhen: ( previous, next ) => next is! ReleaseFormErrorState,

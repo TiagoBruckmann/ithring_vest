@@ -25,6 +25,7 @@ import 'package:ithring_vest/core/domain/usecases/account_aggregator.dart';
 import 'package:ithring_vest/core/domain/usecases/card_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/category_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/financial_health_use_case.dart';
+import 'package:ithring_vest/core/domain/usecases/quote_use_case.dart';
 import 'package:ithring_vest/core/services/language_service.dart';
 import 'package:ithring_vest/design_system/style/theme/themes.dart';
 import 'package:ithring_vest/modules/analysis/app/cubit/analysis_cubit.dart';
@@ -104,8 +105,7 @@ class ModulesTestEnv {
     when(typeAccountUseCase.getUserRegisterTypeAccounts).thenAnswer((_) async => right(sampleTypeAccounts()));
     when(coinUseCase.getCoins).thenAnswer((_) async => right(sampleCoins));
     // No quotation by default (e.g. token without the module): other currencies stay apart.
-    when(() => quoteRepo.getExchangeRates(any())).thenAnswer((_) async => left(UnauthorizedFailure("toast.error.quote_unavailable")));
-    when(() => quoteRepo.getCryptoPrice(any(), any())).thenAnswer((_) async => left(UnauthorizedFailure("toast.error.quote_unavailable")));
+    stubQuotes(quoteRepo, failure: UnauthorizedFailure("toast.error.quote_unavailable"));
     when(cardUseCase.getCards).thenAnswer((_) async => right(<CardEntity>[]));
     when(categoryUseCase.getUserCategories).thenAnswer((_) async => right(<CategoryEntity>[]));
     when(() => categoryUseCase.currentMonthKey).thenReturn(ReleaseEntity.monthKeyOf(releaseNow));
@@ -155,7 +155,7 @@ class ModulesTestEnv {
       ..registerFactory<SplashCubit>(() => SplashCubit(authUseCase, cubitUserMobx))
       ..registerFactory<RegisterCubit>(() => RegisterCubit(categoryUseCase, authUseCase, coinUseCase, userUseCase, cubitUserMobx))
       ..registerFactory<CategoryFormCubit>(() => CategoryFormCubit(categoryUseCase, coinUseCase))
-      ..registerFactory<ReleaseFormCubit>(() => ReleaseFormCubit(releaseUseCase, accountUseCase, cardUseCase, categoryUseCase, paymentMethodUseCase, const AccountAggregator(), clock))
+      ..registerFactory<ReleaseFormCubit>(() => ReleaseFormCubit(releaseUseCase, accountUseCase, cardUseCase, categoryUseCase, paymentMethodUseCase, QuoteUseCase(quoteRepo), const AccountAggregator(), clock))
       ..registerFactory<ReleaseListCubit>(() => ReleaseListCubit(releaseUseCase, clock))
       ..registerFactory<AnalysisCubit>(() => AnalysisCubit(analysisUseCase));
   }

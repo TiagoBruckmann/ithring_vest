@@ -45,7 +45,8 @@ void main() {
   }
 
   void stubRates( Either<Failure, List<ExchangeRateEntity>> response ) {
-    when(() => repo.getExchangeRates(any())).thenAnswer((_) async => response);
+    when(repo.getAvailablePairs).thenAnswer((_) async => right(testAvailablePairs));
+    when(() => repo.getLastRates(any())).thenAnswer((_) async => response);
   }
 
   setUp( () {
@@ -72,7 +73,7 @@ void main() {
       await load();
 
       // Assert
-      verify(() => repo.getExchangeRates(["USD-BRL"])).called(1);
+      verify(() => repo.getLastRates(["USD-BRL"])).called(1);
       expect(store.snapshot.rate("USD", "BRL"), buildRate("USD", "BRL", "5.25"));
       expect(store.updatedAt, start.toUtc());
       expect(store.isLoading, isFalse);
@@ -98,7 +99,7 @@ void main() {
       await load(isRefresh: true);
 
       // Assert
-      verify(() => repo.getExchangeRates(any())).called(1);
+      verify(() => repo.getLastRates(any())).called(1);
     } );
 
     test( 'should fetch again inside the TTL when the request has a new pair', () async {
@@ -109,8 +110,8 @@ void main() {
       await load(accounts: [...usdAccounts, buildAccount(id: "jpy", coin: jpy)]);
 
       // Assert
-      verify(() => repo.getExchangeRates(["USD-BRL"])).called(1);
-      verify(() => repo.getExchangeRates(any(that: unorderedEquals(["USD-BRL", "JPY-BRL"])))).called(1);
+      verify(() => repo.getLastRates(["USD-BRL"])).called(1);
+      verify(() => repo.getLastRates(any(that: unorderedEquals(["USD-BRL", "JPY-BRL"])))).called(1);
     } );
 
     test( 'should not fetch inside the TTL for a request covered by the last one', () async {
@@ -121,7 +122,7 @@ void main() {
       await load();
 
       // Assert
-      verify(() => repo.getExchangeRates(any())).called(1);
+      verify(() => repo.getLastRates(any())).called(1);
     } );
 
     test( 'should fetch again once the TTL expired', () async {
@@ -134,7 +135,7 @@ void main() {
       await load();
 
       // Assert
-      verify(() => repo.getExchangeRates(any())).called(2);
+      verify(() => repo.getLastRates(any())).called(2);
       expect(store.snapshot.rate("USD", "BRL"), buildRate("USD", "BRL", "5.30"));
       expect(store.updatedAt, start.add(ttl).toUtc());
     } );
@@ -179,7 +180,7 @@ void main() {
       await load(isRefresh: true);
 
       // Assert
-      verify(() => repo.getExchangeRates(any())).called(2);
+      verify(() => repo.getLastRates(any())).called(2);
       expect(store.hasFailed, isFalse);
       expect(store.snapshot.isEmpty, isFalse);
     } );
@@ -196,13 +197,13 @@ void main() {
       await load();
 
       // Assert
-      verify(() => repo.getExchangeRates(any())).called(2);
+      verify(() => repo.getLastRates(any())).called(2);
     } );
 
     test( 'should share the same fetch between concurrent calls', () async {
       // Arrange
       final completer = Completer<Either<Failure, List<ExchangeRateEntity>>>();
-      when(() => repo.getExchangeRates(any())).thenAnswer((_) => completer.future);
+      when(() => repo.getLastRates(any())).thenAnswer((_) => completer.future);
 
       // Act
       final first = load();
@@ -213,7 +214,7 @@ void main() {
       await Future.wait([first, second, third]);
 
       // Assert
-      verify(() => repo.getExchangeRates(any())).called(1);
+      verify(() => repo.getLastRates(any())).called(1);
       expect(store.isLoading, isFalse);
     } );
 
@@ -225,7 +226,7 @@ void main() {
       await load(accounts: [buildAccount(id: "jpy", coin: jpy)]);
 
       // Assert
-      verify(() => repo.getExchangeRates(any())).called(2);
+      verify(() => repo.getLastRates(any())).called(2);
     } );
   } );
 
@@ -245,7 +246,7 @@ void main() {
       expect(store.isLoading, isFalse);
 
       await load();
-      verify(() => repo.getExchangeRates(any())).called(2);
+      verify(() => repo.getLastRates(any())).called(2);
       expect(store.snapshot.isEmpty, isFalse);
     } );
   } );

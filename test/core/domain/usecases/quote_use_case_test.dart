@@ -135,7 +135,6 @@ void main() {
 
   group( 'QuoteUseCase.getQuotes', () {
     const btc = ( ticker: "BTC", coinAcronym: "BRL" );
-    const eth = ( ticker: "ETH", coinAcronym: "BRL" );
 
     test( 'should return an empty snapshot without calling the repo for an empty request', () async {
       // Act
@@ -146,10 +145,9 @@ void main() {
       verifyZeroInteractions(repo);
     } );
 
-    test( 'should fetch the rates and the prices with the update time in UTC', () async {
+    test( 'should fetch the rates and the crypto prices in one request, with the update time in UTC', () async {
       // Arrange
-      when(() => repo.getExchangeRates(any())).thenAnswer((_) async => right([buildRate("USD", "BRL", "5.25")]));
-      when(() => repo.getCryptoPrice("BTC", "BRL")).thenAnswer((_) async => right(buildCryptoPrice("BTC", "BRL", "500000")));
+      stubQuotes(repo, rates: [buildRate("USD", "BRL", "5.25"), buildRate("BTC", "BRL", "500000")]);
 
       // Act
       final result = await useCase.getQuotes(const QuoteRequest(currencyPairs: {"USD-BRL"}, cryptoPairs: {btc}), now: now.toLocal());
@@ -157,108 +155,130 @@ void main() {
       // Assert
       final snapshot = result.getRight().toNullable();
       expect(snapshot?.rate("USD", "BRL"), buildRate("USD", "BRL", "5.25"));
-      expect(snapshot?.cryptoPrices.single.key, "BTC-BRL");
+      expect(snapshot?.rate("BTC", "BRL"), isNull);
+      expect(snapshot?.cryptoPrices, [buildCryptoPrice("BTC", "BRL", "500000")]);
       expect(snapshot?.updatedAt, now);
       expect(snapshot?.updatedAt?.isUtc, isTrue);
-      verify(() => repo.getExchangeRates(["USD-BRL"])).called(1);
+      final asked = verify(() => repo.getLastRates(captureAny())).captured.single as List<String>;
+      expect(asked, unorderedEquals(["USD-BRL", "BTC-BRL"]));
     } );
 
-    test( 'should fetch only the rates when there is no crypto', () async {
+    test( 'should ask the opposite pair and invert it when only that one is quoted', () async {
       // Arrange
-      when(() => repo.getExchangeRates(any())).thenAnswer((_) async => right([buildRate("USD", "BRL", "5.25")]));
+      stubQuotes(repo, available: {"GBP-JPY"}, rates: [buildRate("GBP", "JPY", "200")]);
+
+      // Act
+      final result = await useCase.getQuotes(const QuoteRequest(currencyPairs: {"JPY-GBP"}), now: now);
+
+      // Assert
+      final rate = result.getRight().toNullable()?.rate("JPY", "GBP");
+      expect(rate?.rateScaled, BigInt.from(500000));
+      expect(rate?.quotedAt, quoteTime);
+      verify(() => repo.getLastRates(["GBP-JPY"])).called(1);
+    } );
+
+    test( 'should ask a pair once when it is needed directly and inverted', () async {
+      // Arrange
+      stubQuotes(repo, available: {"USD-BRL"}, rates: [buildRate("USD", "BRL", "5")]);
+
+      // Act
+      final result = await useCase.getQuotes(const QuoteRequest(currencyPairs: {"USD-BRL", "BRL-USD"}), now: now);
+
+      // Assert
+      final snapshot = result.getRight().toNullable();
+      expect(snapshot?.rate("USD", "BRL")?.rateScaled, BigInt.from(500000000));
+      expect(snapshot?.rate("BRL", "USD")?.rateScaled, BigInt.from(20000000));
+      verify(() => repo.getLastRates(["USD-BRL"])).called(1);
+    } );
+
+    test( 'should leave out an inverted rate that rounds to zero', () async {
+      // Arrange
+      stubQuotes(repo, available: {"BTC-XYZ"}, rates: [buildRate("BTC", "XYZ", "300000000000")]);
+
+      // Act
+      final result = await useCase.getQuotes(const QuoteRequest(currencyPairs: {"XYZ-BTC"}), now: now);
+
+      // Assert
+      expect(result.getRight().toNullable()?.rates, isEmpty);
+    } );
+
+    test( 'should never invert a crypto price (e.g. USDC is not quoted)', () async {
+      // Arrange
+      stubQuotes(repo, available: {"BRL-USDC"}, rates: [buildRate("BRL", "USDC", "0.18")]);
+
+      // Act
+      final result = await useCase.getQuotes(const QuoteRequest(cryptoPairs: {( ticker: "USDC", coinAcronym: "BRL" )}), now: now);
+
+      // Assert
+      final snapshot = result.getRight().toNullable();
+      expect(snapshot?.cryptoPrices, isEmpty);
+      expect(snapshot?.updatedAt, now);
+      verifyNever(() => repo.getLastRates(any()));
+    } );
+
+    test( 'should leave out the pairs the API does not quote either way', () async {
+      // Arrange
+      stubQuotes(repo, available: {"USD-BRL"}, rates: [buildRate("USD", "BRL", "5")]);
+
+      // Act
+      final result = await useCase.getQuotes(
+        const QuoteRequest(currencyPairs: {"USD-BRL", "INR-JPY"}, cryptoPairs: {( ticker: "BTC", coinAcronym: "JPY" )}),
+        now: now,
+      );
+
+      // Assert
+      final snapshot = result.getRight().toNullable();
+      expect(snapshot?.rates.map((rate) => rate.pair), ["USD-BRL"]);
+      expect(snapshot?.cryptoPrices, isEmpty);
+      verify(() => repo.getLastRates(["USD-BRL"])).called(1);
+    } );
+
+    test( 'should leave out a pair missing from the answer', () async {
+      // Arrange
+      stubQuotes(repo, rates: [buildRate("USD", "BRL", "5")]);
+
+      // Act
+      final result = await useCase.getQuotes(const QuoteRequest(currencyPairs: {"USD-BRL", "BRL-EUR"}, cryptoPairs: {btc}), now: now);
+
+      // Assert
+      final snapshot = result.getRight().toNullable();
+      expect(snapshot?.rates.map((rate) => rate.pair), ["USD-BRL"]);
+      expect(snapshot?.cryptoPrices, isEmpty);
+    } );
+
+    test( 'should fail without asking the rates when the available pairs fail', () async {
+      // Arrange
+      when(repo.getAvailablePairs).thenAnswer((_) async => left(ServerFailure(unavailable)));
 
       // Act
       final result = await useCase.getQuotes(const QuoteRequest(currencyPairs: {"USD-BRL"}), now: now);
 
       // Assert
-      expect(result.getRight().toNullable()?.rates, hasLength(1));
-      verifyNever(() => repo.getCryptoPrice(any(), any()));
-    } );
-
-    test( 'should fetch only the prices, without calling the rates, when there is no currency pair', () async {
-      // Arrange
-      when(() => repo.getCryptoPrice(any(), any())).thenAnswer((invocation) async {
-        return right(buildCryptoPrice(invocation.positionalArguments.first as String, "BRL", "1000"));
-      });
-
-      // Act
-      final result = await useCase.getQuotes(const QuoteRequest(cryptoPairs: {btc, eth}), now: now);
-
-      // Assert
-      expect(result.getRight().toNullable()?.cryptoPrices.map((price) => price.ticker), unorderedEquals(["BTC", "ETH"]));
-      verifyNever(() => repo.getExchangeRates(any()));
-    } );
-
-    test( 'should keep what was fetched when the rates fail', () async {
-      // Arrange
-      when(() => repo.getExchangeRates(any())).thenAnswer((_) async => left(ServerFailure(unavailable)));
-      when(() => repo.getCryptoPrice(any(), any())).thenAnswer((_) async => right(buildCryptoPrice("BTC", "BRL", "500000")));
-
-      // Act
-      final result = await useCase.getQuotes(const QuoteRequest(currencyPairs: {"USD-BRL"}, cryptoPairs: {btc}), now: now);
-
-      // Assert
-      final snapshot = result.getRight().toNullable();
-      expect(snapshot?.rates, isEmpty);
-      expect(snapshot?.cryptoPrices, hasLength(1));
-    } );
-
-    test( 'should keep what was fetched when one price fails', () async {
-      // Arrange
-      when(() => repo.getExchangeRates(any())).thenAnswer((_) async => right([buildRate("USD", "BRL", "5.25")]));
-      when(() => repo.getCryptoPrice("BTC", "BRL")).thenAnswer((_) async => left(UnauthorizedFailure(unavailable)));
-      when(() => repo.getCryptoPrice("ETH", "BRL")).thenAnswer((_) async => right(buildCryptoPrice("ETH", "BRL", "20000")));
-
-      // Act
-      final result = await useCase.getQuotes(const QuoteRequest(currencyPairs: {"USD-BRL"}, cryptoPairs: {btc, eth}), now: now);
-
-      // Assert
-      final snapshot = result.getRight().toNullable();
-      expect(snapshot?.rates, hasLength(1));
-      expect(snapshot?.cryptoPrices.map((price) => price.ticker), ["ETH"]);
-    } );
-
-    test( 'should fail with the rates failure when everything failed', () async {
-      // Arrange
-      when(() => repo.getExchangeRates(any())).thenAnswer((_) async => left(ServerFailure(unavailable)));
-      when(() => repo.getCryptoPrice(any(), any())).thenAnswer((_) async => left(UnauthorizedFailure(unavailable)));
-
-      // Act
-      final result = await useCase.getQuotes(const QuoteRequest(currencyPairs: {"USD-BRL"}, cryptoPairs: {btc}), now: now);
-
-      // Assert
       expect(result.getLeft().toNullable(), isA<ServerFailure>());
+      verifyNever(() => repo.getLastRates(any()));
     } );
 
-    test( 'should fail with the price failure when only prices were asked and all failed', () async {
+    test( 'should fail with the rates failure', () async {
       // Arrange
-      when(() => repo.getCryptoPrice(any(), any())).thenAnswer((_) async => left(UnauthorizedFailure(unavailable)));
+      stubQuotes(repo, failure: UnauthorizedFailure(unavailable));
 
       // Act
-      final result = await useCase.getQuotes(const QuoteRequest(cryptoPairs: {btc}), now: now);
+      final result = await useCase.getQuotes(const QuoteRequest(currencyPairs: {"USD-BRL"}), now: now);
 
       // Assert
       expect(result.getLeft().toNullable(), isA<UnauthorizedFailure>());
     } );
-
-    test( 'should return an empty snapshot with the update time when nothing failed but nothing came', () async {
-      // Arrange
-      when(() => repo.getExchangeRates(any())).thenAnswer((_) async => right(<ExchangeRateEntity>[]));
-
-      // Act
-      final result = await useCase.getQuotes(const QuoteRequest(currencyPairs: {"USD-BRL"}), now: now);
-
-      // Assert
-      final snapshot = result.getRight().toNullable();
-      expect(snapshot?.isEmpty, isTrue);
-      expect(snapshot?.updatedAt, now);
-    } );
   } );
 
   group( 'QuoteUseCase.getMonthClosingRates', () {
+    void stubClosing( Either<Failure, ExchangeRateEntity?> response ) {
+      when(() => repo.getClosingRate(any(), startDate: any(named: "startDate"), endDate: any(named: "endDate")))
+          .thenAnswer((_) async => response);
+    }
+
     setUp( () {
-      when(() => repo.getClosingRates(any(), startDate: any(named: "startDate"), endDate: any(named: "endDate")))
-          .thenAnswer((_) async => right([buildRate("USD", "BRL", "5.70")]));
+      when(repo.getAvailablePairs).thenAnswer((_) async => right(testAvailablePairs));
+      stubClosing(right(buildRate("USD", "BRL", "5.70")));
     } );
 
     test( 'should return no rate without calling the repo when there is no pair', () async {
@@ -276,7 +296,7 @@ void main() {
 
       // Assert
       expect(result.getRight().toNullable(), [buildRate("USD", "BRL", "5.70")]);
-      verify(() => repo.getClosingRates(["USD-BRL"], startDate: "2026-02-01", endDate: "2026-02-28")).called(1);
+      verify(() => repo.getClosingRate("USD-BRL", startDate: "20260201", endDate: "20260228")).called(1);
     } );
 
     test( 'should end February on the 29th in a leap year', () async {
@@ -284,21 +304,61 @@ void main() {
       await useCase.getMonthClosingRates(["USD-BRL"], monthKey: "2028-02");
 
       // Assert
-      verify(() => repo.getClosingRates(["USD-BRL"], startDate: "2028-02-01", endDate: "2028-02-29")).called(1);
+      verify(() => repo.getClosingRate("USD-BRL", startDate: "20280201", endDate: "20280229")).called(1);
     } );
 
-    test( 'should end December on the 31st', () async {
+    test( 'should ask each pair on its own, ending December on the 31st', () async {
       // Act
       await useCase.getMonthClosingRates(["USD-BRL", "EUR-BRL"], monthKey: "2025-12");
 
       // Assert
-      verify(() => repo.getClosingRates(["USD-BRL", "EUR-BRL"], startDate: "2025-12-01", endDate: "2025-12-31")).called(1);
+      verify(() => repo.getClosingRate("USD-BRL", startDate: "20251201", endDate: "20251231")).called(1);
+      verify(() => repo.getClosingRate("EUR-BRL", startDate: "20251201", endDate: "20251231")).called(1);
     } );
 
-    test( 'should return the repo failure', () async {
+    test( 'should invert the opposite pair when only that one is quoted', () async {
       // Arrange
-      when(() => repo.getClosingRates(any(), startDate: any(named: "startDate"), endDate: any(named: "endDate")))
-          .thenAnswer((_) async => left(UnauthorizedFailure(unavailable)));
+      when(repo.getAvailablePairs).thenAnswer((_) async => right({"GBP-JPY"}));
+      stubClosing(right(buildRate("GBP", "JPY", "200")));
+
+      // Act
+      final result = await useCase.getMonthClosingRates(["JPY-GBP"], monthKey: "2026-02");
+
+      // Assert
+      final rate = result.getRight().toNullable()?.single;
+      expect(rate?.pair, "JPY-GBP");
+      expect(rate?.rateScaled, BigInt.from(500000));
+      verify(() => repo.getClosingRate("GBP-JPY", startDate: "20260201", endDate: "20260228")).called(1);
+    } );
+
+    test( 'should leave out a pair without rate in the month or not quoted at all', () async {
+      // Arrange
+      when(repo.getAvailablePairs).thenAnswer((_) async => right({"USD-BRL"}));
+      stubClosing(right(null));
+
+      // Act
+      final result = await useCase.getMonthClosingRates(["USD-BRL", "INR-JPY"], monthKey: "2026-02");
+
+      // Assert
+      expect(result.getRight().toNullable(), isEmpty);
+      verify(() => repo.getClosingRate(any(), startDate: any(named: "startDate"), endDate: any(named: "endDate"))).called(1);
+    } );
+
+    test( 'should return the failure of the available pairs', () async {
+      // Arrange
+      when(repo.getAvailablePairs).thenAnswer((_) async => left(ServerFailure(unavailable)));
+
+      // Act
+      final result = await useCase.getMonthClosingRates(["USD-BRL"], monthKey: "2026-02");
+
+      // Assert
+      expect(result.getLeft().toNullable(), isA<ServerFailure>());
+      verifyNever(() => repo.getClosingRate(any(), startDate: any(named: "startDate"), endDate: any(named: "endDate")));
+    } );
+
+    test( 'should return the repo failure when any pair fails', () async {
+      // Arrange
+      stubClosing(left(UnauthorizedFailure(unavailable)));
 
       // Act
       final result = await useCase.getMonthClosingRates(["USD-BRL"], monthKey: "2026-02");

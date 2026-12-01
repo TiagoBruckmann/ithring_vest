@@ -50,6 +50,37 @@ void main() {
       expect(model.destinationCoin?.decimalSeparator, ".");
     } );
 
+    test( 'should persist and read back the amount and the currency of the category', () {
+      // Arrange
+      final release = buildRelease(amount: 1000, coin: usd, categoryAmount: 5250, categoryCoin: brl);
+
+      // Act
+      final json = ReleaseModel.fromEntity(release).toJson();
+      final model = ReleaseModel.fromJson(json);
+
+      // Assert
+      expect(json["category_amount"], 5250);
+      expect(json["category_coin_acronym"], "BRL");
+      expect(json["category_coin_symbol"], "R\$");
+      expect(json["category_decimal_places"], 2);
+      expect(model.categoryAmount, 5250);
+      expect(model.categoryCoin?.acronym, "BRL");
+      expect(model.categoryCoin?.decimalSeparator, ",");
+    } );
+
+    test( 'should persist a transfer without category amount and currency', () {
+      // Arrange
+      final release = buildRelease(type: ReleaseTypeEnum.transfer, categoryId: "", destinationAccountId: "avenue", destinationAmount: 100, destinationCoin: usd);
+
+      // Act
+      final json = ReleaseModel.fromEntity(release).toJson();
+
+      // Assert
+      expect(json["category_amount"], 0);
+      expect(json["category_coin_acronym"], "");
+      expect(ReleaseModel.fromJson(json).categoryCoin, isNull);
+    } );
+
     test( 'should read a release without destination currency', () {
       // Act
       final model = ReleaseModel.fromJson(ReleaseModel.fromEntity(buildRelease()).toJson());

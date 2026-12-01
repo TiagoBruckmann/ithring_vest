@@ -245,19 +245,20 @@ extension GetItInjectableX on _i174.GetIt {
         ));
     gh.factory<_i584.CardUseCase>(
         () => _i584.CardUseCase(gh<_i156.CardRepo>()));
+    gh.lazySingleton<_i992.CategoryMobx>(() => _i992.CategoryMobx(
+          gh<_i999.CategoryUseCase>(),
+          gh<_i726.FinancialHealthUseCase>(),
+          gh<_i826.QuoteMobx>(),
+        ));
     gh.factory<_i528.ReleaseFormCubit>(() => _i528.ReleaseFormCubit(
           gh<_i402.ReleaseUseCase>(),
           gh<_i69.AccountUseCase>(),
           gh<_i584.CardUseCase>(),
           gh<_i999.CategoryUseCase>(),
           gh<_i1043.PaymentMethodUseCase>(),
+          gh<_i809.QuoteUseCase>(),
           gh<_i673.AccountAggregator>(),
           gh<_i729.AppClock>(),
-        ));
-    gh.lazySingleton<_i992.CategoryMobx>(() => _i992.CategoryMobx(
-          gh<_i999.CategoryUseCase>(),
-          gh<_i726.FinancialHealthUseCase>(),
-          gh<_i826.QuoteMobx>(),
         ));
     gh.lazySingleton<_i33.AccountMobx>(() => _i33.AccountMobx(
           gh<_i69.AccountUseCase>(),

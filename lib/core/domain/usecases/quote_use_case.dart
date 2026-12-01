@@ -9,8 +9,9 @@ import 'package:ithring_vest/core/domain/entities/exchange_rate_entity.dart';
 import 'package:ithring_vest/core/domain/entities/quote_request.dart';
 import 'package:ithring_vest/core/domain/entities/quote_snapshot.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
+import 'package:ithring_vest/core/domain/usecases/quote_converter.dart';
 
-/// Quotations (Brapi) used to convert currencies and value crypto accounts.
+/// Quotations (AwesomeAPI) used to convert currencies and value crypto accounts.
 @injectable
 class QuoteUseCase {
   final QuoteRepo _repo;
@@ -58,53 +59,134 @@ class QuoteUseCase {
     return QuoteRequest(currencyPairs: currencyPairs, cryptoPairs: cryptoPairs);
   }
 
-  /// Fetches every quotation of [request]. What was fetched is kept even when another part
-  /// failed; it fails only when nothing could be fetched.
+  /// Fetches every quotation of [request] in a single request, asking only the pairs the API
+  /// quotes. A currency pair the API does not quote is asked inverted (1 / rate) when only the
+  /// opposite pair exists; crypto is asked only directly. What the API does not quote at all
+  /// is left out ("no quotation").
   Future<Either<Failure, QuoteSnapshot>> getQuotes( QuoteRequest request, { required DateTime now } ) async {
     if ( request.isEmpty ) {
       return right(const QuoteSnapshot.empty());
     }
 
-    final ratesFuture = ( request.currencyPairs.isEmpty )
-        ? Future.value(right<Failure, List<ExchangeRateEntity>>(const []))
-        : _repo.getExchangeRates(request.currencyPairs.toList());
-    final pricesFuture = Future.wait(
-      request.cryptoPairs.map((pair) => _repo.getCryptoPrice(pair.ticker, pair.coinAcronym)),
+    final availableResponse = await _repo.getAvailablePairs();
+    if ( availableResponse case Left( value: final failure ) ) {
+      return left(failure);
+    }
+
+    final available = availableResponse.getOrElse(( _ ) => const {});
+    final currencyRoutes = _routes(request.currencyPairs, available, allowInverse: true);
+    final cryptoRoutes = _routes(
+      request.cryptoPairs.map((pair) => CryptoPriceEntity.keyOf(pair.ticker, pair.coinAcronym)),
+      available,
+      allowInverse: false,
     );
 
-    final ratesResponse = await ratesFuture;
-    final pricesResponses = await pricesFuture;
-
-    Failure? failure;
-    final rates = ratesResponse.fold(( error ) {
-      failure = error;
-      return const <ExchangeRateEntity>[];
-    }, ( rates ) => rates);
-
-    final List<CryptoPriceEntity> prices = [];
-    for ( final response in pricesResponses ) {
-      response.fold(( error ) => failure ??= error, prices.add);
+    final askedPairs = { for ( final route in [...currencyRoutes, ...cryptoRoutes] ) route.asked };
+    if ( askedPairs.isEmpty ) {
+      return right(QuoteSnapshot(updatedAt: now.toUtc()));
     }
 
-    final error = failure;
-    if ( rates.isEmpty && prices.isEmpty && error != null ) {
-      return left(error);
-    }
+    final ratesResponse = await _repo.getLastRates(askedPairs.toList());
+    return ratesResponse.map(( rates ) {
+      final ratesByPair = { for ( final rate in rates ) rate.pair: rate };
+      final prices = [
+        for ( final route in cryptoRoutes )
+          if ( ratesByPair[route.asked] case final rate? )
+            CryptoPriceEntity(ticker: rate.fromAcronym, coinAcronym: rate.toAcronym, priceScaled: rate.rateScaled, quotedAt: rate.quotedAt),
+      ];
 
-    return right(QuoteSnapshot(rates: rates, cryptoPrices: prices, updatedAt: now.toUtc()));
+      return QuoteSnapshot(rates: _resolve(currencyRoutes, ratesByPair), cryptoPrices: prices, updatedAt: now.toUtc());
+    });
   }
 
-  /// Closing rates of [pairs] in the budget month [monthKey] (`yyyy-MM`): the last business day
-  /// with a quotation in that month.
+  /// Closing rates of [pairs] in the budget month [monthKey] (`yyyy-MM`): the last rate of the
+  /// month, one request per pair (inverted when only the opposite pair is quoted). Fails when
+  /// any request fails; a pair without rate in the month is just left out.
   Future<Either<Failure, List<ExchangeRateEntity>>> getMonthClosingRates( List<String> pairs, { required String monthKey } ) async {
     if ( pairs.isEmpty ) {
       return right(const []);
     }
 
+    final availableResponse = await _repo.getAvailablePairs();
+    if ( availableResponse case Left( value: final failure ) ) {
+      return left(failure);
+    }
+
+    final routes = _routes(pairs, availableResponse.getOrElse(( _ ) => const {}), allowInverse: true);
+    final askedPairs = { for ( final route in routes ) route.asked }.toList();
+
     final firstDay = DateFormat("yyyy-MM").parseStrict(monthKey);
     final lastDay = DateTime(firstDay.year, firstDay.month + 1, 0);
-    final format = DateFormat("yyyy-MM-dd");
+    final format = DateFormat("yyyyMMdd");
 
-    return _repo.getClosingRates(pairs, startDate: format.format(firstDay), endDate: format.format(lastDay));
+    final responses = await Future.wait(askedPairs.map((pair) {
+      return _repo.getClosingRate(pair, startDate: format.format(firstDay), endDate: format.format(lastDay));
+    }));
+
+    final Map<String, ExchangeRateEntity> ratesByPair = {};
+    for ( final response in responses ) {
+      switch ( response ) {
+        case Left( value: final failure ):
+          return left(failure);
+        case Right( value: final rate? ):
+          ratesByPair[rate.pair] = rate;
+        case Right():
+          break;
+      }
+    }
+
+    return right(_resolve(routes, ratesByPair));
+  }
+
+  /// How each of [pairs] is asked: directly when [available], else (with [allowInverse]) by
+  /// the opposite pair. Pairs the API does not quote either way are left out.
+  static List<_Route> _routes( Iterable<String> pairs, Set<String> available, { required bool allowInverse } ) {
+    final List<_Route> routes = [];
+    for ( final pair in pairs ) {
+      if ( available.contains(pair) ) {
+        routes.add(( needed: pair, asked: pair, isInverse: false ));
+        continue;
+      }
+
+      final codes = pair.split("-");
+      final opposite = ExchangeRateEntity.pairOf(codes.last, codes.first);
+      if ( allowInverse && codes.length == 2 && available.contains(opposite) ) {
+        routes.add(( needed: pair, asked: opposite, isInverse: true ));
+      }
+    }
+
+    return routes;
+  }
+
+  /// Rates of the [routes] from the fetched [ratesByPair]; an inverse route turns the opposite
+  /// rate into 1 / rate (`QuoteConverter.invertRate`).
+  static List<ExchangeRateEntity> _resolve( List<_Route> routes, Map<String, ExchangeRateEntity> ratesByPair ) {
+    final List<ExchangeRateEntity> rates = [];
+    for ( final route in routes ) {
+      final rate = ratesByPair[route.asked];
+      if ( rate == null ) {
+        continue;
+      }
+
+      if ( !route.isInverse ) {
+        rates.add(rate);
+        continue;
+      }
+
+      final inverse = QuoteConverter.invertRate(rate.rateScaled);
+      if ( inverse != null ) {
+        rates.add(ExchangeRateEntity(
+          fromAcronym: rate.toAcronym,
+          toAcronym: rate.fromAcronym,
+          rateScaled: inverse,
+          quotedAt: rate.quotedAt,
+        ));
+      }
+    }
+
+    return rates;
   }
 }
+
+/// A pair the app needs and the pair asked to the API for it (the opposite one when inverted).
+typedef _Route = ({String needed, String asked, bool isInverse});

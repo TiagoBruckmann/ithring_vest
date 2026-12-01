@@ -7,7 +7,8 @@ class ReleaseAmountFieldWidget extends StatelessWidget {
   final Color color;
   final FormFieldValidator<String> validator;
   final String semanticsLabel;
-  const ReleaseAmountFieldWidget({ super.key, required this.controller, required this.color, required this.validator, required this.semanticsLabel });
+  final ValueChanged<String>? onChanged;
+  const ReleaseAmountFieldWidget({ super.key, required this.controller, required this.color, required this.validator, required this.semanticsLabel, this.onChanged });
 
   @override
   Widget build(BuildContext context) {
@@ -22,6 +23,7 @@ class ReleaseAmountFieldWidget extends StatelessWidget {
         keyboardType: TextInputType.number,
         textInputAction: TextInputAction.next,
         validator: validator,
+        onChanged: onChanged,
         style: theme.textTheme.headlineMedium?.copyWith(
           color: color,
           fontWeight: FontWeight.bold,

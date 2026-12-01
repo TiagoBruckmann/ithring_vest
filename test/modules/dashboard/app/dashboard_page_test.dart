@@ -200,7 +200,7 @@ void main() {
     testWidgets( 'should show a single patrimony in BRL and the quotation time when the USD rate is available', ( tester ) async {
       // Arrange
       when(() => env.accountUseCase.getUserAccounts()).thenAnswer((_) async => right(sampleWalletAccounts()));
-      when(() => env.quoteRepo.getExchangeRates(any())).thenAnswer((_) async => right([buildRate("USD", "BRL", "5")]));
+      stubQuotes(env.quoteRepo, rates: [buildRate("USD", "BRL", "5")]);
 
       // Act
       await pumpDashboard(tester);
@@ -227,7 +227,7 @@ void main() {
       expect(find.text("R\$ 2.300,00"), findsOneWidget);
       expect(find.text("USD: \$ 2,200.49"), findsOneWidget);
       expect(find.text("Cotação indisponível: outras moedas aparecem separadas"), findsOneWidget);
-      verify(() => env.quoteRepo.getExchangeRates(any())).called(1);
+      verify(() => env.quoteRepo.getLastRates(any())).called(1);
     } );
 
     testWidgets( 'should not show any quotation status when everything is in the user currency', ( tester ) async {

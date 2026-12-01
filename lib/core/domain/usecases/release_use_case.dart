@@ -125,11 +125,17 @@ class ReleaseUseCase {
   }
 
   String? _requireCategory( ReleaseEntity release ) {
-    if ( release.categoryId.trim().isEmpty ) {
+    if ( release.categoryId.trim().isEmpty || release.categoryCoin == null ) {
       return "validations.required.release_category";
     }
 
-    return null;
+    // In the same currency the category receives the amount itself; in another one, the value
+    // converted by the quotation (or informed by the user).
+    final isValid = release.isCrossCurrencyCategory
+        ? _isValidAmount(release.categoryAmount)
+        : release.categoryAmount == release.amount;
+
+    return isValid ? null : "validations.invalid.release_category_amount";
   }
 
   bool _isValidAmount( int amount ) => amount > 0 && amount <= CoinFormatter.maxAmountInCents;

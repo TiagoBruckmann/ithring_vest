@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
+import 'package:intl/intl.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/entities/card_entity.dart';
 import 'package:ithring_vest/core/domain/entities/coin_entity.dart';
 import 'package:ithring_vest/core/domain/usecases/release_use_case.dart';
+import 'package:ithring_vest/design_system/formatters/quote_formatter.dart';
 import 'package:ithring_vest/design_system/style/release_type_style.dart';
 import 'package:ithring_vest/design_system/widgets/app_icon_widget.dart';
 import 'package:ithring_vest/design_system/widgets/default_button.dart';
@@ -121,6 +123,7 @@ class _ReleaseFormWidgetState extends State<ReleaseFormWidget> {
               color: color,
               semanticsLabel: FlutterI18n.translate(context, "pages.releases.amount"),
               validator: ( value ) => _translate(cubit.validateAmount(value ?? "", coin)),
+              onChanged: ( _ ) => cubit.onAmountChanged(),
             ),
 
             if ( !type.isTransfer )
@@ -169,9 +172,7 @@ class _ReleaseFormWidgetState extends State<ReleaseFormWidget> {
                 const Center(child: CircularProgressIndicator())
               else if ( state.categoryOptions.isEmpty )
                 Text(
-                  FlutterI18n.translate(context, "pages.releases.no_categories", translationParams: {
-                    "coin": coin.acronym,
-                  }),
+                  FlutterI18n.translate(context, "pages.releases.no_categories"),
                   style: Theme.of(context).textTheme.bodyMedium,
                 )
               else
@@ -180,6 +181,17 @@ class _ReleaseFormWidgetState extends State<ReleaseFormWidget> {
                   selected: state.category,
                   color: color,
                   onSelected: cubit.selectCategory,
+                  coinBadgeOf: ( category ) {
+                    final acronym = ReleaseFormReadyState.coinOfCategory(category).acronym;
+                    return ( acronym == coin.acronym ) ? null : acronym;
+                  },
+                ),
+
+              if ( state.needsCategoryAmount )
+                _CategoryAmountSection(
+                  state: state,
+                  cubit: cubit,
+                  validateAmount: ( value ) => _translate(cubit.validateCategoryAmount(value ?? "", state.categoryCoin)),
                 ),
 
               if ( type.isExpense ) ...[
@@ -288,6 +300,67 @@ class _TransferSection extends StatelessWidget {
           ),
 
         ],
+
+      ],
+    );
+  }
+}
+
+/// Value of an expense or revenue in the currency of its category, pre-filled by the quotation.
+class _CategoryAmountSection extends StatelessWidget {
+  final ReleaseFormReadyState state;
+  final ReleaseFormCubit cubit;
+  final FormFieldValidator<String> validateAmount;
+  const _CategoryAmountSection({ required this.state, required this.cubit, required this.validateAmount });
+
+  String _helperText( BuildContext context ) {
+    final rate = state.categoryRate;
+    final categoryCoin = state.categoryCoin;
+    if ( rate == null ) {
+      return FlutterI18n.translate(context, "pages.releases.category_amount_no_rate", translationParams: {
+        "coin": categoryCoin.acronym,
+      });
+    }
+
+    return FlutterI18n.translate(context, "pages.releases.category_amount_rate", translationParams: {
+      "rate": QuoteFormatter.rateLabel(
+        rate,
+        leftSymbol: categoryCoin.symbol,
+        thousandSeparator: categoryCoin.thousandSeparator,
+        decimalSeparator: categoryCoin.decimalSeparator,
+        decimalPlaces: categoryCoin.decimalPlaces,
+      ),
+      "time": DateFormat("HH:mm").format(rate.quotedAt.toLocal()),
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+
+        const _SectionTitle( text: "pages.releases.category_amount" ),
+
+        if ( state.isLoadingCategoryRate )
+          const Center(child: CircularProgressIndicator())
+        else
+          Semantics(
+            textField: true,
+            label: FlutterI18n.translate(context, "pages.releases.category_amount"),
+            child: TextFormField(
+              key: ObjectKey(state.categoryAmountController),
+              controller: state.categoryAmountController,
+              keyboardType: TextInputType.number,
+              validator: validateAmount,
+              onChanged: ( _ ) => cubit.onCategoryAmountEdited(),
+              decoration: InputDecoration(
+                helperText: _helperText(context),
+                helperMaxLines: 3,
+              ),
+            ),
+          ),
 
       ],
     );

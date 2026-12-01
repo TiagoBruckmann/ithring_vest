@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ithring_vest/core/data/exceptions/exception.dart';
-import 'package:ithring_vest/core/data/model/crypto_price_model.dart';
 import 'package:ithring_vest/core/data/model/exchange_rate_model.dart';
 import 'package:ithring_vest/core/data/repositories/quote_repo.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
@@ -16,7 +15,6 @@ void main() {
   const key = "toast.error.quote_unavailable";
 
   final rate = ExchangeRateModel.fromEntity(buildRate("USD", "BRL", "5.25"));
-  final price = CryptoPriceModel(ticker: "BTC", coinAcronym: "BRL", priceScaled: BigInt.from(100), quotedAt: quoteTime);
 
   /// Every exception the data source throws and the failure the repo must return.
   final Map<String, ( Exception, Matcher )> mapping = {
@@ -30,25 +28,25 @@ void main() {
     repo = QuoteRepoImpl(dataSource);
   } );
 
-  group( 'QuoteRepoImpl.getExchangeRates', () {
-    test( 'should return the rates of the data source', () async {
+  group( 'QuoteRepoImpl.getAvailablePairs', () {
+    test( 'should return the pairs of the data source', () async {
       // Arrange
-      when(() => dataSource.getExchangeRates(["USD-BRL"])).thenAnswer((_) async => [rate]);
+      when(() => dataSource.getAvailablePairs()).thenAnswer((_) async => {"USD-BRL"});
 
       // Act
-      final result = await repo.getExchangeRates(["USD-BRL"]);
+      final result = await repo.getAvailablePairs();
 
       // Assert
-      expect(result.getRight().toNullable(), [rate]);
+      expect(result.getRight().toNullable(), {"USD-BRL"});
     } );
 
     mapping.forEach(( name, entry ) {
       test( 'should return the mapped failure when the data source throws $name', () async {
         // Arrange
-        when(() => dataSource.getExchangeRates(any())).thenThrow(entry.$1);
+        when(() => dataSource.getAvailablePairs()).thenThrow(entry.$1);
 
         // Act
-        final result = await repo.getExchangeRates(["USD-BRL"]);
+        final result = await repo.getAvailablePairs();
 
         // Assert
         expect(result.getLeft().toNullable(), entry.$2);
@@ -57,39 +55,13 @@ void main() {
     });
   } );
 
-  group( 'QuoteRepoImpl.getCryptoPrice', () {
-    test( 'should return the price of the data source', () async {
+  group( 'QuoteRepoImpl.getLastRates', () {
+    test( 'should return the rates of the data source', () async {
       // Arrange
-      when(() => dataSource.getCryptoPrice("BTC", "BRL")).thenAnswer((_) async => price);
+      when(() => dataSource.getLastRates(["USD-BRL"])).thenAnswer((_) async => [rate]);
 
       // Act
-      final result = await repo.getCryptoPrice("BTC", "BRL");
-
-      // Assert
-      expect(result.getRight().toNullable(), price);
-    } );
-
-    mapping.forEach(( name, entry ) {
-      test( 'should return the mapped failure when the data source throws $name', () async {
-        // Arrange
-        when(() => dataSource.getCryptoPrice(any(), any())).thenThrow(entry.$1);
-
-        // Act
-        final result = await repo.getCryptoPrice("BTC", "BRL");
-
-        // Assert
-        expect(result.getLeft().toNullable(), entry.$2);
-      } );
-    });
-  } );
-
-  group( 'QuoteRepoImpl.getClosingRates', () {
-    test( 'should forward the period and return the rates of the data source', () async {
-      // Arrange
-      when(() => dataSource.getClosingRates(["USD-BRL"], startDate: "2026-02-01", endDate: "2026-02-28")).thenAnswer((_) async => [rate]);
-
-      // Act
-      final result = await repo.getClosingRates(["USD-BRL"], startDate: "2026-02-01", endDate: "2026-02-28");
+      final result = await repo.getLastRates(["USD-BRL"]);
 
       // Assert
       expect(result.getRight().toNullable(), [rate]);
@@ -98,13 +70,53 @@ void main() {
     mapping.forEach(( name, entry ) {
       test( 'should return the mapped failure when the data source throws $name', () async {
         // Arrange
-        when(() => dataSource.getClosingRates(any(), startDate: any(named: "startDate"), endDate: any(named: "endDate"))).thenThrow(entry.$1);
+        when(() => dataSource.getLastRates(any())).thenThrow(entry.$1);
 
         // Act
-        final result = await repo.getClosingRates(["USD-BRL"], startDate: "2026-02-01", endDate: "2026-02-28");
+        final result = await repo.getLastRates(["USD-BRL"]);
 
         // Assert
         expect(result.getLeft().toNullable(), entry.$2);
+        expect(result.getLeft().toNullable()?.message, key);
+      } );
+    });
+  } );
+
+  group( 'QuoteRepoImpl.getClosingRate', () {
+    test( 'should return the closing rate of the data source', () async {
+      // Arrange
+      when(() => dataSource.getClosingRate("USD-BRL", startDate: "20261001", endDate: "20261031")).thenAnswer((_) async => rate);
+
+      // Act
+      final result = await repo.getClosingRate("USD-BRL", startDate: "20261001", endDate: "20261031");
+
+      // Assert
+      expect(result.getRight().toNullable(), rate);
+    } );
+
+    test( 'should return no rate when the period has none', () async {
+      // Arrange
+      when(() => dataSource.getClosingRate(any(), startDate: any(named: "startDate"), endDate: any(named: "endDate"))).thenAnswer((_) async => null);
+
+      // Act
+      final result = await repo.getClosingRate("USD-BRL", startDate: "20261001", endDate: "20261031");
+
+      // Assert
+      expect(result.isRight(), isTrue);
+      expect(result.getRight().toNullable(), isNull);
+    } );
+
+    mapping.forEach(( name, entry ) {
+      test( 'should return the mapped failure when the data source throws $name', () async {
+        // Arrange
+        when(() => dataSource.getClosingRate(any(), startDate: any(named: "startDate"), endDate: any(named: "endDate"))).thenThrow(entry.$1);
+
+        // Act
+        final result = await repo.getClosingRate("USD-BRL", startDate: "20261001", endDate: "20261031");
+
+        // Assert
+        expect(result.getLeft().toNullable(), entry.$2);
+        expect(result.getLeft().toNullable()?.message, key);
       } );
     });
   } );

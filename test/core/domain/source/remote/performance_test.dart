@@ -23,20 +23,20 @@ void main() {
       final performance = Performance();
 
       // Act
-      final metric = performance.newHttpMetric( 'https://brapi.dev/api/quote', HttpMethod.Get );
+      final metric = performance.newHttpMetric( 'https://economia.awesomeapi.com.br/json/last/USD-BRL', HttpMethod.Get );
       await pumpEventQueue();
 
       // Assert
       expect( metric, isA<HttpMetric>() );
       expect( firebase.loggedEventNames, ['http_request_Get'] );
-      expect( firebase.lastEventParameters['data'], 'https://brapi.dev/api/quote' );
+      expect( firebase.lastEventParameters['data'], 'https://economia.awesomeapi.com.br/json/last/USD-BRL' );
     } );
 
     test(
       'should log the request event with a valid analytics name (letters, numbers and "_")',
       () async {
         // Act
-        Performance().newHttpMetric( 'https://brapi.dev/api/quote', HttpMethod.Get );
+        Performance().newHttpMetric( 'https://economia.awesomeapi.com.br/json/last/USD-BRL', HttpMethod.Get );
         await pumpEventQueue();
 
         // Assert

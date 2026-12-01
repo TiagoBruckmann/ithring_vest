@@ -235,4 +235,48 @@ void main() {
       expect(result, BigInt.zero);
     } );
   } );
+
+  group( 'QuoteConverter.invertRate', () {
+    BigInt scaled( String value ) => QuoteConverter.parseScaled(value) ?? BigInt.zero;
+
+    test( 'should return 1 / rate at the same scale', () {
+      // Act / Assert
+      expect(QuoteConverter.invertRate(scaled("5")), scaled("0.2"));
+      expect(QuoteConverter.invertRate(scaled("0.2")), scaled("5"));
+      expect(QuoteConverter.invertRate(scaled("1")), scaled("1"));
+    } );
+
+    test( 'should round the 8th decimal place half to even', () {
+      // Act / Assert
+      // 1 / 3 = 0.333333333... -> 0.33333333 (below the half, down)
+      expect(QuoteConverter.invertRate(scaled("3")), scaled("0.33333333"));
+      // 1 / 6 = 0.1666666666... -> 0.16666667 (above the half, up)
+      expect(QuoteConverter.invertRate(scaled("6")), scaled("0.16666667"));
+      // 1 / 1.6 = 0.625 exactly; 1 / 32 = 0.03125 exactly
+      expect(QuoteConverter.invertRate(scaled("1.6")), scaled("0.625"));
+      expect(QuoteConverter.invertRate(scaled("32")), scaled("0.03125"));
+      // 1 / 400000000 = 0.0000000025 -> 0.25 of the last place, rounds to zero -> null
+      expect(QuoteConverter.invertRate(scaled("400000000")), isNull);
+      // 1 / 133333333.33333333 ~ 0.0000000075 -> 0.00000001
+      expect(QuoteConverter.invertRate(scaled("133333333.33333333")), scaled("0.00000001"));
+    } );
+
+    test( 'should invert the rate of an expensive asset with the remaining precision', () {
+      // Act / Assert
+      // 1 BRL in BTC at R$ 370.891,00 = 0.0000026962...
+      expect(QuoteConverter.invertRate(scaled("370891")), scaled("0.00000270"));
+    } );
+
+    for ( final invalid in ["0", "-1"] ) {
+      test( 'should return null when the rate is $invalid', () {
+        // Act / Assert
+        expect(QuoteConverter.invertRate(BigInt.parse(invalid)), isNull);
+      } );
+    }
+
+    test( 'should return null when the inverse rounds to zero', () {
+      // Act / Assert
+      expect(QuoteConverter.invertRate(scaled("300000000000")), isNull);
+    } );
+  } );
 }

@@ -14,7 +14,7 @@ void main() {
 
   late AppHarness app;
 
-  /// USD -> BRL at 5.25 (Brapi bid price), taken now.
+  /// USD -> BRL at 5.25 (AwesomeAPI bid), taken now.
   ExchangeRateEntity usdToBrl() {
     return ExchangeRateEntity(
       fromAcronym: "USD",
@@ -43,7 +43,7 @@ void main() {
   group( 'Quotes flow', () {
     testWidgets( 'should show a single patrimony in the user currency when the rate is available', ( tester ) async {
       // Arrange
-      when(() => app.quoteRepo.getExchangeRates(any())).thenAnswer((_) async => right([usdToBrl()]));
+      when(() => app.quoteRepo.getLastRates(any())).thenAnswer((_) async => right([usdToBrl()]));
 
       // Act
       await pumpIthringVestApp(tester);
@@ -53,14 +53,31 @@ void main() {
       expect(find.text(formatCoin(252500)), findsOneWidget);
       expect(find.textContaining("USD:"), findsNothing);
       expect(find.textContaining(tr("quotes.updated_at", params: {"time": ""})), findsOneWidget);
-      verify(() => app.quoteRepo.getExchangeRates(["USD-BRL"])).called(1);
+      verify(() => app.quoteRepo.getLastRates(["USD-BRL"])).called(1);
+
+      await finishFlow(tester);
+    } );
+
+    testWidgets( 'should show the current rate of the account in another currency in the wallet without fetching again', ( tester ) async {
+      // Arrange
+      when(() => app.quoteRepo.getLastRates(any())).thenAnswer((_) async => right([usdToBrl()]));
+      await pumpIthringVestApp(tester);
+
+      // Act
+      await tapVisible(tester, find.text(tr("shared.bottom_bar.wallet")));
+
+      // Assert
+      expect(find.text(tr("pages.wallet.accounts.exchange_rate")), findsOneWidget);
+      expect(find.text("1 USD = ${formatCoin(525)}"), findsOneWidget);
+      expect(find.textContaining(tr("quotes.updated_at", params: {"time": ""})), findsOneWidget);
+      verify(() => app.quoteRepo.getLastRates(any())).called(1);
 
       await finishFlow(tester);
     } );
 
     testWidgets( 'should keep the other currency apart and tell the quotation is unavailable when it fails', ( tester ) async {
       // Arrange
-      when(() => app.quoteRepo.getExchangeRates(any())).thenAnswer((_) async => left(ServerFailure("toast.error.quote_unavailable")));
+      when(() => app.quoteRepo.getLastRates(any())).thenAnswer((_) async => left(ServerFailure("toast.error.quote_unavailable")));
 
       // Act
       await pumpIthringVestApp(tester);

@@ -135,7 +135,7 @@ void main() {
     test( 'should convert the categories in another currency when the quotation arrives', () async {
       // Arrange
       final quoteRepo = MockQuoteRepo();
-      when(() => quoteRepo.getExchangeRates(any())).thenAnswer((_) async => right([buildRate("USD", "BRL", "5")]));
+      stubQuotes(quoteRepo, rates: [buildRate("USD", "BRL", "5")]);
       final quoteMobx = buildQuoteMobx(repo: quoteRepo, clock: FixedClock(DateTime(2026, 11, 19, 12, 30)));
       store = CategoryMobx(categoryUseCase, const FinancialHealthUseCase(), quoteMobx);
       when(() => categoryUseCase.getUserCategories()).thenAnswer((_) async => right([

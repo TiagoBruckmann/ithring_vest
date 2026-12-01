@@ -156,7 +156,7 @@ class AppHarness {
       ..registerFactory<LoginCubit>(() => LoginCubit(getIt(), getIt()))
       ..registerFactory<RegisterCubit>(() => RegisterCubit(getIt(), getIt(), getIt(), getIt(), getIt()))
       ..registerFactory<CategoryFormCubit>(() => CategoryFormCubit(getIt(), getIt()))
-      ..registerFactory<ReleaseFormCubit>(() => ReleaseFormCubit(getIt(), getIt(), getIt(), getIt(), getIt(), getIt(), getIt()))
+      ..registerFactory<ReleaseFormCubit>(() => ReleaseFormCubit(getIt(), getIt(), getIt(), getIt(), getIt(), QuoteUseCase(quoteRepo), getIt(), getIt()))
       ..registerFactory<ReleaseListCubit>(() => ReleaseListCubit(getIt(), getIt()))
       ..registerFactory<AnalysisCubit>(() => AnalysisCubit(getIt()));
   }
@@ -178,8 +178,8 @@ class AppHarness {
 
     when(coinUseCase.getCoins).thenAnswer((_) async => right([brl, usd]));
     // No quotation by default: other currencies stay apart.
-    when(() => quoteRepo.getExchangeRates(any())).thenAnswer((_) async => left(UnauthorizedFailure("toast.error.quote_unavailable")));
-    when(() => quoteRepo.getCryptoPrice(any(), any())).thenAnswer((_) async => left(UnauthorizedFailure("toast.error.quote_unavailable")));
+    when(quoteRepo.getAvailablePairs).thenAnswer((_) async => right(const {"USD-BRL", "BRL-USD", "BTC-BRL", "ETH-BRL"}));
+    when(() => quoteRepo.getLastRates(any())).thenAnswer((_) async => left(UnauthorizedFailure("toast.error.quote_unavailable")));
     when(typeAccountUseCase.getUserRegisterTypeAccounts).thenAnswer((_) async => right(typeAccounts));
     when(typeAccountUseCase.getAllTypeAccounts).thenAnswer((_) async => right(typeAccounts));
 

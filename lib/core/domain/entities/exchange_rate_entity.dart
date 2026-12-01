@@ -16,7 +16,7 @@ class ExchangeRateEntity extends Equatable {
     required this.quotedAt,
   });
 
-  /// Pair in the Brapi format, e.g. "USD-BRL".
+  /// Pair in the AwesomeAPI format, e.g. "USD-BRL".
   static String pairOf( String fromAcronym, String toAcronym ) => "${fromAcronym.trim()}-${toAcronym.trim()}";
 
   String get pair => pairOf(fromAcronym, toAcronym);

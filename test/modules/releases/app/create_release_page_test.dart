@@ -6,6 +6,7 @@ import 'package:fpdart/fpdart.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ithring_vest/core/domain/entities/card_entity.dart';
 import 'package:ithring_vest/core/domain/entities/category_entity.dart';
+import 'package:ithring_vest/core/domain/entities/quote_snapshot.dart';
 import 'package:ithring_vest/core/domain/entities/release_entity.dart';
 import 'package:ithring_vest/core/domain/enums/release_type_enum.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
@@ -20,6 +21,7 @@ import '../../../helpers/fixtures/domain_fixtures.dart';
 import '../../../helpers/fixtures/modules_fixtures.dart';
 import '../../../helpers/fixtures/release_fixtures.dart';
 import '../../../helpers/modules_test_helpers.dart';
+import '../../../helpers/quote_helpers.dart';
 
 void main() {
   late ModulesTestEnv env;
@@ -80,8 +82,12 @@ void main() {
       expect(find.text("R\$ 0,00"), findsOneWidget);
       expect(find.text("Adicionar parcelamento (em breve)"), findsOneWidget);
       expect(find.text("Moradia"), findsOneWidget);
-      expect(find.text("Viagem"), findsNothing);
+      // A category in another currency is offered, marked with its ISO code.
+      expect(find.text("Viagem"), findsOneWidget);
+      expect(find.text("USD"), findsOneWidget);
+      expect(find.bySemanticsLabel("Viagem (USD)"), findsOneWidget);
       expect(find.text("Salário"), findsNothing);
+      expect(find.text("Valor na moeda da categoria"), findsNothing);
       expect(find.text("Pix"), findsOneWidget);
       expect(find.text("Nubank"), findsOneWidget);
       expect(find.text("Hoje"), findsOneWidget);
@@ -352,7 +358,7 @@ void main() {
 
       // Assert
       expect(find.text("Nenhuma conta ativa disponível."), findsOneWidget);
-      expect(find.text("Nenhuma categoria deste tipo em BRL no mês. Crie uma em Categorias."), findsOneWidget);
+      expect(find.text("Nenhuma categoria deste tipo no mês. Crie uma em Categorias."), findsOneWidget);
       expect(find.text("Saldo após lançamento"), findsNothing);
 
       // Act
@@ -360,6 +366,95 @@ void main() {
 
       // Assert
       expect(find.text("Nenhum cartão ativo disponível."), findsOneWidget);
+    } );
+  } );
+
+  group( 'CreateReleasePage (category in another currency)', () {
+    testWidgets( 'should ask the value in the category currency when there is no quotation', ( tester ) async {
+      // Arrange
+      await openPage(tester);
+
+      // Act
+      await tapVisible(tester, find.text("Viagem"));
+
+      // Assert
+      expect(find.text("Valor na moeda da categoria"), findsOneWidget);
+      expect(find.text("Cotação indisponível: informe quanto o lançamento vale em USD."), findsOneWidget);
+      expect(find.text("\$ 0.00"), findsOneWidget);
+    } );
+
+    testWidgets( 'should validate and register the value informed in the category currency', ( tester ) async {
+      // Arrange
+      await openPage(tester);
+      await tapVisible(tester, find.text("Viagem"));
+      await fillExpense(tester);
+
+      // Act: no value in USD yet
+      await tapVisible(tester, find.text("Registrar despesa"));
+
+      // Assert
+      expect(find.text("O valor na moeda da categoria deve ser maior que 0."), findsOneWidget);
+      verifyNever(() => env.releaseUseCase.createRelease(any()));
+      await dismissToasts(tester);
+
+      // Act
+      await tester.enterText(field(2), "385");
+      await tester.pumpAndSettle();
+      await tapVisible(tester, find.text("Registrar despesa"));
+
+      // Assert
+      final release = savedRelease();
+      expect(release.amount, 1999);
+      expect(release.coin.acronym, "BRL");
+      expect(release.categoryId, "travel");
+      expect(release.categoryAmount, 385);
+      expect(release.categoryCoin?.acronym, "USD");
+      await dismissToasts(tester);
+    } );
+
+    testWidgets( 'should pre-fill the converted value and show the quotation', ( tester ) async {
+      // Arrange
+      env.quoteMobx.snapshot = QuoteSnapshot(rates: [buildRate("BRL", "USD", "0.20", quotedAt: DateTime(2026, 11, 15, 9, 45))]);
+      await openPage(tester);
+      await tapVisible(tester, find.text("Viagem"));
+
+      // Act
+      await tester.enterText(field(0), "1999");
+      await tester.pumpAndSettle();
+
+      // Assert: R$ 19,99 x 0.20 = US$ 3.998 -> 4.00 (half-even)
+      expect(find.text("\$ 4.00"), findsOneWidget);
+      expect(find.text("Convertido pela cotação (1 BRL = \$ 0.20, às 09:45). Ajuste se o valor cobrado foi outro."), findsOneWidget);
+
+      // Act: the user adjusts the value; a new amount no longer replaces it
+      await tester.enterText(field(2), "410");
+      await tester.enterText(field(0), "2999");
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text("\$ 4.10"), findsOneWidget);
+    } );
+
+    testWidgets( 'should show a loading while the quotation of the pair is fetched', ( tester ) async {
+      // Arrange
+      final completer = Completer<Either<Failure, Set<String>>>();
+      when(env.quoteRepo.getAvailablePairs).thenAnswer((_) => completer.future);
+      await openPage(tester);
+
+      // Act (the progress indicator never settles)
+      await tester.tap(find.text("Viagem"));
+      await tester.pump();
+
+      // Assert
+      expect(find.text("Valor na moeda da categoria"), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      // Act
+      completer.complete(left(ServerFailure("toast.error.server")));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.byType(CircularProgressIndicator), findsNothing);
     } );
   } );
 

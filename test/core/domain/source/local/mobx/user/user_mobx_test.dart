@@ -215,7 +215,7 @@ void main() {
       categoryMobx = CategoryMobx(categoryUseCase, healthUseCase, quoteMobx);
       store = UserMobx(accountMobx, categoryMobx, cardMobx, releaseMobx, quoteMobx, healthUseCase, authUseCase);
       runInAction(() => store.user = buildUser());
-      when(() => quoteRepo.getExchangeRates(any())).thenAnswer((_) async => right([buildRate("USD", "BRL", "5")]));
+      stubQuotes(quoteRepo, rates: [buildRate("USD", "BRL", "5")]);
     } );
 
     test( 'should load the quotations needed by the accounts and categories after the data', () async {
@@ -229,7 +229,7 @@ void main() {
       await store.loadUserData();
 
       // Assert
-      final pairs = verify(() => quoteRepo.getExchangeRates(captureAny())).captured.single as List<String>;
+      final pairs = verify(() => quoteRepo.getLastRates(captureAny())).captured.single as List<String>;
       expect(pairs, unorderedEquals(["USD-BRL", "EUR-BRL"]));
       expect(quoteMobx.updatedAt, quoteNow.toUtc());
       // The patrimony is rebuilt with the quotation.
@@ -239,7 +239,7 @@ void main() {
     test( 'should not fetch the quotations again inside the TTL, but retry a failure when forced', () async {
       // Arrange
       stubData(categories: [], accounts: [buildAccount(id: "usd", coin: usd)]);
-      when(() => quoteRepo.getExchangeRates(any())).thenAnswer((_) async => left(ServerFailure("toast.error.quote_unavailable")));
+      stubQuotes(quoteRepo, failure: ServerFailure("toast.error.quote_unavailable"));
       await store.loadUserData();
 
       // Act
@@ -247,7 +247,7 @@ void main() {
       await store.loadUserData(forceRefresh: true);
 
       // Assert
-      verify(() => quoteRepo.getExchangeRates(any())).called(2);
+      verify(() => quoteRepo.getLastRates(any())).called(2);
       expect(quoteMobx.hasFailed, isTrue);
     } );
 
@@ -282,7 +282,7 @@ void main() {
 
     test( 'should ignore a reserve in another currency without quotation', () async {
       // Arrange
-      when(() => quoteRepo.getExchangeRates(any())).thenAnswer((_) async => left(UnauthorizedFailure("toast.error.quote_unavailable")));
+      stubQuotes(quoteRepo, failure: UnauthorizedFailure("toast.error.quote_unavailable"));
       stubData(
         categories: [
           const CategoryEntity("salary", "salary", null, true, false, 0, 100000, 0, 2),

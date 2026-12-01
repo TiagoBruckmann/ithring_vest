@@ -2,7 +2,7 @@ import 'package:ithring_vest/design_system/formatters/coin_formatter.dart';
 
 /// The single place where quotations are applied to money.
 ///
-/// Quotations come from the Brapi as decimals; they are kept as integers scaled by
+/// Quotations come from the AwesomeAPI as decimals; they are kept as integers scaled by
 /// [scaleFactor] (8 decimal places, more digits are truncated) and every multiplication uses
 /// `BigInt`, so no `double` touches money. Results are rounded half-even (banker's rounding) to
 /// the minor unit (value x 100, the same scale of the [CoinFormatter]).
@@ -44,6 +44,18 @@ abstract final class QuoteConverter {
   static int? convert( int amountInCents, BigInt rateScaled ) {
     final result = divideHalfEven(BigInt.from(amountInCents) * rateScaled, scaleFactor);
     return _toAmount(result);
+  }
+
+  /// Inverse of [rateScaled] (1 / rate), kept at the same scale and rounded half-even: the rate
+  /// of the opposite pair when only that one is quoted. Null when the rate is not positive or
+  /// the inverse rounds to zero (it would convert everything to zero).
+  static BigInt? invertRate( BigInt rateScaled ) {
+    if ( rateScaled <= BigInt.zero ) {
+      return null;
+    }
+
+    final inverse = divideHalfEven(scaleFactor * scaleFactor, rateScaled);
+    return ( inverse == BigInt.zero ) ? null : inverse;
   }
 
   /// Market value, in minor units, of [quantity] units priced at [priceScaled] each.

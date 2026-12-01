@@ -47,6 +47,41 @@ void main() {
     );
   }
 
+  group( 'ReleaseUseCase.createRelease category amount', () {
+    test( 'should save a release in a category of another currency with a valid amount', () async {
+      // Arrange
+      final release = buildRelease(amount: 1000, coin: usd, categoryAmount: 5000, categoryCoin: brl);
+
+      // Act
+      final result = await useCase.createRelease(release);
+
+      // Assert
+      expect(result.isRight(), isTrue);
+      verify(() => repo.createRelease(release)).called(1);
+    } );
+
+    test( 'should accept the maximum amount in the category currency', () async {
+      final result = await useCase.createRelease(buildRelease(amount: 1000, coin: usd, categoryAmount: CoinFormatter.maxAmountInCents, categoryCoin: brl));
+      expect(result.isRight(), isTrue);
+    } );
+
+    test( 'should refuse a zero, negative or above the maximum amount in another currency', () async {
+      await expectRefused(buildRelease(coin: usd, categoryAmount: 0, categoryCoin: brl), "validations.invalid.release_category_amount");
+      await expectRefused(buildRelease(coin: usd, categoryAmount: -1, categoryCoin: brl), "validations.invalid.release_category_amount");
+      await expectRefused(buildRelease(coin: usd, categoryAmount: CoinFormatter.maxAmountInCents + 1, categoryCoin: brl), "validations.invalid.release_category_amount");
+    } );
+
+    test( 'should refuse a category amount different from the amount in the same currency', () async {
+      await expectRefused(buildRelease(categoryAmount: 3400), "validations.invalid.release_category_amount");
+      await expectRefused(buildRelease(type: ReleaseTypeEnum.revenue, categoryAmount: 0), "validations.invalid.release_category_amount");
+    } );
+
+    test( 'should require the currency of the category', () async {
+      final release = ReleaseEntity(type: ReleaseTypeEnum.expense, description: "Almoço", amount: 3500, date: releaseNow, coin: brl, accountId: "checking", categoryId: "house", paymentMethodId: "pix", categoryAmount: 3500);
+      await expectRefused(release, "validations.required.release_category");
+    } );
+  } );
+
   group( 'ReleaseUseCase.validateDescription', () {
     test( 'should accept 1 to 100 characters, ignoring the surrounding spaces', () {
       // Act / Assert

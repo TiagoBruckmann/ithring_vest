@@ -569,8 +569,7 @@ void main() {
       quoteRepo = MockQuoteRepo();
       quoteMobx = buildQuoteMobx(repo: quoteRepo, clock: FixedClock(DateTime(2026, 11, 19, 12, 30)));
       store = AccountMobx(accountUseCase, typeAccountUseCase, coinUseCase, aggregator, quoteMobx);
-      when(() => quoteRepo.getExchangeRates(any())).thenAnswer((_) async => right([buildRate("USD", "BRL", "5.25")]));
-      when(() => quoteRepo.getCryptoPrice(any(), any())).thenAnswer((_) async => right(buildCryptoPrice("BTC", "BRL", "500000")));
+      stubQuotes(quoteRepo, rates: [buildRate("USD", "BRL", "5.25"), buildRate("BTC", "BRL", "500000")]);
     } );
 
     Future<void> loadQuotes() {

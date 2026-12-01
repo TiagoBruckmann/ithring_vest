@@ -48,5 +48,5 @@ class FakeConnectionMobx extends ConnectionMobx {
 
 }
 
-/// Quotations (Brapi): the real QuoteUseCase runs over this mocked repo.
+/// Quotations (AwesomeAPI): the real QuoteUseCase runs over this mocked repo.
 class MockQuoteRepo extends Mock implements QuoteRepo {}
