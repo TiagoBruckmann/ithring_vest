@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ithring_vest/core/domain/entities/coin_entity.dart';
 import 'package:ithring_vest/core/domain/entities/release_entity.dart';
+import 'package:ithring_vest/core/domain/enums/investment_operation_enum.dart';
 import 'package:ithring_vest/core/domain/enums/release_type_enum.dart';
 
 import '../../../helpers/fixtures/coin_fixtures.dart';
@@ -107,12 +108,57 @@ void main() {
     } );
   } );
 
+  group( 'ReleaseEntity investment', () {
+    test( 'should debit the account on a purchase and credit it on a sale, without category or card', () {
+      // Arrange
+      final purchase = buildInvestment();
+      final sale = buildInvestment(operation: InvestmentOperationEnum.sell);
+
+      // Assert
+      expect(purchase.accountDeltas, {"checking": -50000});
+      expect(sale.accountDeltas, {"checking": 50000});
+      expect(purchase.cardDelta, 0);
+      expect(purchase.categoryDelta, 0);
+    } );
+
+    test( 'should count a purchase as invested and a sale as redeemed', () {
+      // Act / Assert
+      expect(buildInvestment().investedAmount, 50000);
+      expect(buildInvestment(operation: InvestmentOperationEnum.sell).investedAmount, -50000);
+      expect(buildRelease().investedAmount, 0);
+    } );
+
+    test( 'should be cross-currency only for an asset in another ISO currency', () {
+      // Act / Assert
+      expect(buildInvestment().isCrossCurrencyAsset, isFalse);
+      expect(buildInvestment(assetCoin: usd, assetAmount: 1000).isCrossCurrencyAsset, isTrue);
+      expect(buildRelease().isCrossCurrencyAsset, isFalse);
+      expect(buildInvestment().isCrossCurrencyCategory, isFalse);
+    } );
+
+    test( 'should default to a purchase without asset for the other releases', () {
+      // Arrange
+      final expense = buildRelease();
+
+      // Assert
+      expect(expense.operation, InvestmentOperationEnum.buy);
+      expect(expense.assetAccountId, "");
+      expect(expense.assetAmount, 0);
+      expect(expense.assetCoin, isNull);
+      expect(expense.quantity, 0);
+    } );
+  } );
+
   group( 'ReleaseEntity equality', () {
     test( 'should compare by value', () {
       // Act / Assert
       expect(buildRelease(), buildRelease());
       expect(buildRelease() == buildRelease(amount: 1), isFalse);
       expect(buildRelease().toString(), "ReleaseEntity(release, expense)");
+      expect(buildInvestment(), buildInvestment());
+      expect(buildInvestment() == buildInvestment(quantity: 6), isFalse);
+      expect(buildInvestment() == buildInvestment(operation: InvestmentOperationEnum.sell), isFalse);
+      expect(buildInvestment() == buildInvestment(assetAccountId: "fii"), isFalse);
     } );
   } );
 }

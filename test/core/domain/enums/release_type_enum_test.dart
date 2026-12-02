@@ -11,6 +11,16 @@ void main() {
       expect(ReleaseTypeEnum.revenue.isTransfer, isFalse);
       expect(ReleaseTypeEnum.transfer.isTransfer, isTrue);
       expect(ReleaseTypeEnum.transfer.isExpense, isFalse);
+      expect(ReleaseTypeEnum.investment.isInvestment, isTrue);
+      expect(ReleaseTypeEnum.investment.isTransfer, isFalse);
+    } );
+
+    test( 'should have a category only for expense and revenue', () {
+      // Act / Assert
+      expect(ReleaseTypeEnum.expense.hasCategory, isTrue);
+      expect(ReleaseTypeEnum.revenue.hasCategory, isTrue);
+      expect(ReleaseTypeEnum.transfer.hasCategory, isFalse);
+      expect(ReleaseTypeEnum.investment.hasCategory, isFalse);
     } );
 
     test( 'should read the persisted name', () {
@@ -22,7 +32,7 @@ void main() {
 
     test( 'should refuse an unknown name (corrupted document)', () {
       // Act / Assert
-      expect(() => ReleaseTypeEnum.fromName("investment"), throwsFormatException);
+      expect(() => ReleaseTypeEnum.fromName("loan"), throwsFormatException);
     } );
   } );
 }

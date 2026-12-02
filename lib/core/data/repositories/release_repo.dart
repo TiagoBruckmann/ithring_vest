@@ -10,6 +10,7 @@ abstract class ReleaseRepo {
   Future<Either<Failure, ReleaseEntity>> createRelease( ReleaseEntity release );
   Future<Either<Failure, List<ReleaseEntity>>> getLastReleases( int limit );
   Future<Either<Failure, List<ReleaseEntity>>> getMonthReleases({ required String monthKey, required int limit, ReleaseEntity? startAfter });
+  Future<Either<Failure, List<ReleaseEntity>>> getMonthInvestments( String monthKey );
 }
 
 @Injectable(as: ReleaseRepo)
@@ -46,6 +47,16 @@ class ReleaseRepoImpl implements ReleaseRepo {
         limit: limit,
         startAfter: ( startAfter == null ) ? null : ReleaseModel.fromEntity(startAfter),
       );
+      return right(result);
+    } catch (e) {
+      return left(ExceptionMapper.toFailure(e));
+    }
+  }
+
+  @override
+  Future<Either<Failure, List<ReleaseEntity>>> getMonthInvestments( String monthKey ) async {
+    try {
+      final result = await _dataSource.getMonthInvestments(monthKey);
       return right(result);
     } catch (e) {
       return left(ExceptionMapper.toFailure(e));

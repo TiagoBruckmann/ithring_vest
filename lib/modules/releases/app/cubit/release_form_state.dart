@@ -33,7 +33,8 @@ class ReleaseFormReadyState extends ReleaseFormState {
   final List<CategoryEntity> categories;
   final List<PaymentMethodEntity> paymentMethods;
 
-  /// Origin account (expense not paid with credit, revenue and transfer).
+  /// Origin account (expense not paid with credit, revenue and transfer); the account that pays
+  /// a purchase or receives a sale of an investment.
   final AccountEntity? account;
 
   /// Card charged by an expense paid with credit.
@@ -50,15 +51,31 @@ class ReleaseFormReadyState extends ReleaseFormState {
   /// required when there is no quotation).
   final MoneyMaskedTextController categoryAmountController;
 
+  /// Purchase or sale of an investment.
+  final InvestmentOperationEnum operation;
+
+  /// Investment account (asset) bought or sold.
+  final AccountEntity? asset;
+
+  /// Value of an investment in the currency of an asset in another currency: pre-filled by the
+  /// quotation, editable (and required when there is no quotation).
+  final MoneyMaskedTextController assetAmountController;
+
   /// Quotations of the moment (`QuoteMobx`) plus the pairs fetched by the form.
   final QuoteSnapshot quotes;
   final bool isSaving;
   final bool isLoadingCategories;
-  final bool isLoadingCategoryRate;
+
+  /// Fetching the quotation of the converted value (category or asset in another currency).
+  final bool isLoadingRate;
 
   /// The user typed the category amount: it is no longer replaced by the converted value until
   /// the category or the currency changes.
   final bool isCategoryAmountEdited;
+
+  /// The user typed the asset amount: it is no longer replaced by the converted value until the
+  /// asset or the currency changes.
+  final bool isAssetAmountEdited;
 
   const ReleaseFormReadyState({
     required this.type,
@@ -66,6 +83,7 @@ class ReleaseFormReadyState extends ReleaseFormState {
     required this.amountController,
     required this.destinationAmountController,
     required this.categoryAmountController,
+    required this.assetAmountController,
     this.quotes = const QuoteSnapshot.empty(),
     this.accounts = const [],
     this.cards = const [],
@@ -76,10 +94,13 @@ class ReleaseFormReadyState extends ReleaseFormState {
     this.destination,
     this.category,
     this.paymentMethod,
+    this.operation = InvestmentOperationEnum.buy,
+    this.asset,
     this.isSaving = false,
     this.isLoadingCategories = false,
-    this.isLoadingCategoryRate = false,
+    this.isLoadingRate = false,
     this.isCategoryAmountEdited = false,
+    this.isAssetAmountEdited = false,
   });
 
   /// An expense paid with credit charges a card instead of an account.
@@ -103,7 +124,7 @@ class ReleaseFormReadyState extends ReleaseFormState {
   /// Categories of the kind of the release, in any currency (another currency receives the
   /// converted value, see [needsCategoryAmount]).
   List<CategoryEntity> get categoryOptions {
-    if ( type.isTransfer ) {
+    if ( !type.hasCategory ) {
       return const [];
     }
 
@@ -117,10 +138,44 @@ class ReleaseFormReadyState extends ReleaseFormState {
   }
 
   /// The category is in another currency (compared by the ISO code): its value is informed apart.
-  bool get needsCategoryAmount => !type.isTransfer && category != null && categoryCoin.acronym != coin.acronym;
+  bool get needsCategoryAmount => type.hasCategory && category != null && categoryCoin.acronym != coin.acronym;
 
   /// Quotation from the currency of the release to the one of the category, if any.
   ExchangeRateEntity? get categoryRate => needsCategoryAmount ? quotes.rate(coin.acronym, categoryCoin.acronym) : null;
+
+  /// Accounts that can be chosen as [account]: an investment is paid by (or paid into) a common
+  /// account, never by another investment account.
+  List<AccountEntity> get accountOptions {
+    if ( !type.isInvestment ) {
+      return accounts;
+    }
+
+    return accounts.where((item) => !item.isInvestmentAccount).toList();
+  }
+
+  /// Active investment accounts (assets) that can be bought or sold.
+  List<AccountEntity> get assetOptions => accounts.where((item) => item.isInvestmentAccount).toList();
+
+  CoinEntity get assetCoin => coinOfAccount(asset);
+
+  /// The asset is in another currency (compared by the ISO code): its value is informed apart.
+  bool get needsAssetAmount => type.isInvestment && asset != null && assetCoin.acronym != coin.acronym;
+
+  /// Quotation from the currency of the account to the one of the asset, if any.
+  ExchangeRateEntity? get assetRate => needsAssetAmount ? quotes.rate(coin.acronym, assetCoin.acronym) : null;
+
+  /// The selected asset is moved by quantity (shares, units, crypto); otherwise only by value.
+  bool get hasQuantity => type.isInvestment && ( asset?.hasQtdStock ?? false );
+
+  /// Currency of the value converted by the quotation (category or asset), or null when none is
+  /// needed.
+  CoinEntity? get conversionCoin {
+    if ( needsCategoryAmount ) {
+      return categoryCoin;
+    }
+
+    return needsAssetAmount ? assetCoin : null;
+  }
 
   /// Any active account except the origin.
   List<AccountEntity> get destinationOptions {
@@ -139,11 +194,15 @@ class ReleaseFormReadyState extends ReleaseFormState {
     MoneyMaskedTextController? amountController,
     MoneyMaskedTextController? destinationAmountController,
     MoneyMaskedTextController? categoryAmountController,
+    InvestmentOperationEnum? operation,
+    AccountEntity? Function()? asset,
+    MoneyMaskedTextController? assetAmountController,
     QuoteSnapshot? quotes,
     bool? isSaving,
     bool? isLoadingCategories,
-    bool? isLoadingCategoryRate,
+    bool? isLoadingRate,
     bool? isCategoryAmountEdited,
+    bool? isAssetAmountEdited,
   }) {
     return ReleaseFormReadyState(
       type: type ?? this.type,
@@ -160,11 +219,15 @@ class ReleaseFormReadyState extends ReleaseFormState {
       amountController: amountController ?? this.amountController,
       destinationAmountController: destinationAmountController ?? this.destinationAmountController,
       categoryAmountController: categoryAmountController ?? this.categoryAmountController,
+      operation: operation ?? this.operation,
+      asset: ( asset == null ) ? this.asset : asset(),
+      assetAmountController: assetAmountController ?? this.assetAmountController,
       quotes: quotes ?? this.quotes,
       isSaving: isSaving ?? this.isSaving,
       isLoadingCategories: isLoadingCategories ?? this.isLoadingCategories,
-      isLoadingCategoryRate: isLoadingCategoryRate ?? this.isLoadingCategoryRate,
+      isLoadingRate: isLoadingRate ?? this.isLoadingRate,
       isCategoryAmountEdited: isCategoryAmountEdited ?? this.isCategoryAmountEdited,
+      isAssetAmountEdited: isAssetAmountEdited ?? this.isAssetAmountEdited,
     );
   }
 
@@ -245,11 +308,15 @@ class ReleaseFormReadyState extends ReleaseFormState {
     amountController,
     destinationAmountController,
     categoryAmountController,
+    operation,
+    asset,
+    assetAmountController,
     quotes,
     isSaving,
     isLoadingCategories,
-    isLoadingCategoryRate,
+    isLoadingRate,
     isCategoryAmountEdited,
+    isAssetAmountEdited,
   ];
 }
 

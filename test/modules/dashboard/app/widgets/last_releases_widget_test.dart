@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:ithring_vest/core/domain/entities/release_entity.dart';
+import 'package:ithring_vest/core/domain/enums/investment_operation_enum.dart';
 import 'package:ithring_vest/core/domain/enums/release_type_enum.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/releases/release_mobx.dart';
@@ -111,6 +112,25 @@ void main() {
         find.bySemanticsLabel(RegExp(r"\$ 198\.26, R\$ 1\.000,00$")),
         findsOneWidget,
       );
+    } );
+
+    testWidgets( 'should show an investment with its operation and the value in the currency of the asset below', ( tester ) async {
+      // Arrange
+      when(useCase.getLastReleases).thenAnswer((_) async => right([
+        buildInvestment(id: "buy", description: "Compra AAPL", amount: 52500, assetAmount: 10000, assetCoin: usd),
+        buildInvestment(id: "sell", description: "Venda PETR4", operation: InvestmentOperationEnum.sell, amount: 30000),
+      ]));
+      await store.getLastReleases();
+
+      // Act
+      await pumpList(tester);
+
+      // Assert: the amount of the account, without sign, and the value in USD below.
+      expect(find.text("R\$ 525,00"), findsOneWidget);
+      expect(find.text("\$ 100.00"), findsOneWidget);
+      expect(find.text("R\$ 300,00"), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(r"^Investimento · Compra, Compra AAPL, .*, R\$ 525,00, \$ 100\.00$")), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(r"^Investimento · Venda, Venda PETR4, .*, R\$ 300,00$")), findsOneWidget);
     } );
 
     testWidgets( 'should hide both amounts of a transfer to another currency', ( tester ) async {

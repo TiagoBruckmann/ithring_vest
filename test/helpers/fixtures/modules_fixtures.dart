@@ -38,6 +38,7 @@ AccountEntity sampleAccount({
   bool isInvestmentAccount = false,
   bool isBlocked = false,
   double qtdStock = 0,
+  bool hasQtdStock = false,
   IconEntity? icon,
   bool hasIcon = true,
 } ) {
@@ -53,7 +54,7 @@ AccountEntity sampleAccount({
     isInvestmentAccount: isInvestmentAccount,
     qtdStock: qtdStock,
     hasRate: false,
-    hasQtdStock: false,
+    hasQtdStock: hasQtdStock,
     icon: hasIcon ? ( icon ?? materialIcon(Icons.account_balance, color: 0xFF8A05BE) ) : null,
     coinAcronym: coin.acronym,
     coinSymbol: coin.symbol,

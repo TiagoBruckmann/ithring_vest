@@ -19,7 +19,7 @@ import 'package:ithring_vest/modules/releases/app/cubit/release_form_cubit.dart'
 import 'package:ithring_vest/modules/releases/app/widgets/release_form_widget.dart';
 import 'package:ithring_vest/session.dart';
 
-/// Registers an expense, a revenue or a transfer.
+/// Registers an expense, a revenue, a transfer or an investment.
 class CreateReleasePage extends StatelessWidget {
   final ReleaseTypeEnum initialType;
   const CreateReleasePage({ super.key, this.initialType = ReleaseTypeEnum.expense });

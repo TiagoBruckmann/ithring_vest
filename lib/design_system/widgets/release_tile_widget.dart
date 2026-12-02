@@ -7,7 +7,8 @@ import 'package:ithring_vest/session.dart';
 
 /// A release of a list: description, date (or type) and signed amount.
 /// A transfer to another currency shows the amount received at the destination, with the amount
-/// sent (in the currency of the origin) below it.
+/// sent (in the currency of the origin) below it; an investment in an asset of another currency
+/// shows the value in the currency of the asset below the amount of the account.
 class ReleaseTileWidget extends StatelessWidget {
   final ReleaseEntity release;
   final bool isHidden;
@@ -47,13 +48,33 @@ class ReleaseTileWidget extends StatelessWidget {
     return value;
   }
 
-  /// Amount sent in the currency of the origin, only for a transfer to another currency.
-  String? _originAmount() {
-    if ( isHidden || !release.isCrossCurrencyTransfer ) {
+  /// Second amount, only between currencies: the amount sent in the currency of the origin of a
+  /// transfer, or the value in the currency of the asset of an investment.
+  String? _secondaryAmount() {
+    if ( isHidden ) {
       return null;
     }
 
-    return _format(release.amount, release.coin);
+    if ( release.isCrossCurrencyTransfer ) {
+      return _format(release.amount, release.coin);
+    }
+
+    final assetCoin = release.assetCoin;
+    if ( release.isCrossCurrencyAsset && assetCoin != null ) {
+      return _format(release.assetAmount, assetCoin);
+    }
+
+    return null;
+  }
+
+  /// Kind of the release; an investment also shows its operation (e.g. "Investment · Buy").
+  String _type( BuildContext context ) {
+    final type = FlutterI18n.translate(context, "pages.releases.types.${release.type.name}");
+    if ( !release.type.isInvestment ) {
+      return type;
+    }
+
+    return "$type · ${FlutterI18n.translate(context, "pages.releases.operations.${release.operation.name}")}";
   }
 
   @override
@@ -63,8 +84,8 @@ class ReleaseTileWidget extends StatelessWidget {
     final color = ReleaseTypeStyle.colorOf(context, release.type);
     final date = MaterialLocalizations.of(context).formatMediumDate(release.date.toLocal());
     final amount = ( isHidden ) ? hiddenValue : _amount();
-    final originAmount = _originAmount();
-    final type = FlutterI18n.translate(context, "pages.releases.types.${release.type.name}");
+    final originAmount = _secondaryAmount();
+    final type = _type(context);
 
     return Semantics(
       container: true,

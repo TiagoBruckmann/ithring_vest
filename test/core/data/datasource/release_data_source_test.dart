@@ -6,6 +6,7 @@ import 'package:ithring_vest/core/data/datasource/utils/firebase_utils.dart';
 import 'package:ithring_vest/core/data/exceptions/exception.dart';
 import 'package:ithring_vest/core/data/model/release_model.dart';
 import 'package:ithring_vest/core/domain/entities/release_entity.dart';
+import 'package:ithring_vest/core/domain/enums/investment_operation_enum.dart';
 import 'package:ithring_vest/core/domain/enums/release_type_enum.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -215,6 +216,179 @@ void main() {
 
       // Act / Assert
       await expectLater(ReleaseDataSourceImpl(failingDb, utils, clock).createRelease(model(buildRelease())), throwsA(isA<GeneralException>()));
+    } );
+  } );
+
+  group( 'ReleaseDataSourceImpl.createRelease investment', () {
+    /// Asset with R$ 1.000,00 invested in 10 units (average price R$ 100,00).
+    Map<String, dynamic> assetJson({ String coin = "BRL", bool hasQuantity = true, num quantity = 10 }) {
+      return {
+        ...accountJson(id: "stock", amount: 100000),
+        "is_investment_account": true,
+        "has_qtd_stock": hasQuantity,
+        "qtd_stock": quantity,
+        "coin_acronym": coin,
+      };
+    }
+
+    Future<void> expectNothingWritten() async {
+      expect(( await read("accounts/uid/uid/checking") )?["amount"], 150050);
+      expect(( await read("accounts/uid/uid/stock") )?["amount"], 100000);
+      expect(await read("releases/2026-11/uid/investment"), isNull);
+    }
+
+    test( 'should debit the account and add the value and the quantity to the asset on a purchase', () async {
+      // Arrange
+      await seed("accounts/uid/uid/stock", assetJson());
+
+      // Act
+      await dataSource.createRelease(model(buildInvestment(amount: 55000)));
+
+      // Assert
+      expect(( await read("accounts/uid/uid/checking") )?["amount"], 150050 - 55000);
+      final asset = await read("accounts/uid/uid/stock");
+      expect(asset?["amount"], 155000);
+      expect(asset?["qtd_stock"], 15);
+      expect(asset?["updated_at"], isNotNull);
+      final saved = await read("releases/2026-11/uid/investment");
+      expect(saved?["type"], "investment");
+      expect(saved?["operation"], "buy");
+      expect(saved?["asset_account_id"], "stock");
+      expect(saved?["quantity"], 5);
+    } );
+
+    test( 'should credit the account and remove the cost at the average price on a sale', () async {
+      // Arrange: integer quantity stored by an older write (num).
+      await seed("accounts/uid/uid/stock", assetJson());
+
+      // Act: 4 units sold for R$ 520,00 (above the average price).
+      await dataSource.createRelease(model(buildInvestment(operation: InvestmentOperationEnum.sell, amount: 52000, quantity: 4)));
+
+      // Assert
+      expect(( await read("accounts/uid/uid/checking") )?["amount"], 150050 + 52000);
+      final asset = await read("accounts/uid/uid/stock");
+      expect(asset?["amount"], 60000);
+      expect(asset?["qtd_stock"], 6);
+    } );
+
+    test( 'should move only the value of an asset without quantity', () async {
+      // Arrange
+      await seed("accounts/uid/uid/stock", assetJson(hasQuantity: false, quantity: 0));
+
+      // Act
+      await dataSource.createRelease(model(buildInvestment(operation: InvestmentOperationEnum.sell, amount: 30000, quantity: 0)));
+
+      // Assert
+      final asset = await read("accounts/uid/uid/stock");
+      expect(asset?["amount"], 70000);
+      expect(asset?["qtd_stock"], 0);
+    } );
+
+    test( 'should add the value in the currency of an asset in another currency', () async {
+      // Arrange
+      await seed("accounts/uid/uid/stock", assetJson(coin: "USD"));
+
+      // Act: R$ 525,00 from the BRL account = USD 100,00 in the asset.
+      await dataSource.createRelease(model(buildInvestment(amount: 52500, assetAmount: 10000, assetCoin: usd, quantity: 1)));
+
+      // Assert
+      expect(( await read("accounts/uid/uid/checking") )?["amount"], 150050 - 52500);
+      expect(( await read("accounts/uid/uid/stock") )?["amount"], 110000);
+    } );
+
+    test( 'should refuse an asset that does not exist, writing nothing', () async {
+      await expectLater(
+        dataSource.createRelease(model(buildInvestment())),
+        throwsA(isA<GeneralException>().having((error) => error.message, "message", ReleaseDataSourceImpl.assetNotFoundKey)),
+      );
+      expect(( await read("accounts/uid/uid/checking") )?["amount"], 150050);
+    } );
+
+    test( 'should refuse an investment prepared for another currency of the asset, writing nothing', () async {
+      // Arrange
+      await seed("accounts/uid/uid/stock", assetJson(coin: "USD"));
+
+      // Act / Assert
+      await expectLater(
+        dataSource.createRelease(model(buildInvestment())),
+        throwsA(isA<GeneralException>().having((error) => error.message, "message", ReleaseDataSourceImpl.assetCoinMismatchKey)),
+      );
+      await expectNothingWritten();
+    } );
+
+    test( 'should refuse a sale above the current position, writing nothing', () async {
+      // Arrange: another device sold part of the asset after the form was loaded.
+      await seed("accounts/uid/uid/stock", assetJson(quantity: 3));
+
+      // Act / Assert
+      await expectLater(
+        dataSource.createRelease(model(buildInvestment(operation: InvestmentOperationEnum.sell, quantity: 4))),
+        throwsA(isA<GeneralException>().having((error) => error.message, "message", ReleaseDataSourceImpl.assetPositionKey)),
+      );
+      await expectNothingWritten();
+    } );
+
+    test( 'should refuse an asset that is not an active investment account, writing nothing', () async {
+      Matcher refused() => throwsA(isA<GeneralException>().having((error) => error.message, "message", ReleaseDataSourceImpl.invalidAccountsKey));
+
+      // Arrange: a common account as the asset.
+      await seed("accounts/uid/uid/stock", {...assetJson(), "is_investment_account": false});
+
+      // Act / Assert
+      await expectLater(dataSource.createRelease(model(buildInvestment())), refused());
+      await expectNothingWritten();
+
+      // Arrange: an investment account deactivated after the form was loaded.
+      await seed("accounts/uid/uid/stock", {...assetJson(), "is_blocked": true});
+
+      // Act / Assert
+      await expectLater(dataSource.createRelease(model(buildInvestment())), refused());
+      await expectNothingWritten();
+    } );
+
+    test( 'should refuse an investment paid by an investment account, writing nothing', () async {
+      // Arrange
+      await seed("accounts/uid/uid/stock", assetJson());
+      await seed("accounts/uid/uid/checking", {...accountJson(id: "checking"), "is_investment_account": true});
+
+      // Act / Assert
+      await expectLater(
+        dataSource.createRelease(model(buildInvestment())),
+        throwsA(isA<GeneralException>().having((error) => error.message, "message", ReleaseDataSourceImpl.invalidAccountsKey)),
+      );
+      await expectNothingWritten();
+    } );
+  } );
+
+  group( 'ReleaseDataSourceImpl.getMonthInvestments', () {
+    test( 'should return only the investment releases of the informed month', () async {
+      // Arrange
+      await seed("releases/2026-11/uid/buy", model(buildInvestment(id: "buy")).toJson());
+      await seed("releases/2026-11/uid/sell", model(buildInvestment(id: "sell", operation: InvestmentOperationEnum.sell)).toJson());
+      await seed("releases/2026-11/uid/expense", model(buildRelease(id: "expense")).toJson());
+      await seed("releases/2026-10/uid/old", model(buildInvestment(id: "old", date: DateTime(2026, 10, 5))).toJson());
+
+      // Act
+      final result = await dataSource.getMonthInvestments("2026-11");
+
+      // Assert
+      expect(result.map((release) => release.id), unorderedEquals(["buy", "sell"]));
+    } );
+
+    test( 'should rethrow UnauthorizedException when there is no signed in user', () async {
+      await expectLater(unauthorized().getMonthInvestments("2026-11"), throwsA(isA<UnauthorizedException>()));
+    } );
+
+    test( 'should throw ServerExceptions when Firestore fails', () async {
+      await expectLater(failing(firestoreError()).getMonthInvestments("2026-11"), throwsA(isA<ServerExceptions>()));
+    } );
+
+    test( 'should throw GeneralException on a corrupted document', () async {
+      // Arrange
+      await seed("releases/2026-11/uid/broken", {"id": "broken", "type": "investment"});
+
+      // Act / Assert
+      await expectLater(dataSource.getMonthInvestments("2026-11"), throwsA(isA<GeneralException>()));
     } );
   } );
 

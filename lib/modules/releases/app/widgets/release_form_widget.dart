@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
+import 'package:flutter_masked_text2/flutter_masked_text2.dart';
 import 'package:intl/intl.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/entities/card_entity.dart';
 import 'package:ithring_vest/core/domain/entities/coin_entity.dart';
+import 'package:ithring_vest/core/domain/entities/exchange_rate_entity.dart';
 import 'package:ithring_vest/core/domain/usecases/release_use_case.dart';
 import 'package:ithring_vest/design_system/formatters/quote_formatter.dart';
 import 'package:ithring_vest/design_system/style/release_type_style.dart';
@@ -12,6 +14,8 @@ import 'package:ithring_vest/design_system/widgets/default_button.dart';
 import 'package:ithring_vest/design_system/widgets/toast_widget.dart';
 import 'package:ithring_vest/modules/releases/app/cubit/release_form_cubit.dart';
 import 'package:ithring_vest/modules/releases/app/widgets/coming_soon_action_widget.dart';
+import 'package:ithring_vest/modules/releases/app/widgets/investment_operation_chips_widget.dart';
+import 'package:ithring_vest/modules/releases/app/widgets/investment_preview_widget.dart';
 import 'package:ithring_vest/modules/releases/app/widgets/payment_method_chips_widget.dart';
 import 'package:ithring_vest/modules/releases/app/widgets/release_amount_field_widget.dart';
 import 'package:ithring_vest/modules/releases/app/widgets/release_balance_preview_widget.dart';
@@ -22,7 +26,7 @@ import 'package:ithring_vest/modules/releases/app/widgets/release_options_sheet.
 import 'package:ithring_vest/modules/releases/app/widgets/release_selector_tile_widget.dart';
 import 'package:ithring_vest/modules/releases/app/widgets/release_type_tabs_widget.dart';
 
-/// Form of a new release. The sections change with the kind (expense, revenue or transfer).
+/// Form of a new release. The sections change with the kind (expense, revenue, transfer or investment).
 class ReleaseFormWidget extends StatefulWidget {
   final ReleaseFormCubit cubit;
   final ReleaseFormReadyState state;
@@ -82,6 +86,28 @@ class _ReleaseFormWidgetState extends State<ReleaseFormWidget> {
     }
   }
 
+  ReleaseOption<AccountEntity> _assetOption( AccountEntity asset ) {
+    return ReleaseOption(
+      value: asset,
+      title: asset.name,
+      subtitle: _assetPosition(context, asset),
+      leading: AppIconWidget(icon: asset.icon),
+    );
+  }
+
+  Future<void> _chooseAsset() async {
+    final asset = await ReleaseOptionsSheet.show<AccountEntity>(
+      context,
+      title: "pages.releases.asset",
+      options: state.assetOptions.map(_assetOption).toList(),
+      selected: state.asset,
+    );
+
+    if ( asset != null ) {
+      cubit.selectAsset(asset);
+    }
+  }
+
   Future<void> _chooseCard() async {
     final card = await ReleaseOptionsSheet.show<CardEntity>(
       context,
@@ -101,6 +127,7 @@ class _ReleaseFormWidgetState extends State<ReleaseFormWidget> {
     final type = state.type;
     final color = ReleaseTypeStyle.colorOf(context, type);
     final coin = state.coin;
+    final asset = state.asset;
 
     return SingleChildScrollView(
       child: Form(
@@ -126,7 +153,7 @@ class _ReleaseFormWidgetState extends State<ReleaseFormWidget> {
               onChanged: ( _ ) => cubit.onAmountChanged(),
             ),
 
-            if ( !type.isTransfer )
+            if ( type.hasCategory )
               ComingSoonActionWidget(
                 icon: ( type.isExpense ) ? Icons.calendar_view_month_outlined : Icons.repeat,
                 text: "pages.releases.${( type.isExpense ) ? "add_installments" : "add_recurrence"}",
@@ -146,7 +173,22 @@ class _ReleaseFormWidgetState extends State<ReleaseFormWidget> {
               ),
             ),
 
-            if ( type.isTransfer )
+            if ( type.isInvestment )
+              _InvestmentSection(
+                state: state,
+                cubit: cubit,
+                color: color,
+                onChooseAsset: _chooseAsset,
+                onChooseAccount: () => _chooseAccount(
+                  title: "pages.releases.investment_account.${state.operation.name}",
+                  options: state.accountOptions,
+                  selected: state.account,
+                  onSelected: cubit.selectAccount,
+                ),
+                validateQuantity: ( value ) => _translate(cubit.validateQuantity(value ?? "")),
+                validateAssetAmount: ( value ) => _translate(cubit.validateAssetAmount(value ?? "", state.assetCoin)),
+              )
+            else if ( type.isTransfer )
               _TransferSection(
                 state: state,
                 cubit: cubit,
@@ -188,9 +230,13 @@ class _ReleaseFormWidgetState extends State<ReleaseFormWidget> {
                 ),
 
               if ( state.needsCategoryAmount )
-                _CategoryAmountSection(
-                  state: state,
-                  cubit: cubit,
+                _ConvertedAmountSection(
+                  title: "pages.releases.category_amount",
+                  controller: state.categoryAmountController,
+                  coin: state.categoryCoin,
+                  rate: state.categoryRate,
+                  isLoading: state.isLoadingRate,
+                  onEdited: cubit.onCategoryAmountEdited,
                   validateAmount: ( value ) => _translate(cubit.validateCategoryAmount(value ?? "", state.categoryCoin)),
                 ),
 
@@ -235,8 +281,21 @@ class _ReleaseFormWidgetState extends State<ReleaseFormWidget> {
 
             const SizedBox(height: 16),
 
+            if ( type.isInvestment && asset != null )
+              InvestmentPreviewWidget(
+                // A new asset or currency recreates the controllers: rebuild the listener.
+                key: ValueKey(( asset.id, state.amountController, state.assetAmountController )),
+                asset: asset,
+                operation: state.operation,
+                valueController: ( state.needsAssetAmount ) ? state.assetAmountController : state.amountController,
+                quantityController: cubit.quantityController,
+                assetCoin: state.assetCoin,
+                color: color,
+              ),
+
             ReleaseBalancePreviewWidget(
               type: type,
+              operation: state.operation,
               amountController: state.amountController,
               coin: coin,
               color: color,
@@ -306,29 +365,41 @@ class _TransferSection extends StatelessWidget {
   }
 }
 
-/// Value of an expense or revenue in the currency of its category, pre-filled by the quotation.
-class _CategoryAmountSection extends StatelessWidget {
-  final ReleaseFormReadyState state;
-  final ReleaseFormCubit cubit;
+/// Value of the release in the currency of its category or asset, pre-filled by the quotation.
+/// [title] is the i18n key of the field; the helper texts are `<title>_rate` and `<title>_no_rate`.
+class _ConvertedAmountSection extends StatelessWidget {
+  final String title;
+  final MoneyMaskedTextController controller;
+  final CoinEntity coin;
+  final ExchangeRateEntity? rate;
+  final bool isLoading;
+  final VoidCallback onEdited;
   final FormFieldValidator<String> validateAmount;
-  const _CategoryAmountSection({ required this.state, required this.cubit, required this.validateAmount });
+  const _ConvertedAmountSection({
+    required this.title,
+    required this.controller,
+    required this.coin,
+    required this.rate,
+    required this.isLoading,
+    required this.onEdited,
+    required this.validateAmount,
+  });
 
   String _helperText( BuildContext context ) {
-    final rate = state.categoryRate;
-    final categoryCoin = state.categoryCoin;
+    final rate = this.rate;
     if ( rate == null ) {
-      return FlutterI18n.translate(context, "pages.releases.category_amount_no_rate", translationParams: {
-        "coin": categoryCoin.acronym,
+      return FlutterI18n.translate(context, "${title}_no_rate", translationParams: {
+        "coin": coin.acronym,
       });
     }
 
-    return FlutterI18n.translate(context, "pages.releases.category_amount_rate", translationParams: {
+    return FlutterI18n.translate(context, "${title}_rate", translationParams: {
       "rate": QuoteFormatter.rateLabel(
         rate,
-        leftSymbol: categoryCoin.symbol,
-        thousandSeparator: categoryCoin.thousandSeparator,
-        decimalSeparator: categoryCoin.decimalSeparator,
-        decimalPlaces: categoryCoin.decimalPlaces,
+        leftSymbol: coin.symbol,
+        thousandSeparator: coin.thousandSeparator,
+        decimalSeparator: coin.decimalSeparator,
+        decimalPlaces: coin.decimalPlaces,
       ),
       "time": DateFormat("HH:mm").format(rate.quotedAt.toLocal()),
     });
@@ -341,20 +412,20 @@ class _CategoryAmountSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
 
-        const _SectionTitle( text: "pages.releases.category_amount" ),
+        _SectionTitle( text: title ),
 
-        if ( state.isLoadingCategoryRate )
+        if ( isLoading )
           const Center(child: CircularProgressIndicator())
         else
           Semantics(
             textField: true,
-            label: FlutterI18n.translate(context, "pages.releases.category_amount"),
+            label: FlutterI18n.translate(context, title),
             child: TextFormField(
-              key: ObjectKey(state.categoryAmountController),
-              controller: state.categoryAmountController,
+              key: ObjectKey(controller),
+              controller: controller,
               keyboardType: TextInputType.number,
               validator: validateAmount,
-              onChanged: ( _ ) => cubit.onCategoryAmountEdited(),
+              onChanged: ( _ ) => onEdited(),
               decoration: InputDecoration(
                 helperText: _helperText(context),
                 helperMaxLines: 3,
@@ -365,6 +436,108 @@ class _CategoryAmountSection extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Operation, asset, quantity, value in the currency of the asset and the account of an investment.
+class _InvestmentSection extends StatelessWidget {
+  final ReleaseFormReadyState state;
+  final ReleaseFormCubit cubit;
+  final Color color;
+  final VoidCallback onChooseAsset;
+  final VoidCallback onChooseAccount;
+  final FormFieldValidator<String> validateQuantity;
+  final FormFieldValidator<String> validateAssetAmount;
+  const _InvestmentSection({
+    required this.state,
+    required this.cubit,
+    required this.color,
+    required this.onChooseAsset,
+    required this.onChooseAccount,
+    required this.validateQuantity,
+    required this.validateAssetAmount,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+
+    final asset = state.asset;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+
+        const _SectionTitle( text: "pages.releases.operation" ),
+
+        InvestmentOperationChipsWidget(
+          selected: state.operation,
+          color: color,
+          onSelected: cubit.selectOperation,
+        ),
+
+        const _SectionTitle( text: "pages.releases.asset" ),
+
+        ReleaseSelectorTileWidget(
+          leading: AppIconWidget(icon: asset?.icon),
+          title: asset?.name,
+          subtitle: "pages.releases.invested",
+          amount: asset?.amount ?? "",
+          emptyText: "pages.releases.no_asset",
+          onTap: ( state.assetOptions.isEmpty ) ? null : onChooseAsset,
+        ),
+
+        if ( state.hasQuantity ) ...[
+
+          const _SectionTitle( text: "pages.releases.quantity" ),
+
+          Semantics(
+            textField: true,
+            label: FlutterI18n.translate(context, "pages.releases.quantity"),
+            child: TextFormField(
+              controller: cubit.quantityController,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              validator: validateQuantity,
+              decoration: InputDecoration(
+                hintText: FlutterI18n.translate(context, "pages.releases.quantity_hint"),
+                helperText: ( asset == null ) ? null : FlutterI18n.translate(context, "pages.releases.quantity_held", translationParams: {
+                  "qtd": QuoteFormatter.quantity(asset.qtdStock),
+                }),
+              ),
+            ),
+          ),
+
+        ],
+
+        if ( state.needsAssetAmount )
+          _ConvertedAmountSection(
+            title: "pages.releases.asset_amount",
+            controller: state.assetAmountController,
+            coin: state.assetCoin,
+            rate: state.assetRate,
+            isLoading: state.isLoadingRate,
+            onEdited: cubit.onAssetAmountEdited,
+            validateAmount: validateAssetAmount,
+          ),
+
+        _SectionTitle( text: "pages.releases.investment_account.${state.operation.name}" ),
+
+        _AccountTile(
+          account: state.account,
+          onTap: ( state.accountOptions.isEmpty ) ? null : onChooseAccount,
+        ),
+
+      ],
+    );
+  }
+}
+
+/// Invested value and, for an asset with quantity, the quantity held (e.g. "R$ 1.000,00 · 10").
+String _assetPosition( BuildContext context, AccountEntity asset ) {
+  final invested = "${FlutterI18n.translate(context, "pages.releases.invested")}: ${asset.amount}";
+  if ( !asset.hasQtdStock ) {
+    return invested;
+  }
+
+  return "$invested · ${FlutterI18n.translate(context, "pages.wallet.accounts.quantity", translationParams: {"qtd": QuoteFormatter.quantity(asset.qtdStock)})}";
 }
 
 class _AccountTile extends StatelessWidget {

@@ -3,7 +3,7 @@ import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/domain/enums/release_type_enum.dart';
 import 'package:ithring_vest/design_system/style/release_type_style.dart';
 
-/// Tabs Expense / Revenue / Transfer, each with the color of its kind.
+/// Tabs Expense / Revenue / Transfer / Investment, each with the color of its kind.
 class ReleaseTypeTabsWidget extends StatelessWidget {
   final ReleaseTypeEnum selected;
   final ValueChanged<ReleaseTypeEnum> onSelected;
@@ -67,9 +67,11 @@ class _TypeTab extends StatelessWidget {
               color: ( isSelected ) ? color : inactiveColor.withValues(alpha: 0.2),
             ),
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            spacing: 4,
+          // Four tabs share a phone width: the icon goes above the label, and a long label
+          // ("Transferência") is scaled down instead of cut (the semantics keep the full name).
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 2,
             children: [
 
               Icon(
@@ -78,11 +80,12 @@ class _TypeTab extends StatelessWidget {
                 size: 18,
               ),
 
-              Flexible(
+              FittedBox(
+                fit: BoxFit.scaleDown,
                 child: Text(
                   label,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  maxLines: 1,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: foreground,
                     fontWeight: ( isSelected ) ? FontWeight.w600 : null,
                   ),

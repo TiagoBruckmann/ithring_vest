@@ -4,6 +4,7 @@ import 'package:fpdart/fpdart.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:ithring_vest/core/domain/entities/exchange_rate_entity.dart';
 import 'package:ithring_vest/core/domain/entities/release_entity.dart';
+import 'package:ithring_vest/core/domain/enums/investment_operation_enum.dart';
 import 'package:ithring_vest/core/domain/enums/release_type_enum.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
 import 'package:ithring_vest/core/domain/usecases/quote_converter.dart';
@@ -119,6 +120,46 @@ void main() {
       expect(release.amount, 100000);
       expect(release.destinationAmount, 19826);
       expect(release.destinationCoin?.acronym, "USD");
+
+      await finishFlow(tester);
+    } );
+
+    testWidgets( 'should buy shares of an asset and show the investment in the dashboard', ( tester ) async {
+      // Arrange: R$ 1.000,00 in 10 PETR4 shares, child of "Nubank".
+      app.accounts = [
+        ...app.accounts,
+        buildAccount(id: "petr", name: "PETR4", amount: 100000, father: "checking", isInvestmentAccount: true, qtdStock: 10, hasQtdStock: true),
+      ];
+      when(() => app.releaseUseCase.createRelease(any(), asset: any(named: "asset"))).thenAnswer((invocation) async {
+        final release = invocation.positionalArguments.first as ReleaseEntity;
+        saved.insert(0, release);
+        app.releases = List.of(saved);
+        return right(release);
+      });
+      await openReleases(tester);
+      await tapVisible(tester, find.text(tr("pages.releases.types.investment")));
+
+      // Act
+      await fill(tester, amount: "55000", description: "Aporte PETR4");
+      await tester.enterText(find.byType(TextFormField).at(2), "5");
+      await hideKeyboard(tester);
+
+      // Assert: the new position before saving (R$ 1.550,00 in 15 shares).
+      expect(find.text("${tr("pages.releases.asset_after.average_price")}: ${formatCoin(10333)}"), findsOneWidget);
+
+      // Act
+      await tapVisible(tester, find.text(tr("pages.releases.btn.investment")));
+
+      // Assert
+      final release = saved.single;
+      expect(release.type, ReleaseTypeEnum.investment);
+      expect(release.operation, InvestmentOperationEnum.buy);
+      expect(release.accountId, "checking");
+      expect(release.assetAccountId, "petr");
+      expect(release.amount, 55000);
+      expect(release.quantity, 5);
+      expect(find.byType(DashboardPage), findsOneWidget);
+      expect(find.text("Aporte PETR4"), findsOneWidget);
 
       await finishFlow(tester);
     } );

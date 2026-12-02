@@ -114,4 +114,29 @@ void main() {
       expect(result.getLeft().toNullable(), isA<ServerFailure>());
     } );
   } );
+
+  group( 'ReleaseRepoImpl.getMonthInvestments', () {
+    test( 'should return the investment releases of the month', () async {
+      // Arrange
+      final investment = ReleaseModel.fromEntity(buildInvestment());
+      when(() => releaseDataSource.getMonthInvestments("2026-11")).thenAnswer((_) async => [investment]);
+
+      // Act
+      final result = await ReleaseRepoImpl(releaseDataSource).getMonthInvestments("2026-11");
+
+      // Assert
+      expect(result.getRight().toNullable(), [investment]);
+    } );
+
+    test( 'should convert a server error into a failure', () async {
+      // Arrange
+      when(() => releaseDataSource.getMonthInvestments(any())).thenThrow(ServerExceptions("unavailable"));
+
+      // Act
+      final result = await ReleaseRepoImpl(releaseDataSource).getMonthInvestments("2026-11");
+
+      // Assert
+      expect(result.getLeft().toNullable(), isA<ServerFailure>());
+    } );
+  } );
 }
