@@ -10,6 +10,7 @@ void main() {
     "revenue": 1000000,
     "essential_spent": 450000,
     "non_essential_spent": 250050,
+    "investments": 120000,
     "coin_acronym": "BRL",
     "exchange_rates": <Map<String, dynamic>>[],
     "is_partial": false,
@@ -25,6 +26,7 @@ void main() {
       expect(model.revenue, 1000000);
       expect(model.essentialSpent, 450000);
       expect(model.nonEssentialSpent, 250050);
+      expect(model.investments, 120000);
       expect(model.coinAcronym, "BRL");
     } );
 
@@ -43,6 +45,7 @@ void main() {
         revenue: 0,
         essentialSpent: -100,
         nonEssentialSpent: 99999999999999,
+        investments: 7500,
         coinAcronym: "JPY",
       );
 
@@ -58,9 +61,12 @@ void main() {
     test( 'should throw a TypeError when a required field is missing', () {
       // Arrange
       final withoutCoin = Map<String, dynamic>.of(json)..remove("coin_acronym");
+      // A summary cached before the investments: it fails and the month is read again.
+      final withoutInvestments = Map<String, dynamic>.of(json)..remove("investments");
 
       // Act / Assert
       expect(() => MonthlySummaryModel.fromJson(withoutCoin), throwsA(isA<TypeError>()));
+      expect(() => MonthlySummaryModel.fromJson(withoutInvestments), throwsA(isA<TypeError>()));
     } );
 
     test( 'should throw a TypeError when an amount is not an int', () {

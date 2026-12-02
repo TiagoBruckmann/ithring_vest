@@ -2,8 +2,10 @@ import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
 import 'package:ithring_vest/core/data/repositories/category_repo.dart';
 import 'package:ithring_vest/core/data/repositories/monthly_summary_repo.dart';
+import 'package:ithring_vest/core/data/repositories/release_repo.dart';
 import 'package:ithring_vest/core/domain/entities/category_entity.dart';
 import 'package:ithring_vest/core/domain/entities/exchange_rate_entity.dart';
+import 'package:ithring_vest/core/domain/entities/investment_totals.dart';
 import 'package:ithring_vest/core/domain/entities/monthly_summary_entity.dart';
 import 'package:ithring_vest/core/domain/entities/quote_snapshot.dart';
 import 'package:ithring_vest/core/domain/entities/release_entity.dart';
@@ -14,22 +16,24 @@ import 'package:ithring_vest/core/domain/usecases/quote_use_case.dart';
 
 /// Monthly totals shown by the analysis (current month and the previous ones).
 ///
-/// Past months are kept in a local cache: their categories only change when a release is created
-/// with a date in that month, which invalidates the month ([ReleaseUseCase.createRelease]). So each
-/// past month is read from Firestore once (e.g. when the month turns), never on every opening.
-/// The current month is never cached; it comes from the categories already loaded (`CategoryMobx`).
+/// Past months are kept in a local cache: their categories and investments only change when a
+/// release is created with a date in that month, which invalidates the month
+/// ([ReleaseUseCase.createRelease]). So each past month is read from Firestore once (e.g. when the
+/// month turns), never on every opening. The current month is never cached; its categories come
+/// from the ones already loaded (`CategoryMobx`) and its investments are read on every load.
 ///
-/// Categories in other currencies are converted by the closing rate of their month (last business
-/// day with a quotation), kept with the summary. If that rate cannot be fetched, the month is shown
-/// without them and is not cached, so it is tried again later.
+/// Categories and investments in other currencies are converted by the closing rate of their
+/// month (last business day with a quotation), kept with the summary. If that rate cannot be
+/// fetched, the month is shown without them and is not cached, so it is tried again later.
 @injectable
 class AnalysisUseCase {
   final CategoryRepo _categoryRepo;
+  final ReleaseRepo _releaseRepo;
   final MonthlySummaryRepo _summaryRepo;
   final FinancialHealthUseCase _financialHealthUseCase;
   final QuoteUseCase _quoteUseCase;
   final AppClock _clock;
-  AnalysisUseCase( this._categoryRepo, this._summaryRepo, this._financialHealthUseCase, this._quoteUseCase, this._clock );
+  AnalysisUseCase( this._categoryRepo, this._releaseRepo, this._summaryRepo, this._financialHealthUseCase, this._quoteUseCase, this._clock );
 
   /// Months shown by the analysis, including the current one.
   static const int monthsCount = 6;
@@ -45,9 +49,50 @@ class AnalysisUseCase {
     ];
   }
 
-  /// Summary of the current month from its categories [totals].
-  MonthlySummaryEntity currentMonth( CategoryTotals totals, { required String coinAcronym }) {
-    return _summary(currentMonthKey, totals, coinAcronym);
+  /// Investment releases of the current month (converted when shown, see [currentMonth]).
+  Future<Either<Failure, List<ReleaseEntity>>> getCurrentMonthInvestments() async {
+    return _releaseRepo.getMonthInvestments(currentMonthKey);
+  }
+
+  /// Summary of the current month from its categories [totals] and its [investments], converted
+  /// by the quotations of the moment ([quotes]).
+  MonthlySummaryEntity currentMonth(
+    CategoryTotals totals, {
+    required String coinAcronym,
+    List<ReleaseEntity> investments = const [],
+    QuoteSnapshot quotes = const QuoteSnapshot.empty(),
+  }) {
+    return _summary(currentMonthKey, totals, investmentTotals(investments, userCoinAcronym: coinAcronym, quotes: quotes), coinAcronym);
+  }
+
+  /// Net value of the [releases] (purchases minus sales, never negative) in the user's currency.
+  /// Releases in other currencies that [quotes] cannot convert are left out
+  /// ([InvestmentTotals.isPartial]).
+  InvestmentTotals investmentTotals( List<ReleaseEntity> releases, { required String userCoinAcronym, QuoteSnapshot quotes = const QuoteSnapshot.empty() }) {
+    int invested = 0;
+    bool isPartial = false;
+    final Map<String, ExchangeRateEntity> usedRates = {};
+
+    for ( final release in releases ) {
+      final value = quotes.convert(release.investedAmount, from: release.coin.acronym, to: userCoinAcronym);
+      if ( value == null ) {
+        isPartial = true;
+        continue;
+      }
+
+      final rate = quotes.rate(release.coin.acronym, userCoinAcronym);
+      if ( rate != null ) {
+        usedRates[rate.pair] = rate;
+      }
+
+      invested += value;
+    }
+
+    return InvestmentTotals(
+      invested: ( invested > 0 ) ? invested : 0,
+      usedRates: usedRates.values.toList(),
+      isPartial: isPartial,
+    );
   }
 
   /// Past months, oldest first. Only the months missing from the cache (or cached in another
@@ -65,15 +110,26 @@ class AnalysisUseCase {
       return right(keys.map((key) => byMonth[key]).whereType<MonthlySummaryEntity>().toList());
     }
 
-    final responses = await Future.wait(missing.map((key) => _categoryRepo.getUserCategories(monthKey: key)));
+    final ( categoryResponses, investmentResponses ) = await (
+      Future.wait(missing.map((key) => _categoryRepo.getUserCategories(monthKey: key))),
+      Future.wait(missing.map(_releaseRepo.getMonthInvestments)),
+    ).wait;
 
     Failure? failure;
     final List<Future<({MonthlySummaryEntity summary, bool isCacheable})>> pending = [];
     for ( int i = 0; i < missing.length; i++ ) {
-      responses[i].fold(
-        ( error ) => failure ??= error,
-        ( categories ) => pending.add(_pastMonth(missing[i], categories, coinAcronym)),
-      );
+      final categories = categoryResponses[i].fold(( error ) {
+        failure ??= error;
+        return null;
+      }, ( value ) => value);
+      final investments = investmentResponses[i].fold(( error ) {
+        failure ??= error;
+        return null;
+      }, ( value ) => value);
+
+      if ( categories != null && investments != null ) {
+        pending.add(_pastMonth(missing[i], categories, investments, coinAcronym));
+      }
     }
 
     final Set<String> notCacheable = {};
@@ -96,38 +152,50 @@ class AnalysisUseCase {
     return right(summaries);
   }
 
-  Future<({MonthlySummaryEntity summary, bool isCacheable})> _pastMonth( String monthKey, List<CategoryEntity> categories, String coinAcronym ) async {
+  Future<({MonthlySummaryEntity summary, bool isCacheable})> _pastMonth(
+    String monthKey,
+    List<CategoryEntity> categories,
+    List<ReleaseEntity> investments,
+    String coinAcronym,
+  ) async {
     final pairs = {
       for ( final category in categories )
         if ( category.hasOwnCoin && ( category.coinAcronym ?? "" ).trim() != coinAcronym.trim() )
           ExchangeRateEntity.pairOf(category.coinAcronym ?? "", coinAcronym),
+      for ( final release in investments )
+        if ( release.coin.acronym.trim() != coinAcronym.trim() )
+          ExchangeRateEntity.pairOf(release.coin.acronym, coinAcronym),
     };
 
     if ( pairs.isEmpty ) {
       final totals = _financialHealthUseCase.categoryTotals(categories, userCoinAcronym: coinAcronym);
-      return ( summary: _summary(monthKey, totals, coinAcronym), isCacheable: true );
+      final invested = investmentTotals(investments, userCoinAcronym: coinAcronym);
+      return ( summary: _summary(monthKey, totals, invested, coinAcronym), isCacheable: true );
     }
 
     final response = await _quoteUseCase.getMonthClosingRates(pairs.toList(), monthKey: monthKey);
     final rates = response.toNullable();
-    final totals = _financialHealthUseCase.categoryTotals(
-      categories,
-      userCoinAcronym: coinAcronym,
-      quotes: QuoteSnapshot(rates: rates ?? const []),
-    );
+    final quotes = QuoteSnapshot(rates: rates ?? const []);
+    final totals = _financialHealthUseCase.categoryTotals(categories, userCoinAcronym: coinAcronym, quotes: quotes);
+    final invested = investmentTotals(investments, userCoinAcronym: coinAcronym, quotes: quotes);
 
-    return ( summary: _summary(monthKey, totals, coinAcronym), isCacheable: rates != null );
+    return ( summary: _summary(monthKey, totals, invested, coinAcronym), isCacheable: rates != null );
   }
 
-  MonthlySummaryEntity _summary( String monthKey, CategoryTotals totals, String coinAcronym ) {
+  MonthlySummaryEntity _summary( String monthKey, CategoryTotals totals, InvestmentTotals invested, String coinAcronym ) {
+    final rates = {
+      for ( final rate in [ ...totals.usedRates, ...invested.usedRates ] ) rate.pair: rate,
+    };
+
     return MonthlySummaryEntity(
       monthKey: monthKey,
       revenue: totals.revenue,
       essentialSpent: totals.essentialSpent,
       nonEssentialSpent: totals.nonEssentialSpent,
+      investments: invested.invested,
       coinAcronym: coinAcronym,
-      exchangeRates: totals.usedRates,
-      isPartial: totals.isPartial,
+      exchangeRates: rates.values.toList(),
+      isPartial: totals.isPartial || invested.isPartial,
     );
   }
 }

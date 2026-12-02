@@ -128,6 +128,7 @@ class ModulesTestEnv {
     // Analysis: no past month by default; the current month comes from the category totals.
     when(() => analysisUseCase.currentMonthKey).thenReturn(ReleaseEntity.monthKeyOf(releaseNow));
     when(() => analysisUseCase.getPastMonths(coinAcronym: any(named: "coinAcronym"))).thenAnswer((_) async => right(<MonthlySummaryEntity>[]));
+    when(analysisUseCase.getCurrentMonthInvestments).thenAnswer((_) async => right(<ReleaseEntity>[]));
     when(() => analysisUseCase.currentMonth(any(), coinAcronym: any(named: "coinAcronym"))).thenAnswer((invocation) {
       final totals = invocation.positionalArguments.first as CategoryTotals;
       return MonthlySummaryEntity(

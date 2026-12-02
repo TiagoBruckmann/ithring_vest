@@ -55,7 +55,7 @@ class StrategyCardWidget extends StatelessWidget {
               group: "investments",
               percentage: distribution.plannedInvestments,
               limit: AnalysisFormatter.money(distribution.investmentsLimit, user),
-              color: colors.revenue,
+              color: colors.investment,
             ),
           ),
 

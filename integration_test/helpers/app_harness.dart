@@ -214,6 +214,7 @@ class AppHarness {
     final currentMonthKey = ReleaseEntity.monthKeyOf(const AppClock().now());
     when(() => analysisUseCase.currentMonthKey).thenReturn(currentMonthKey);
     when(() => analysisUseCase.getPastMonths(coinAcronym: any(named: "coinAcronym"))).thenAnswer((_) async => right(List.of(pastMonths)));
+    when(analysisUseCase.getCurrentMonthInvestments).thenAnswer((_) async => right(<ReleaseEntity>[]));
     when(() => analysisUseCase.currentMonth(any(), coinAcronym: any(named: "coinAcronym"))).thenAnswer((invocation) {
       final totals = invocation.positionalArguments.first as CategoryTotals;
       return MonthlySummaryEntity(

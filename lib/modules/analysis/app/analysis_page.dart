@@ -5,6 +5,7 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:ithring_vest/core/domain/entities/monthly_summary_entity.dart';
 import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/categories/category_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/quote/quote_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/store_result.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/user/user_mobx.dart';
 import 'package:ithring_vest/core/domain/usecases/spending_distribution.dart';
@@ -33,6 +34,7 @@ class _AnalysisPageState extends State<AnalysisPage> {
 
   final _userMobx = getIt<UserMobx>();
   final _categoryMobx = getIt<CategoryMobx>();
+  final _quoteMobx = getIt<QuoteMobx>();
   final _cubit = getIt<AnalysisCubit>();
 
   @override
@@ -159,7 +161,7 @@ class _AnalysisPageState extends State<AnalysisPage> {
                             }
 
                             final user = _userMobx.user;
-                            final current = cubit.currentMonth(_categoryMobx.totals, coinAcronym: user.coinAcronym);
+                            final current = cubit.currentMonth(_categoryMobx.totals, coinAcronym: user.coinAcronym, quotes: _quoteMobx.snapshot);
                             final months = <MonthlySummaryEntity>[...state.pastMonths, current];
                             final distributions = months.map((month) => SpendingDistribution(month, user.financialBalance)).toList();
                             final selected = distributions.lastWhere(

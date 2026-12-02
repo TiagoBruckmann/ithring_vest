@@ -11,6 +11,7 @@ void main() {
     int revenue = 0,
     int essential = 0,
     int nonEssential = 0,
+    int investments = 0,
     UserFinancialBalanceEntity? strategy,
   } ) {
     return SpendingDistribution(
@@ -19,6 +20,7 @@ void main() {
         revenue: revenue,
         essentialSpent: essential,
         nonEssentialSpent: nonEssential,
+        investments: investments,
         coinAcronym: "BRL",
       ),
       strategy ?? strategy503020,
@@ -230,6 +232,22 @@ void main() {
     test( 'should be within with the full margin when there is revenue and no expense', () {
       // Assert
       expect(distribution(revenue: 1).status, isA<StrategyWithin>().having((s) => s.essentialMargin, "essentialMargin", 5000));
+    } );
+  } );
+
+  group( 'SpendingDistribution investments', () {
+    test( 'should show the investments as a share of the revenue and take them out of the leftover', () {
+      // Arrange
+      final result = distribution(revenue: 1000000, essential: 450000, nonEssential: 250000, investments: 150050);
+
+      // Assert
+      expect(result.investmentsPercentage, 1500);
+      expect(result.leftoverPercentage, 1499);
+    } );
+
+    test( 'should have no investments share without revenue', () {
+      // Assert
+      expect(distribution(investments: 1000).investmentsPercentage, 0);
     } );
   } );
 }

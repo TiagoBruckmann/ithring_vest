@@ -27,10 +27,12 @@ void main() {
 
       // Assert
       final data = chartData(tester);
-      expect(data.lineBarsData, hasLength(3));
+      expect(data.lineBarsData, hasLength(4));
       expect(data.lineBarsData[0].spots, const [FlSpot(0, 50), FlSpot(1, 45)]);
       expect(data.lineBarsData[1].spots, const [FlSpot(0, 25), FlSpot(1, 30)]);
-      expect(data.lineBarsData[2].spots, const [FlSpot(0, 25), FlSpot(1, 25)]);
+      // Investments (none in these months) and the leftover.
+      expect(data.lineBarsData[2].spots, const [FlSpot(0, 0), FlSpot(1, 0)]);
+      expect(data.lineBarsData[3].spots, const [FlSpot(0, 25), FlSpot(1, 25)]);
       expect(data.maxX, 1);
       expect(data.maxY, 100);
       expect(find.text("Evolução mensal"), findsOneWidget);

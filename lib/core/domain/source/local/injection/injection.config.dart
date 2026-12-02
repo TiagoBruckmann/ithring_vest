@@ -227,6 +227,7 @@ extension GetItInjectableX on _i174.GetIt {
         ));
     gh.factory<_i58.AnalysisUseCase>(() => _i58.AnalysisUseCase(
           gh<_i476.CategoryRepo>(),
+          gh<_i966.ReleaseRepo>(),
           gh<_i539.MonthlySummaryRepo>(),
           gh<_i726.FinancialHealthUseCase>(),
           gh<_i809.QuoteUseCase>(),

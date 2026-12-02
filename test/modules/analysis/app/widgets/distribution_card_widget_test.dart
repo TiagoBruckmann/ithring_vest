@@ -56,6 +56,19 @@ void main() {
       expect(find.bySemanticsLabel("45% Essenciais, R\$ 4.500,00"), findsOneWidget);
     } );
 
+    testWidgets( 'should show the investments as a group and take them out of the leftover', ( tester ) async {
+      // Act
+      await pumpCard(tester, buildDistribution("2026-02", investments: 200000));
+
+      // Assert
+      expect(find.text("20% Investimentos"), findsOneWidget);
+      expect(find.text("R\$ 2.000,00"), findsOneWidget);
+      expect(find.text("10% Sobra"), findsOneWidget);
+      expect(find.text("R\$ 1.000,00"), findsOneWidget);
+      expect(find.text("R\$ 10.000,00"), findsOneWidget);
+      expect(sections(tester), hasLength(4));
+    } );
+
     testWidgets( 'should hide the empty groups in the chart when the expenses are above the revenue', ( tester ) async {
       // Act
       await pumpCard(tester, buildDistribution("2026-02", revenue: 100000, essential: 150000, nonEssential: 0));

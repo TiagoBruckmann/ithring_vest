@@ -2,13 +2,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:ithring_vest/core/domain/entities/category_entity.dart';
 import 'package:ithring_vest/core/domain/entities/exchange_rate_entity.dart';
+import 'package:ithring_vest/core/domain/entities/investment_totals.dart';
 import 'package:ithring_vest/core/domain/entities/monthly_summary_entity.dart';
+import 'package:ithring_vest/core/domain/entities/quote_snapshot.dart';
+import 'package:ithring_vest/core/domain/entities/release_entity.dart';
+import 'package:ithring_vest/core/domain/enums/investment_operation_enum.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
 import 'package:ithring_vest/core/domain/usecases/analysis_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/financial_health_use_case.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../helpers/fixed_clock.dart';
+import '../../../helpers/fixtures/coin_fixtures.dart';
+import '../../../helpers/fixtures/release_fixtures.dart';
 import '../../../helpers/mocks.dart';
 import '../../../helpers/quote_helpers.dart';
 import '../../../helpers/widget_test_helpers.dart';
@@ -16,6 +22,7 @@ import '../../../helpers/widget_test_helpers.dart';
 void main() {
   late MockCategoryRepo categoryRepo;
   late MockMonthlySummaryRepo summaryRepo;
+  late MockReleaseRepo releaseRepo;
   late MockQuoteUseCase quoteUseCase;
   late AnalysisUseCase useCase;
 
@@ -71,10 +78,13 @@ void main() {
   setUp( () {
     categoryRepo = MockCategoryRepo();
     summaryRepo = MockMonthlySummaryRepo();
+    releaseRepo = MockReleaseRepo();
+    // By default the months have no investment.
+    when(() => releaseRepo.getMonthInvestments(any())).thenAnswer((_) async => right(<ReleaseEntity>[]));
     quoteUseCase = MockQuoteUseCase();
     // By default no closing rate is available (e.g. pair outside the plan): the USD category is left out.
     when(() => quoteUseCase.getMonthClosingRates(any(), monthKey: any(named: "monthKey"))).thenAnswer((_) async => right(<ExchangeRateEntity>[]));
-    useCase = AnalysisUseCase(categoryRepo, summaryRepo, const FinancialHealthUseCase(), quoteUseCase, FixedClock(now));
+    useCase = AnalysisUseCase(categoryRepo, releaseRepo, summaryRepo, const FinancialHealthUseCase(), quoteUseCase, FixedClock(now));
     when(() => summaryRepo.saveSummaries(any())).thenAnswer((_) async => right(null));
   } );
 
@@ -96,7 +106,7 @@ void main() {
 
     test( 'should list the past months inside the same year', () {
       // Arrange
-      final november = AnalysisUseCase(categoryRepo, summaryRepo, const FinancialHealthUseCase(), quoteUseCase, FixedClock(DateTime(2026, 11, 30, 23, 59)));
+      final november = AnalysisUseCase(categoryRepo, releaseRepo, summaryRepo, const FinancialHealthUseCase(), quoteUseCase, FixedClock(DateTime(2026, 11, 30, 23, 59)));
 
       // Assert
       expect(november.pastMonthKeys, ["2026-06", "2026-07", "2026-08", "2026-09", "2026-10"]);
@@ -105,7 +115,7 @@ void main() {
 
     test( 'should list the past months of January from the previous year', () {
       // Arrange
-      final january = AnalysisUseCase(categoryRepo, summaryRepo, const FinancialHealthUseCase(), quoteUseCase, FixedClock(DateTime(2027, 1, 20)));
+      final january = AnalysisUseCase(categoryRepo, releaseRepo, summaryRepo, const FinancialHealthUseCase(), quoteUseCase, FixedClock(DateTime(2027, 1, 20)));
 
       // Assert
       expect(january.pastMonthKeys, ["2026-08", "2026-09", "2026-10", "2026-11", "2026-12"]);
@@ -128,6 +138,143 @@ void main() {
         nonEssentialSpent: 250050,
         coinAcronym: "BRL",
       ));
+    } );
+
+    test( 'should add the net investments of the month converted by the quotation of the moment', () {
+      // Arrange
+      final rate = buildRate("USD", "BRL", "5");
+      final investments = [
+        buildInvestment(amount: 100000),
+        buildInvestment(operation: InvestmentOperationEnum.sell, amount: 30000),
+        buildInvestment(amount: 1000, coin: usd),
+      ];
+
+      // Act
+      final result = useCase.currentMonth(
+        const CategoryTotals(revenue: 1000000),
+        coinAcronym: "BRL",
+        investments: investments,
+        quotes: QuoteSnapshot(rates: [rate]),
+      );
+
+      // Assert
+      // R$ 1.000,00 - R$ 300,00 + USD 10,00 x 5 = R$ 750,00.
+      expect(result.investments, 75000);
+      expect(result.exchangeRates, [rate]);
+      expect(result.isPartial, isFalse);
+      expect(result.leftover, 1000000 - 75000);
+    } );
+  } );
+
+  group( 'AnalysisUseCase.investmentTotals', () {
+    test( 'should never be negative when the sales are above the purchases', () {
+      // Act
+      final result = useCase.investmentTotals([buildInvestment(operation: InvestmentOperationEnum.sell)], userCoinAcronym: "BRL");
+
+      // Assert
+      expect(result.invested, 0);
+      expect(result.usedRates, isEmpty);
+    } );
+
+    test( 'should convert a sale in another currency and never go below zero', () {
+      // Arrange: R$ 100,00 bought and USD 50,00 (R$ 250,00) sold.
+      final result = useCase.investmentTotals(
+        [buildInvestment(amount: 10000), buildInvestment(operation: InvestmentOperationEnum.sell, amount: 5000, coin: usd)],
+        userCoinAcronym: "BRL",
+        quotes: QuoteSnapshot(rates: [buildRate("USD", "BRL", "5")]),
+      );
+
+      // Assert
+      expect(result.invested, 0);
+      expect(result.usedRates, hasLength(1));
+      expect(result.isPartial, isFalse);
+    } );
+
+    test( 'should leave out an investment in a currency without quotation', () {
+      // Act
+      final result = useCase.investmentTotals([buildInvestment(), buildInvestment(amount: 1000, coin: usd)], userCoinAcronym: "BRL");
+
+      // Assert
+      expect(result.invested, 50000);
+      expect(result.isPartial, isTrue);
+    } );
+
+    test( 'should be empty without investments', () {
+      // Act
+      const totals = InvestmentTotals();
+
+      // Assert
+      expect(useCase.investmentTotals(const [], userCoinAcronym: "BRL").invested, totals.invested);
+      expect(totals.isPartial, isFalse);
+    } );
+  } );
+
+  group( 'AnalysisUseCase.getCurrentMonthInvestments', () {
+    test( 'should read the investment releases of the current month', () async {
+      // Arrange
+      when(() => releaseRepo.getMonthInvestments("2026-02")).thenAnswer((_) async => right([buildInvestment()]));
+
+      // Act
+      final result = await useCase.getCurrentMonthInvestments();
+
+      // Assert
+      expect(result.getRight().toNullable(), [buildInvestment()]);
+    } );
+  } );
+
+  group( 'AnalysisUseCase.getPastMonths investments', () {
+    test( 'should add the net investments of each past month and convert them by the closing rate', () async {
+      // Arrange
+      stubCache(const []);
+      stubMonths();
+      when(() => releaseRepo.getMonthInvestments(any())).thenAnswer((_) async => right([buildInvestment(amount: 1000, coin: jpy)]));
+      final closing = buildRate("JPY", "BRL", "6");
+      when(() => quoteUseCase.getMonthClosingRates(any(), monthKey: any(named: "monthKey"))).thenAnswer((_) async => right([closing]));
+
+      // Act
+      final result = await useCase.getPastMonths(coinAcronym: "BRL");
+
+      // Assert
+      final pairs = verify(() => quoteUseCase.getMonthClosingRates(captureAny(), monthKey: "2025-09")).captured.single as List<String>;
+      expect(pairs, unorderedEquals(["USD-BRL", "JPY-BRL"]));
+      final first = result.getRight().toNullable()?.first;
+      // JPY 10 x 6 = R$ 60,00; the USD category has no closing rate (partial).
+      expect(first?.investments, 6000);
+      expect(first?.exchangeRates, [closing]);
+      expect(first?.isPartial, isTrue);
+    } );
+
+    test( 'should sum the investments of a month only in the user currency without asking a closing rate', () async {
+      // Arrange
+      stubCache(const []);
+      when(() => categoryRepo.getUserCategories(monthKey: any(named: "monthKey"))).thenAnswer((_) async => right(const []));
+      when(() => releaseRepo.getMonthInvestments(any())).thenAnswer((_) async => right([buildInvestment()]));
+
+      // Act
+      final result = await useCase.getPastMonths(coinAcronym: "BRL");
+
+      // Assert
+      expect(result.getRight().toNullable()?.every((month) => month.investments == 50000), isTrue);
+      verifyNever(() => quoteUseCase.getMonthClosingRates(any(), monthKey: any(named: "monthKey")));
+    } );
+
+    test( 'should return the failure of the investments and keep the other months', () async {
+      // Arrange
+      stubCache(const []);
+      stubMonths();
+      when(() => releaseRepo.getMonthInvestments(any())).thenAnswer((invocation) async {
+        final key = invocation.positionalArguments.first as String;
+        return ( key == "2025-10" ) ? left(ServerFailure("toast.error.server")) : right(<ReleaseEntity>[]);
+      });
+
+      // Act
+      final result = await useCase.getPastMonths(coinAcronym: "BRL");
+
+      // Assert
+      expect(result.getLeft().toNullable(), ServerFailure("toast.error.server"));
+      final saved = savedSummaries();
+      expect(saved.map((month) => month.monthKey), isNot(contains("2025-10")));
+      expect(saved, hasLength(4));
     } );
   } );
 
