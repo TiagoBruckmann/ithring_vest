@@ -344,6 +344,25 @@ void main() {
       // Assert
       expect(find.text("10 Cotas"), findsOneWidget);
       expect(find.text("Valor aplicado"), findsNothing);
+      // The asset is moved only by value: no average price.
+      expect(find.text("Preço médio"), findsNothing);
+    } );
+
+    testWidgets( 'should show the average price of an asset moved by quantity', ( tester ) async {
+      // Arrange
+      when(() => env.accountUseCase.getUserAccounts()).thenAnswer((_) async => right(const AccountAggregator().buildHierarchy([
+        sampleAccount(),
+        sampleAccount(id: "petr", name: "PETR4", father: "checking", amount: 100050, isInvestmentAccount: true, qtdStock: 3, hasQtdStock: true),
+        sampleAccount(id: "empty", name: "VALE3", father: "checking", amount: 0, isInvestmentAccount: true, hasQtdStock: true),
+      ])));
+      await pumpWallet(tester);
+
+      // Act
+      await expandAccount(tester, "Nubank");
+
+      // Assert: R$ 1.000,50 / 3 = R$ 333,50; without quantity there is no average price.
+      expect(find.text("Preço médio"), findsOneWidget);
+      expect(find.text("R\$ 333,50"), findsOneWidget);
     } );
 
     testWidgets( 'should show the rate of an independent account in another currency without expanding it', ( tester ) async {

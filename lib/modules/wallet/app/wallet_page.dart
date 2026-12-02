@@ -15,6 +15,7 @@ import 'package:ithring_vest/design_system/widgets/quote_status_widget.dart';
 import 'package:ithring_vest/design_system/widgets/store_result_listener.dart';
 import 'package:ithring_vest/design_system/widgets/verify_connection_widget.dart';
 import 'package:ithring_vest/modules/wallet/app/widgets/account_quote_widget.dart';
+import 'package:ithring_vest/modules/wallet/app/widgets/average_price_row_widget.dart';
 import 'package:ithring_vest/modules/wallet/app/widgets/credit_card_widget.dart';
 import 'package:ithring_vest/modules/wallet/app/widgets/label_amount_row_widget.dart';
 import 'package:ithring_vest/modules/wallet/app/widgets/wallet_section_title_widget.dart';
@@ -400,6 +401,13 @@ class _WalletPageState extends State<WalletPage> {
                                             amount: child.amount,
                                             labelStyle: theme.textTheme.bodyMedium,
                                             amountStyle: theme.textTheme.bodyMedium,
+                                          ),
+
+                                        // Invested value / quantity, calculated at runtime (never persisted).
+                                        if ( child.hasQtdStock )
+                                          AveragePriceRowWidget(
+                                            asset: child,
+                                            style: theme.textTheme.bodyMedium,
                                           ),
 
                                         AccountQuoteWidget(
