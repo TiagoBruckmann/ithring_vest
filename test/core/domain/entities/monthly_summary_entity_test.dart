@@ -2,12 +2,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ithring_vest/core/domain/entities/monthly_summary_entity.dart';
 
 void main() {
-  MonthlySummaryEntity summary( { int revenue = 0, int essential = 0, int nonEssential = 0, String coin = "BRL" } ) {
+  MonthlySummaryEntity summary( { int revenue = 0, int essential = 0, int nonEssential = 0, int investments = 0, String coin = "BRL" } ) {
     return MonthlySummaryEntity(
       monthKey: "2026-05",
       revenue: revenue,
       essentialSpent: essential,
       nonEssentialSpent: nonEssential,
+      investments: investments,
       coinAcronym: coin,
     );
   }
@@ -72,6 +73,17 @@ void main() {
       // Assert
       expect(summary(revenue: 10), summary(revenue: 10));
       expect(summary(revenue: 10), isNot(summary(revenue: 10, coin: "USD")));
+    } );
+
+    test( 'should take the investments out of the leftover and include them in the total', () {
+      // Arrange
+      final entity = summary(revenue: 1000000, essential: 450000, nonEssential: 250000, investments: 200000);
+
+      // Assert
+      expect(entity.leftover, 100000);
+      expect(entity.total, 1000000);
+      expect(summary(revenue: 1000000, investments: 1200000).leftover, 0);
+      expect(summary(revenue: 10, investments: 1), isNot(summary(revenue: 10)));
     } );
 
     test( 'should not expose the amounts in toString', () {

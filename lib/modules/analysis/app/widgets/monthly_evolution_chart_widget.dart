@@ -16,7 +16,7 @@ class MonthlyEvolutionChartWidget extends StatelessWidget {
   double get _maxY {
     double max = 100;
     for ( final month in months ) {
-      for ( final value in [month.essentialPercentage, month.nonEssentialPercentage, month.leftoverPercentage] ) {
+      for ( final value in [month.essentialPercentage, month.nonEssentialPercentage, month.investmentsPercentage, month.leftoverPercentage] ) {
         final percentage = value / 100;
         if ( percentage > max ) {
           max = percentage;
@@ -51,6 +51,7 @@ class MonthlyEvolutionChartWidget extends StatelessWidget {
     final groups = [
       ( "essential", colors.essentialExpense ),
       ( "non_essential", colors.nonEssentialExpense ),
+      ( "investments", colors.investment ),
       ( "leftover", colors.revenue ),
     ];
 
@@ -126,6 +127,7 @@ class MonthlyEvolutionChartWidget extends StatelessWidget {
                       lineBarsData: [
                         _line(_spots((month) => month.essentialPercentage), colors.essentialExpense),
                         _line(_spots((month) => month.nonEssentialPercentage), colors.nonEssentialExpense),
+                        _line(_spots((month) => month.investmentsPercentage), colors.investment),
                         _line(_spots((month) => month.leftoverPercentage), colors.revenue),
                       ],
                     ),

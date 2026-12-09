@@ -4,12 +4,16 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:ithring_vest/core/domain/entities/monthly_summary_entity.dart';
+import 'package:ithring_vest/core/domain/entities/quote_snapshot.dart';
+import 'package:ithring_vest/core/domain/entities/release_entity.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
 import 'package:ithring_vest/core/domain/usecases/financial_health_use_case.dart';
 import 'package:ithring_vest/modules/analysis/app/cubit/analysis_cubit.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../../../helpers/fixtures/release_fixtures.dart';
 import '../../../../helpers/mocks.dart';
+import '../../../../helpers/quote_helpers.dart';
 
 void main() {
   late MockAnalysisUseCase useCase;
@@ -32,10 +36,14 @@ void main() {
 
   setUpAll( () {
     registerFallbackValue(const CategoryTotals());
+    registerFallbackValue(<ReleaseEntity>[]);
+    registerFallbackValue(const QuoteSnapshot.empty());
   } );
 
   setUp( () {
     useCase = MockAnalysisUseCase();
+    // By default the current month has no investment.
+    when(useCase.getCurrentMonthInvestments).thenAnswer((_) async => right(<ReleaseEntity>[]));
   } );
 
   group( 'AnalysisState', () {
@@ -49,7 +57,7 @@ void main() {
       expect(AnalysisErrorState(message).props, [message]);
       expect(AnalysisMessageState(message).props, [message]);
       expect(AnalysisMessageState(message), isNot(AnalysisErrorState(message)));
-      expect(AnalysisSuccessState(pastMonths: pastMonths, selectedMonthKey: "2026-06").props, [pastMonths, "2026-06"]);
+      expect(AnalysisSuccessState(pastMonths: pastMonths, selectedMonthKey: "2026-06").props, [pastMonths, "2026-06", const <ReleaseEntity>[]]);
       expect(AnalysisSuccessState(pastMonths: pastMonths).selectedMonthKey, isNull);
     } );
 
@@ -79,6 +87,67 @@ void main() {
       // Assert
       expect(result, month("2026-11", revenue: 500000));
     } );
+
+    blocTest<AnalysisCubit, AnalysisState>(
+      'should pass the investments of the current month and the quotations to the summary',
+      build: () {
+        when(() => useCase.currentMonth(
+          any(),
+          coinAcronym: any(named: "coinAcronym"),
+          investments: any(named: "investments"),
+          quotes: any(named: "quotes"),
+        )).thenReturn(month("2026-11"));
+        return AnalysisCubit(useCase);
+      },
+      seed: () => AnalysisSuccessState(pastMonths: pastMonths, currentInvestments: [buildInvestment()]),
+      act: ( cubit ) => cubit.currentMonth(const CategoryTotals(), coinAcronym: "BRL", quotes: QuoteSnapshot(rates: [buildRate("USD", "BRL", "5")])),
+      verify: ( _ ) => verify(() => useCase.currentMonth(
+        const CategoryTotals(),
+        coinAcronym: "BRL",
+        investments: [buildInvestment()],
+        quotes: QuoteSnapshot(rates: [buildRate("USD", "BRL", "5")]),
+      )).called(1),
+    );
+  } );
+
+  group( 'AnalysisCubit.load investments', () {
+    blocTest<AnalysisCubit, AnalysisState>(
+      'should keep the investments of the current month in the success state',
+      build: () {
+        stubPastMonths(right(pastMonths));
+        when(useCase.getCurrentMonthInvestments).thenAnswer((_) async => right([buildInvestment()]));
+        return AnalysisCubit(useCase);
+      },
+      act: ( cubit ) => cubit.load(coinAcronym: "BRL"),
+      expect: () => [
+        const AnalysisLoadingState(),
+        AnalysisSuccessState(pastMonths: pastMonths, currentInvestments: [buildInvestment()]),
+      ],
+    );
+
+    blocTest<AnalysisCubit, AnalysisState>(
+      'should emit [Loading, Error] when the investments of the current month fail and there is no data',
+      build: () {
+        stubPastMonths(right(pastMonths));
+        when(useCase.getCurrentMonthInvestments).thenAnswer((_) async => left(ServerFailure("toast.error.server")));
+        return AnalysisCubit(useCase);
+      },
+      act: ( cubit ) => cubit.load(coinAcronym: "BRL"),
+      expect: () => [
+        const AnalysisLoadingState(),
+        const AnalysisErrorState("toast.error.server"),
+      ],
+    );
+
+    blocTest<AnalysisCubit, AnalysisState>(
+      'should keep the investments when another month is selected',
+      build: () => AnalysisCubit(useCase),
+      seed: () => AnalysisSuccessState(pastMonths: pastMonths, currentInvestments: [buildInvestment()]),
+      act: ( cubit ) => cubit.selectMonth("2026-07"),
+      expect: () => [
+        AnalysisSuccessState(pastMonths: pastMonths, selectedMonthKey: "2026-07", currentInvestments: [buildInvestment()]),
+      ],
+    );
   } );
 
   group( 'AnalysisCubit.load', () {

@@ -125,10 +125,10 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 
 ## 5. Lançamentos e investimentos
 
-- Tela de registro (módulo `releases`, item "Lançamento" da bottom bar) com as abas **Despesa, Receita e
-  Transferência**. A aba **Investimento** fica para uma próxima entrega.
+- Tela de registro (módulo `releases`, item "Lançamento" da bottom bar) com as abas **Despesa, Receita,
+  Transferência e Investimento**.
 - Documentos em `releases/{yyyy-MM}/{uid}/{id}`, no **mês local da data do lançamento** (mesma regra das categorias).
-  Campos: `type` (`expense`/`revenue`/`transfer`), `description`, `amount` (int ×100, moeda da origem), `date` (ISO
+  Campos: `type` (`expense`/`revenue`/`transfer`/`investment`), `description`, `amount` (int ×100, moeda da origem), `date` (ISO
   UTC), `account_id`, `card_id`, `category_id`, `payment_method_id`, `destination_account_id`,
   `destination_amount`, moeda da origem (`coin_*`) e do destino (`destination_coin_*`), `category_amount` (int ×100,
   valor somado na categoria, na moeda dela; 0 na transferência) e moeda da categoria (`category_coin_*`, vazia na
@@ -166,6 +166,11 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
   moedas diferentes (comparadas pelo código ISO) mostra o **valor recebido** no destino e, abaixo, o valor enviado na
   moeda de origem; com os valores ocultos, aparece só o valor mascarado.
 - Depois de registrar um lançamento, o app vai para o dashboard.
+- **Abertura do formulário:** contas, cartões, categorias do mês e formas de pagamento vêm das stores em memória
+  (`AccountMobx`, `CardMobx`, `CategoryMobx`, `PaymentMethodMobx`, via `ReleaseFormDataLoader`); o Firestore só é lido
+  para o que ainda não foi carregado, e as categorias são relidas se o mês virou com o app aberto. As formas de
+  pagamento são lidas uma vez por sessão (limpas no logout). Se uma store estiver sendo recarregada (ex.: logo depois
+  de um lançamento), o formulário espera essa carga em vez de mostrar os saldos antigos.
 - **Tela "Lançamentos"** (botão "Ver todos" ao lado de "Últimas transações" no dashboard): todos os lançamentos de um
   mês de orçamento, do mais recente para o mais antigo, **agrupados por dia** (cabeçalho `dd/MM`; o tile mostra o tipo
   no lugar da data).
@@ -175,7 +180,29 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
   - **Seletor de mês** (‹ mês ›): abre no mês corrente; volta livremente; não avança além do mês corrente.
   - Abre com os valores **ocultos se estiverem ocultos no dashboard**, e tem o próprio botão de mostrar/ocultar.
   - É aberta por cima do dashboard (com voltar e sem bottom bar); toque no lançamento ainda não faz nada (não há edição).
-- Lançamento de **Investimento** atualiza **quantidade** e **preço médio** do ativo.
+- **Aba Investimento** (compra e venda de um ativo já cadastrado; criar o ativo continua na Carteira):
+  - o **ativo** é uma conta de investimento ativa (`is_investment_account`), com `amount` = **valor aplicado** (custo,
+    moeda do ativo) e `qtd_stock` = quantidade; o dinheiro sai/entra numa **conta comum obrigatória** (nunca outra
+    conta de investimento) — "Pagar com" na compra, "Receber em" na venda;
+  - campos extras do documento, só no `type: investment` (lidos com cast obrigatório nesse tipo): `operation`
+    (`buy`/`sell`), `asset_account_id`, `asset_amount` (int ×100, moeda do ativo), `asset_coin_*` e `quantity`
+    (`double`, 0 para ativo sem quantidade); `category_amount` = 0;
+  - **compra:** a conta perde `amount`; o ativo ganha `asset_amount` no valor aplicado e `quantity` na quantidade;
+  - **venda:** a conta recebe `amount`; o ativo perde `quantity` e o **custo pelo preço médio**
+    (`valor aplicado × quantidade vendida ÷ quantidade atual`, `BigInt`, half-even no centavo; vender tudo zera o custo
+    exatamente). A diferença entre o valor da venda e o custo é o resultado realizado (ainda não exibido);
+  - **ativo sem quantidade** (`has_qtd_stock = false`, ex.: renda fixa): compra soma e resgate subtrai o
+    `asset_amount`; o formulário não pede quantidade;
+  - quantidade > 0 com até **8 casas** (`QuoteConverter.scale`), aceita `,` ou `.`, somada/subtraída como inteiro
+    escalado (sem erro de `double`); venda acima da quantidade (ou do valor aplicado, sem quantidade) é recusada no use
+    case **e** de novo dentro da Transaction, com os valores atuais (`InvestmentCalculator`);
+  - **moedas diferentes** (conta × ativo, pelo código ISO): campo "Valor na moeda do ativo", com o mesmo
+    comportamento do "Valor na moeda da categoria" (cotação do momento, editável, busca avulsa do par, sem cotação o
+    usuário informa); a Transaction recusa se a moeda do ativo não for a `asset_coin_*`;
+  - **preço médio** = valor aplicado ÷ quantidade, calculado em tempo de execução (nunca persistido), mostrado na
+    prévia do lançamento e nos ativos da Carteira;
+  - prévia: saldo da conta após o lançamento + valor aplicado, quantidade e preço médio do ativo após o lançamento;
+  - o tile do lançamento mostra "Investimento · Compra/Venda" e, entre moedas, o valor na moeda do ativo abaixo.
 - Classes de ativo: ações, FIIs, ETFs, renda fixa, cripto, internacionais e outras definidas no `ithring_vest_liquibase`.
 - Transferência entre contas de **moedas diferentes é permitida**. O usuário **informa o valor recebido** no destino
   (a cotação ainda não pré-preenche esse valor).
@@ -251,10 +278,16 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 ### Tela de análise (módulo `analysis`, item "Análise" da bottom bar)
 
 - Mostra o score, a distribuição do mês, um banner da estratégia, o card "Sua estratégia atual" e a evolução mensal.
-- Os gráficos mostram **o que foi lançado** (`value_spent` das categorias do mês, só na moeda do usuário), não o
-  planejado: podem divergir da estratégia do usuário (`financial_balance`, ex.: 50/30/20).
-- Grupos: **Essenciais**, **Não essenciais** e **Sobra** = receita − (essenciais + não essenciais), nunca negativa.
-  Enquanto não houver lançamento de investimento, a sobra ocupa o lugar dos investimentos.
+- Os gráficos mostram **o que foi lançado** (`value_spent` das categorias do mês e os lançamentos de investimento do
+  mês, na moeda do usuário), não o planejado: podem divergir da estratégia do usuário (`financial_balance`, ex.: 50/30/20).
+- Grupos: **Essenciais**, **Não essenciais**, **Investimentos** e **Sobra**.
+  - Investimentos = compras − vendas do mês (pelo `amount`, na moeda da conta, convertido para a moeda do usuário),
+    nunca negativo. Mês corrente: lidos a cada abertura da tela (consulta `type == investment` no mês) e convertidos
+    pela cotação do momento; meses passados: junto com o resumo do cache, pela cotação de fechamento. Sem cotação, o
+    investimento fica de fora e o card avisa (como as categorias).
+  - Sobra = receita − (essenciais + não essenciais + investimentos), nunca negativa.
+  - A saúde financeira **não** usa os investimentos (indicador "taxa de investimento" continua previsto, fórmula em
+    aberto).
 - Percentuais = **% da receita do mês**, com aritmética inteira na escala ×100 do `CoinFormatter.intToPercentage`
   (`SpendingDistribution`). Sem receita, os valores aparecem sem percentual.
 - Limite de cada grupo no card da estratégia = receita do mês × percentual planejado.
@@ -267,11 +300,13 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
   anteriores); mês sem receita fica como lacuna nas linhas.
 - "Editar estratégia", "Ver detalhes" e o sino de notificações são "em breve".
 - **Cache local dos meses passados** (`MonthlySummaryLocalDataSource`, `flutter_secure_storage`, vinculado ao uid):
-  - guarda só os totais de cada mês (receita, essenciais, não essenciais e o `coin_acronym`); cada mês passado é lido
-    do Firestore uma vez (ex.: na virada do mês) — evita reler as categorias de 6 meses a cada abertura;
+  - guarda só os totais de cada mês (receita, essenciais, não essenciais, investimentos e o `coin_acronym`); cada mês
+    passado é lido do Firestore uma vez (ex.: na virada do mês) — evita reler as categorias de 6 meses a cada abertura;
+    o cache tem versão (`schemaVersion`, aumentada a cada mudança do resumo): um cache de outra versão (ex.: gravado
+    antes do campo `investments`) é descartado sem registrar erro no Crashlytics e os meses são relidos;
   - o mês corrente **nunca** é cacheado (vem do `CategoryMobx`); se o mês virou com o app aberto, as categorias são
     recarregadas ao abrir a tela;
-  - invalidação: um lançamento de despesa ou receita com data em mês passado apaga o resumo daquele mês (antes de
+  - invalidação: um lançamento de despesa, receita ou investimento com data em mês passado apaga o resumo daquele mês (antes de
     gravar o lançamento); resumo em outra moeda é ignorado;
   - o pull-to-refresh **não** apaga o cache;
   - o cache é apagado no logout (inclusive o automático de quem não marcou "lembrar de mim");
@@ -304,7 +339,7 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 ## 9. Infraestrutura
 
 - **Não há back-end próprio nem Cloud Functions.** Toda regra de negócio roda no app.
-- Firestore Rules existem para controle de acesso, mas ficam **só no console do Firebase** (não há arquivo no repositório). Regra sugerida para a exclusão de conta: permitir `delete` em `accounts/{uid}/{uid}/{id}` só quando `resource.data.amount == 0` (subcontas e cartões são validados só no app). Para a exclusão de cartão: permitir `delete` em `cards/{uid}/{uid}/{id}` só quando `resource.data.value_spent == 0`. Para a exclusão de categoria: permitir `delete` em `categories/{month}/{uid}/{id}` só quando `resource.data.value_spent == 0` (o nome único no mês é validado só no app). As regras de desativação de conta (desativação das subcontas, cartão com gasto) são validadas só no app. Para os lançamentos: `releases/{month}/{uid}/{id}` com `read` e `create` só para o próprio usuário e sem `update`/`delete` (não há edição nem exclusão); as validações de valor e de saldo ficam no app; se as regras de `releases` validarem a lista de campos, `category_amount` e `category_coin_*` precisam entrar. Contas de cripto gravam `crypto_ticker` (string, opcional, só no `create`): se as regras de `accounts` validarem a lista de campos, ele precisa entrar.
+- Firestore Rules existem para controle de acesso, mas ficam **só no console do Firebase** (não há arquivo no repositório). Regra sugerida para a exclusão de conta: permitir `delete` em `accounts/{uid}/{uid}/{id}` só quando `resource.data.amount == 0` (subcontas e cartões são validados só no app). Para a exclusão de cartão: permitir `delete` em `cards/{uid}/{uid}/{id}` só quando `resource.data.value_spent == 0`. Para a exclusão de categoria: permitir `delete` em `categories/{month}/{uid}/{id}` só quando `resource.data.value_spent == 0` (o nome único no mês é validado só no app). As regras de desativação de conta (desativação das subcontas, cartão com gasto) são validadas só no app. Para os lançamentos: `releases/{month}/{uid}/{id}` com `read` e `create` só para o próprio usuário e sem `update`/`delete` (não há edição nem exclusão); as validações de valor e de saldo ficam no app; se as regras de `releases` validarem a lista de campos, `category_amount`, `category_coin_*` e, nos investimentos, `operation`, `asset_account_id`, `asset_amount`, `asset_coin_*` e `quantity` precisam entrar (e `type` aceita `investment`). O lançamento de investimento atualiza `amount`, `qtd_stock` e `updated_at` da conta do ativo: se as regras de `accounts` limitarem os campos do `update`, `qtd_stock` precisa entrar. Contas de cripto gravam `crypto_ticker` (string, opcional, só no `create`): se as regras de `accounts` validarem a lista de campos, ele precisa entrar.
 - Ícones de contas e categorias vêm do Firestore (código do ícone): o build de release precisa de `--no-tree-shake-icons`.
 - **iOS:** versão mínima **15.0** (exigida pelo SDK do Firebase). App Check com **App Attest** em release e o
   provider de debug em builds de debug (o token aparece no console do Xcode e é registrado no Firebase). O app roda só
@@ -315,8 +350,8 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 ## 10. Estado atual
 
 - Coleção padrão `payment_methods` é usada pela forma de pagamento das despesas (só leitura no app).
-- Nenhum módulo está pronto de fato. Módulos existentes: `auth`, `dashboard`, `wallet`, `categories` (listagem, criação, edição do limite e exclusão), `releases` (registro de despesa, receita e transferência; tela "Lançamentos" com a lista paginada do mês), `analysis` (score, distribuição do mês, estratégia e evolução de 6 meses).
-- Ainda não implementados: aba Investimento dos lançamentos, edição/exclusão de lançamentos, parcelamento, recorrência, agendamento, cotação de ativos da B3 (ações/FIIs/ETFs), taxa sugerida na transferência entre moedas, login com Google, OneSignal e tela de detalhes da saúde financeira.
+- Nenhum módulo está pronto de fato. Módulos existentes: `auth`, `dashboard`, `wallet`, `categories` (listagem, criação, edição do limite e exclusão), `releases` (registro de despesa, receita, transferência e investimento; tela "Lançamentos" com a lista paginada do mês), `analysis` (score, distribuição do mês com investimentos, estratégia e evolução de 6 meses).
+- Ainda não implementados: edição/exclusão de lançamentos, parcelamento, recorrência, agendamento, cotação de ativos da B3 (ações/FIIs/ETFs), taxa sugerida na transferência entre moedas, login com Google, OneSignal e tela de detalhes da saúde financeira.
 - Testes: meta de **100% de cobertura** de linhas em `lib/` (exceto arquivos gerados, `firebase_options.dart` e `main.dart`), com testes unitários, de widget, golden (light e dark) e de integração (`integration_test/`, UseCases mockados). Pacotes: `mocktail`, `bloc_test`, `fake_cloud_firestore`, `firebase_auth_mocks`, `firebase_core_platform_interface` e `integration_test`.
 - Fluxo de branches: a branch padrão é a `dev`; cada desenvolvimento é feito numa branch nova a partir dela, com PR para a `dev`. A `master` recebe só os merges de release.
 - Pontos que ainda violam as regras (não propagar):

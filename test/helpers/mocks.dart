@@ -16,6 +16,7 @@ import 'package:ithring_vest/core/data/repositories/quote_repo.dart';
 import 'package:ithring_vest/core/data/repositories/release_repo.dart';
 import 'package:ithring_vest/core/data/repositories/user_repo.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/card/card_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/payment_methods/payment_method_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/user/user_mobx.dart';
 import 'package:ithring_vest/core/domain/usecases/account_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/analysis_use_case.dart';
@@ -27,6 +28,7 @@ import 'package:ithring_vest/core/domain/usecases/quote_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/release_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/type_account_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/user_use_case.dart';
+import 'package:ithring_vest/modules/releases/app/cubit/release_form_data_loader.dart';
 import 'package:mocktail/mocktail.dart';
 
 class MockAccountDataSource extends Mock implements AccountDataSource {}
@@ -86,3 +88,7 @@ class MockQuoteDataSource extends Mock implements QuoteDataSource {}
 class MockQuoteRepo extends Mock implements QuoteRepo {}
 
 class MockQuoteUseCase extends Mock implements QuoteUseCase {}
+
+class MockReleaseFormDataLoader extends Mock implements ReleaseFormDataLoader {}
+
+class MockPaymentMethodMobx extends Mock implements PaymentMethodMobx {}

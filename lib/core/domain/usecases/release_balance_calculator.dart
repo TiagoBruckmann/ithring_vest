@@ -1,5 +1,6 @@
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/entities/card_entity.dart';
+import 'package:ithring_vest/core/domain/enums/investment_operation_enum.dart';
 import 'package:ithring_vest/core/domain/enums/release_type_enum.dart';
 
 /// Pure balance rules of the releases, shared by the write (data source) and the preview (page).
@@ -17,12 +18,14 @@ abstract final class ReleaseBalanceCalculator {
 
   /// Balance shown in "balance after the release": the available limit of the card for an expense
   /// paid with credit, otherwise the balance of the account. It may be negative (allowed, with a
-  /// visual warning). Without the account or card, there is nothing to show (null).
+  /// visual warning). Without the account or card, there is nothing to show (null). An investment
+  /// purchase leaves the account and a sale enters it ([operation]).
   static int? balanceAfter({
     required ReleaseTypeEnum type,
     required int amount,
     AccountEntity? account,
     CardEntity? card,
+    InvestmentOperationEnum operation = InvestmentOperationEnum.buy,
   }) {
     if ( type.isExpense && card != null ) {
       return card.valueLimitInCents - card.valueSpentInCents - amount;
@@ -35,6 +38,7 @@ abstract final class ReleaseBalanceCalculator {
     return switch ( type ) {
       ReleaseTypeEnum.revenue => account.amountInCents + amount,
       ReleaseTypeEnum.expense || ReleaseTypeEnum.transfer => account.amountInCents - amount,
+      ReleaseTypeEnum.investment => operation.isBuy ? account.amountInCents - amount : account.amountInCents + amount,
     };
   }
 }

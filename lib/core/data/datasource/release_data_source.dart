@@ -4,7 +4,9 @@ import 'package:ithring_vest/core/data/datasource/utils/firebase_utils.dart';
 import 'package:ithring_vest/core/data/exceptions/exception.dart';
 import 'package:ithring_vest/core/data/model/release_model.dart';
 import 'package:ithring_vest/core/domain/entities/release_entity.dart';
+import 'package:ithring_vest/core/domain/enums/release_type_enum.dart';
 import 'package:ithring_vest/core/domain/source/local/app_clock.dart';
+import 'package:ithring_vest/core/domain/usecases/investment_calculator.dart';
 import 'package:ithring_vest/core/domain/usecases/release_balance_calculator.dart';
 import 'package:ithring_vest/session.dart';
 
@@ -12,6 +14,7 @@ abstract class ReleaseDataSource {
   Future<void> createRelease( ReleaseModel release );
   Future<List<ReleaseModel>> getLastReleases( int limit );
   Future<List<ReleaseModel>> getMonthReleases({ required String monthKey, required int limit, ReleaseModel? startAfter });
+  Future<List<ReleaseModel>> getMonthInvestments( String monthKey );
 }
 
 @Injectable(as: ReleaseDataSource)
@@ -27,6 +30,10 @@ class ReleaseDataSourceImpl implements ReleaseDataSource {
   static const String cardNotFoundKey = "toast.error.release_card_not_found";
   static const String categoryNotFoundKey = "toast.error.release_category_not_found";
   static const String categoryCoinMismatchKey = "toast.error.release_category_coin_mismatch";
+  static const String assetNotFoundKey = "toast.error.release_asset_not_found";
+  static const String assetCoinMismatchKey = "toast.error.release_asset_coin_mismatch";
+  static const String assetPositionKey = "toast.error.release_asset_position";
+  static const String invalidAccountsKey = "toast.error.release_investment_accounts";
 
   CollectionReference<Map<String, dynamic>> _releases( String userId, String monthKey ) => db.collection("releases").doc(monthKey).collection(userId);
 
@@ -36,9 +43,11 @@ class ReleaseDataSourceImpl implements ReleaseDataSource {
 
   CollectionReference<Map<String, dynamic>> _categories( String userId, String monthKey ) => db.collection("categories").doc(monthKey).collection(userId);
 
-  /// Saves the release and applies its effects (accounts, card and monthly category) in a single
-  /// transaction. The current values are read inside the transaction, so the `percentage` of the
-  /// card and of the category is recalculated from the updated spent value.
+  /// Saves the release and applies its effects (accounts, card, monthly category and the asset of
+  /// an investment) in a single transaction. The current values are read inside the transaction,
+  /// so the `percentage` of the card and of the category is recalculated from the updated spent
+  /// value, and the position of the asset is calculated from its current invested value and
+  /// quantity.
   @override
   Future<void> createRelease( ReleaseModel release ) async {
     try {
@@ -49,6 +58,7 @@ class ReleaseDataSourceImpl implements ReleaseDataSource {
         final accountDeltas = release.accountDeltas;
         final cardRef = ( release.cardDelta != 0 ) ? _cards(userId).doc(release.cardId) : null;
         final categoryRef = ( release.categoryDelta != 0 ) ? _categories(userId, release.monthKey).doc(release.categoryId) : null;
+        final assetRef = ( release.type.isInvestment ) ? _accounts(userId).doc(release.assetAccountId) : null;
 
         // Every read happens before the writes (Firestore transaction rule).
         final accounts = <DocumentReference<Map<String, dynamic>>, DocumentSnapshot<Map<String, dynamic>>>{};
@@ -59,6 +69,7 @@ class ReleaseDataSourceImpl implements ReleaseDataSource {
 
         final card = ( cardRef == null ) ? null : await transaction.get(cardRef);
         final category = ( categoryRef == null ) ? null : await transaction.get(categoryRef);
+        final asset = ( assetRef == null ) ? null : await transaction.get(assetRef);
 
         // Every document is validated before the first write: nothing is written when one is missing.
         final accountsData = {
@@ -68,6 +79,10 @@ class ReleaseDataSourceImpl implements ReleaseDataSource {
         final categoryData = ( category == null ) ? null : _require(category, categoryNotFoundKey);
         if ( categoryData != null ) {
           _requireCategoryCoin(categoryData, release);
+        }
+        final assetPosition = ( asset == null ) ? null : _assetPosition(_require(asset, assetNotFoundKey), release);
+        if ( release.type.isInvestment ) {
+          _requireCommonAccount(accountsData.values.first);
         }
 
         for ( final entry in accountsData.entries ) {
@@ -83,6 +98,14 @@ class ReleaseDataSourceImpl implements ReleaseDataSource {
 
         if ( categoryRef != null && categoryData != null ) {
           transaction.update(categoryRef, _spentJson(categoryData, release.categoryDelta, updatedAt));
+        }
+
+        if ( assetRef != null && assetPosition != null ) {
+          transaction.update(assetRef, {
+            "amount": assetPosition.amount,
+            "qtd_stock": assetPosition.quantity,
+            "updated_at": updatedAt,
+          });
         }
 
         transaction.set(_releases(userId, release.monthKey).doc(release.id), release.toJson());
@@ -167,6 +190,69 @@ class ReleaseDataSourceImpl implements ReleaseDataSource {
     } catch (e, st) {
       Session.crash.onError("getMonthReleases_error", error: e, stackTrace: st);
       throw GeneralException(e.toString());
+    }
+  }
+
+  /// Investment releases of a budget month ([monthKey], e.g. "2026-11"), used by the analysis.
+  /// Filtered by a single field: served by the automatic index, without a composite one.
+  @override
+  Future<List<ReleaseModel>> getMonthInvestments( String monthKey ) async {
+    try {
+      final userId = utils.validateUser(moduleName);
+
+      final snapshot = await _releases(userId, monthKey)
+        .where("type", isEqualTo: ReleaseTypeEnum.investment.name)
+        .get();
+
+      return snapshot.docs
+          .map((doc) => ReleaseModel.fromJson(doc.data()))
+          .toList();
+
+    } on UnauthorizedException {
+      rethrow;
+    } on FirebaseException catch (e, st) {
+      Session.crash.onError("getMonthInvestments_FirebaseException", error: e, stackTrace: st);
+      throw ServerExceptions(e.message ?? e.toString());
+    } catch (e, st) {
+      Session.crash.onError("getMonthInvestments_error", error: e, stackTrace: st);
+      throw GeneralException(e.toString());
+    }
+  }
+
+  /// New position of the asset of an investment. The asset must be in the currency the release was
+  /// prepared for and hold enough to be sold (validated again here with the current values).
+  InvestmentPosition _assetPosition( Map<String, dynamic> data, ReleaseModel release ) {
+    if ( data["is_investment_account"] != true || data["is_blocked"] == true ) {
+      throw GeneralException(invalidAccountsKey);
+    }
+
+    final assetCoin = ( data["coin_acronym"] as String? ?? "" ).trim();
+    if ( assetCoin != release.assetCoin?.acronym ) {
+      throw GeneralException(assetCoinMismatchKey);
+    }
+
+    final position = InvestmentCalculator.apply(
+      operation: release.operation,
+      position: InvestmentPosition(
+        amount: data["amount"] as int,
+        quantity: ( data["qtd_stock"] as num ).toDouble(),
+      ),
+      value: release.assetAmount,
+      quantity: release.quantity,
+      hasQuantity: data["has_qtd_stock"] as bool,
+    );
+
+    if ( position == null ) {
+      throw GeneralException(assetPositionKey);
+    }
+
+    return position;
+  }
+
+  /// An investment is paid by (or paid into) a common account, never by an investment account.
+  void _requireCommonAccount( Map<String, dynamic> data ) {
+    if ( data["is_investment_account"] == true ) {
+      throw GeneralException(invalidAccountsKey);
     }
   }
 

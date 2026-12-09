@@ -12,6 +12,9 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
   /// Expense release (the revenue release uses [revenue]).
   final Color expense;
 
+  /// Investment release and the investments group of the analysis.
+  final Color investment;
+
   /// Transfer release.
   final Color transfer;
 
@@ -22,6 +25,7 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
     required this.subtleBorder,
     required this.expense,
     required this.transfer,
+    required this.investment,
   });
 
   static const dark = AppSemanticColors(
@@ -31,6 +35,7 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
     subtleBorder: AppColorsDark.elevatedCardBackground,
     expense: AppColorsDark.expenses,
     transfer: AppColorsDark.primaryBlue,
+    investment: AppColorsDark.investment,
   );
 
   static const light = AppSemanticColors(
@@ -40,6 +45,7 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
     subtleBorder: AppColorsLight.neonBlue,
     expense: AppColorsLight.expenses,
     transfer: AppColorsLight.darkBlue,
+    investment: AppColorsLight.investment,
   );
 
   static AppSemanticColors of( BuildContext context ) {
@@ -48,7 +54,7 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
   }
 
   @override
-  AppSemanticColors copyWith({ Color? revenue, Color? essentialExpense, Color? nonEssentialExpense, Color? subtleBorder, Color? expense, Color? transfer }) {
+  AppSemanticColors copyWith({ Color? revenue, Color? essentialExpense, Color? nonEssentialExpense, Color? subtleBorder, Color? expense, Color? transfer, Color? investment }) {
     return AppSemanticColors(
       revenue: revenue ?? this.revenue,
       essentialExpense: essentialExpense ?? this.essentialExpense,
@@ -56,6 +62,7 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
       subtleBorder: subtleBorder ?? this.subtleBorder,
       expense: expense ?? this.expense,
       transfer: transfer ?? this.transfer,
+      investment: investment ?? this.investment,
     );
   }
 
@@ -72,6 +79,7 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
       subtleBorder: Color.lerp(subtleBorder, other.subtleBorder, t) ?? subtleBorder,
       expense: Color.lerp(expense, other.expense, t) ?? expense,
       transfer: Color.lerp(transfer, other.transfer, t) ?? transfer,
+      investment: Color.lerp(investment, other.investment, t) ?? investment,
     );
   }
 }

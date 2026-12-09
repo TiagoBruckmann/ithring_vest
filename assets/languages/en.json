@@ -38,7 +38,7 @@
       "info": {
         "tooltip": "About the analysis",
         "title": "How to read the analysis",
-        "body": "The charts show what you released in each month, as a percentage of the month's revenue. That's why they may differ from your strategy (e.g. 50/30/20), which is your plan. The leftover is what remained of the revenue after the expenses.",
+        "body": "The charts show what you released in each month, as a percentage of the month's revenue. That's why they may differ from your strategy (e.g. 50/30/20), which is your plan. The leftover is what remained of the revenue after the expenses and the investments.",
         "close": "Got it"
       },
       "groups": {
@@ -80,7 +80,7 @@
         "title": "Monthly evolution",
         "period": "Last 6 months",
         "empty": "There are no revenues released in the last months yet.",
-        "semantics": "Chart of the monthly evolution of essential and non-essential expenses and the leftover, as a percentage of the revenue"
+        "semantics": "Chart of the monthly evolution of essential and non-essential expenses, investments and the leftover, as a percentage of the revenue"
       }
     },
     "connection": {
@@ -230,12 +230,14 @@
       "titles": {
         "expense": "New expense",
         "revenue": "New revenue",
-        "transfer": "New transfer"
+        "transfer": "New transfer",
+        "investment": "New investment"
       },
       "types": {
         "expense": "Expense",
         "revenue": "Revenue",
-        "transfer": "Transfer"
+        "transfer": "Transfer",
+        "investment": "Investment"
       },
       "amount": "Amount",
       "add_installments": "Add installments",
@@ -245,7 +247,8 @@
       "description_hint": {
         "expense": "E.g.: Lunch with a client",
         "revenue": "E.g.: May salary",
-        "transfer": "E.g.: Transfer to the dollar account"
+        "transfer": "E.g.: Transfer to the dollar account",
+        "investment": "E.g.: Monthly contribution in stocks"
       },
       "category": "Category *",
       "see_all": "See all",
@@ -263,6 +266,32 @@
       "destination_amount_info": "The accounts have different currencies: inform how much arrived at the destination account, in {coin}.",
       "available_balance": "Available balance",
       "current_balance": "Current balance",
+      "operation": "Operation",
+      "operations": {
+        "buy": "Buy",
+        "sell": "Sell"
+      },
+      "asset": "Asset *",
+      "no_asset": "No asset available. Create an investment account in the Wallet.",
+      "invested": "Invested",
+      "quantity": "Quantity *",
+      "quantity_hint": "E.g.: 10 or 0.005",
+      "quantity_held": "You hold {qtd}.",
+      "asset_amount": "Amount in the asset currency",
+      "asset_amount_rate": "Converted by the quotation ({rate}, at {time}). Adjust it if the operation had another value.",
+      "asset_amount_no_rate": "Quotation unavailable: inform how much the operation is worth in {coin}.",
+      "investment_account": {
+        "buy": "Pay with",
+        "sell": "Receive in"
+      },
+      "asset_after": {
+        "title": "{asset} after the release",
+        "invested": "Invested amount",
+        "quantity": "Quantity",
+        "average_price": "Average price",
+        "sell_warning": "The sale is greater than the asset position.",
+        "invalid": "Inform the amount and the quantity to see the new position."
+      },
       "available_limit": "Available limit",
       "no_account": "No active account available.",
       "no_card": "No active card available.",
@@ -275,7 +304,8 @@
         "expense": "Balance after the release",
         "revenue": "Balance after receiving",
         "transfer": "Balance after the transfer",
-        "credit": "Available limit after the release"
+        "credit": "Available limit after the release",
+        "investment": "Balance after the investment"
       },
       "balance_after_info": "This value may change after the release.",
       "negative_warning": "The account balance will be negative.",
@@ -283,7 +313,8 @@
       "btn": {
         "expense": "Register expense",
         "revenue": "Register revenue",
-        "transfer": "Transfer amount"
+        "transfer": "Transfer amount",
+        "investment": "Register investment"
       }
     },
     "financial_score": {
@@ -342,6 +373,7 @@
         "crypto_price": "Current price: ",
         "no_quotation": "Unavailable",
         "invested": "Invested amount",
+        "average_price": "Average price",
         "quantity": "Quantity: {qtd}",
         "register_account": "Add account",
         "upd_account": "Update account",
@@ -407,6 +439,10 @@
       "account_with_card_expense": "An account cannot be deactivated while it or one of its sub-accounts has an active card with spending. Pay off the card spending first.",
       "card_with_expense": "A card with spending cannot be deleted. Pay off the spent amount first.",
       "card_inactive_account": "A card linked to an inactive account cannot be activated. Activate the account first.",
+      "release_asset_not_found": "The asset was not found. Refresh the screen and try again.",
+      "release_asset_coin_mismatch": "The currency of the asset changed. Refresh the screen and try again.",
+      "release_asset_position": "The sale is greater than the current asset position. Refresh the screen and try again.",
+      "release_investment_accounts": "The asset must be an active investment account and the payment a common account. Refresh the screen and try again.",
       "category_with_expense": "A category with expenses in the month cannot be deleted.",
       "release_account_not_found": "The account of the release was not found. Refresh the screen and try again.",
       "release_card_not_found": "The card of the release was not found. Refresh the screen and try again.",
@@ -432,7 +468,8 @@
       "category_deleted": "Category deleted successfully!",
       "release_created_expense": "Expense registered successfully!",
       "release_created_revenue": "Revenue registered successfully!",
-      "release_created_transfer": "Transfer registered successfully!"
+      "release_created_transfer": "Transfer registered successfully!",
+      "release_created_investment": "Investment registered successfully!"
     }
   },
   "fields": {
@@ -500,7 +537,8 @@
       "release_account": "Select the account of the release.",
       "release_card": "Select the credit card.",
       "release_category": "Select a category.",
-      "release_transfer_accounts": "Select the origin and destination accounts."
+      "release_transfer_accounts": "Select the origin and destination accounts.",
+      "release_asset": "Select the asset."
     },
     "invalid": {
       "user": "Invalid e-mail or password",
@@ -524,7 +562,10 @@
       "release_date": "Releases with a future date are not available yet.",
       "release_same_account": "The destination account must be different from the origin account.",
       "release_destination_amount": "The amount received at the destination must be greater than 0.",
-      "release_category_amount": "The amount in the category currency must be greater than 0."
+      "release_category_amount": "The amount in the category currency must be greater than 0.",
+      "release_asset_amount": "The amount in the asset currency must be greater than 0.",
+      "release_quantity": "Inform a quantity greater than 0, with up to 8 decimal places.",
+      "release_sell_above_position": "The sale is greater than the asset position."
     }
   },
   "quotes": {

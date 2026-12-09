@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ithring_vest/core/domain/enums/investment_operation_enum.dart';
 import 'package:ithring_vest/core/domain/enums/release_type_enum.dart';
 import 'package:ithring_vest/core/domain/usecases/release_balance_calculator.dart';
 
@@ -53,6 +54,12 @@ void main() {
       // Act / Assert
       expect(ReleaseBalanceCalculator.balanceAfter(type: ReleaseTypeEnum.revenue, amount: 10000, account: account, card: card), 160000);
       expect(ReleaseBalanceCalculator.balanceAfter(type: ReleaseTypeEnum.transfer, amount: 10000, account: account), 140000);
+    } );
+
+    test( 'should subtract an investment purchase and add a sale', () {
+      // Act / Assert
+      expect(ReleaseBalanceCalculator.balanceAfter(type: ReleaseTypeEnum.investment, amount: 10000, account: account), 140000);
+      expect(ReleaseBalanceCalculator.balanceAfter(type: ReleaseTypeEnum.investment, operation: InvestmentOperationEnum.sell, amount: 10000, account: account), 160000);
     } );
 
     test( 'should have nothing to show without the account', () {

@@ -4,6 +4,7 @@ import 'package:flutter_masked_text2/flutter_masked_text2.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/entities/card_entity.dart';
 import 'package:ithring_vest/core/domain/entities/coin_entity.dart';
+import 'package:ithring_vest/core/domain/enums/investment_operation_enum.dart';
 import 'package:ithring_vest/core/domain/enums/release_type_enum.dart';
 import 'package:ithring_vest/core/domain/usecases/release_balance_calculator.dart';
 import 'package:ithring_vest/design_system/style/theme/app_semantic_colors.dart';
@@ -13,6 +14,7 @@ import 'package:ithring_vest/session.dart';
 /// updated while the amount is typed. A negative result is allowed, with a warning.
 class ReleaseBalancePreviewWidget extends StatelessWidget {
   final ReleaseTypeEnum type;
+  final InvestmentOperationEnum operation;
   final MoneyMaskedTextController amountController;
   final CoinEntity coin;
   final Color color;
@@ -21,6 +23,7 @@ class ReleaseBalancePreviewWidget extends StatelessWidget {
   const ReleaseBalancePreviewWidget({
     super.key,
     required this.type,
+    this.operation = InvestmentOperationEnum.buy,
     required this.amountController,
     required this.coin,
     required this.color,
@@ -41,7 +44,7 @@ class ReleaseBalancePreviewWidget extends StatelessWidget {
           decimalSeparator: coin.decimalSeparator,
         );
 
-        final balance = ReleaseBalanceCalculator.balanceAfter(type: type, amount: amount, account: account, card: card);
+        final balance = ReleaseBalanceCalculator.balanceAfter(type: type, amount: amount, account: account, card: card, operation: operation);
         if ( balance == null ) {
           return const SizedBox.shrink();
         }

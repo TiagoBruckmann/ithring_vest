@@ -29,7 +29,7 @@ void main() {
 
   for ( final mode in goldenModes ) {
     testWidgets( 'DistributionCardWidget golden with the groups (${mode.name})', ( tester ) async {
-      await pumpCard(tester, buildDistribution("2026-11"), mode);
+      await pumpCard(tester, buildDistribution("2026-11", investments: 150000), mode);
 
       await expectGolden(tester, "distribution_card", mode, finder: find.byKey(goldenBoxKey));
     } );

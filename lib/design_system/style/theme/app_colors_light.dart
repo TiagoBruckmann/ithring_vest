@@ -38,6 +38,9 @@ class AppColorsLight {
   static const middleUse = Color(0xFFFFC857);
   static const warning = Color(0xFFFFB020);
 
+  /// Investment releases and the investments group of the analysis (amber, readable on white).
+  static const investment = Color(0xFF9A6700);
+
   /// GLOWS
   static const greenGlow = Color.fromRGBO(0, 184, 107, 0.15);
   static const purpleGlow = Color.fromRGBO(123, 97, 255, 0.12);

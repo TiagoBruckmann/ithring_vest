@@ -1,6 +1,7 @@
 import 'package:ithring_vest/core/domain/entities/coin_entity.dart';
 import 'package:ithring_vest/core/domain/entities/payment_method_entity.dart';
 import 'package:ithring_vest/core/domain/entities/release_entity.dart';
+import 'package:ithring_vest/core/domain/enums/investment_operation_enum.dart';
 import 'package:ithring_vest/core/domain/enums/release_type_enum.dart';
 
 import 'coin_fixtures.dart';
@@ -49,5 +50,36 @@ ReleaseEntity buildRelease({
     // Same currency by default: the category receives the amount itself (none for a transfer).
     categoryAmount: categoryAmount ?? ( type.isTransfer ? 0 : amount ),
     categoryCoin: categoryCoin ?? ( type.isTransfer ? null : coin ),
+  );
+}
+
+/// Investment release: [amount] leaves (buy) or enters (sell) the account in [coin]; the asset
+/// receives [assetAmount] (default: the amount itself) in [assetCoin] (default: [coin]).
+ReleaseEntity buildInvestment({
+  String id = "investment",
+  InvestmentOperationEnum operation = InvestmentOperationEnum.buy,
+  String description = "Aporte",
+  int amount = 50000,
+  DateTime? date,
+  CoinEntity coin = brl,
+  String accountId = "checking",
+  String assetAccountId = "stock",
+  int? assetAmount,
+  CoinEntity? assetCoin,
+  double quantity = 5,
+} ) {
+  return ReleaseEntity(
+    id: id,
+    type: ReleaseTypeEnum.investment,
+    description: description,
+    amount: amount,
+    date: date ?? releaseNow,
+    coin: coin,
+    accountId: accountId,
+    operation: operation,
+    assetAccountId: assetAccountId,
+    assetAmount: assetAmount ?? amount,
+    assetCoin: assetCoin ?? coin,
+    quantity: quantity,
   );
 }

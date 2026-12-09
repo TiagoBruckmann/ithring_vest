@@ -88,6 +88,14 @@ mixin _$CategoryMobx on _CategoryMobx, Store {
         .run(() => super.getCategories(forceRefresh: forceRefresh));
   }
 
+  late final _$_fetchCategoriesAsyncAction =
+      AsyncAction('_CategoryMobx._fetchCategories', context: context);
+
+  @override
+  Future<void> _fetchCategories() {
+    return _$_fetchCategoriesAsyncAction.run(() => super._fetchCategories());
+  }
+
   late final _$_CategoryMobxActionController =
       ActionController(name: '_CategoryMobx', context: context);
 

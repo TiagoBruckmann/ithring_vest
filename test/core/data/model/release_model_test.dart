@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ithring_vest/core/data/model/release_model.dart';
+import 'package:ithring_vest/core/domain/enums/investment_operation_enum.dart';
 import 'package:ithring_vest/core/domain/enums/release_type_enum.dart';
 
 import '../../../helpers/fixtures/coin_fixtures.dart';
@@ -106,6 +107,68 @@ void main() {
       // Assert
       expect(generated.id, hasLength(20));
       expect(kept.id, "kept");
+    } );
+  } );
+
+  group( 'ReleaseModel investment', () {
+    test( 'should persist and read back the operation, the asset and the quantity', () {
+      // Arrange
+      final release = buildInvestment(operation: InvestmentOperationEnum.sell, amount: 52500, assetAmount: 10000, assetCoin: usd, quantity: 0.00012345);
+
+      // Act
+      final json = ReleaseModel.fromEntity(release).toJson();
+      final model = ReleaseModel.fromJson(json);
+
+      // Assert
+      expect(json["type"], "investment");
+      expect(json["operation"], "sell");
+      expect(json["asset_account_id"], "stock");
+      expect(json["asset_amount"], 10000);
+      expect(json["asset_coin_acronym"], "USD");
+      expect(json["asset_decimal_separator"], ".");
+      expect(json["quantity"], 0.00012345);
+      expect(json["category_amount"], 0);
+      expect(model.operation, InvestmentOperationEnum.sell);
+      expect(model.assetAccountId, "stock");
+      expect(model.assetAmount, 10000);
+      expect(model.quantity, 0.00012345);
+      expect(model.date, releaseNow.toUtc());
+      expect(model.assetCoin?.name, "coins.USD");
+    } );
+
+    test( 'should read a quantity stored as an integer', () {
+      // Arrange
+      final json = ReleaseModel.fromEntity(buildInvestment()).toJson()..["quantity"] = 5;
+
+      // Act / Assert
+      expect(ReleaseModel.fromJson(json).quantity, 5.0);
+    } );
+
+    test( 'should require the investment fields only in an investment', () {
+      // Arrange
+      final withoutAsset = ReleaseModel.fromEntity(buildInvestment()).toJson()..remove("asset_account_id");
+      final withoutOperation = ReleaseModel.fromEntity(buildInvestment()).toJson()..remove("operation");
+
+      // Act / Assert
+      expect(() => ReleaseModel.fromJson(withoutAsset), throwsA(isA<TypeError>()));
+      expect(() => ReleaseModel.fromJson(withoutOperation), throwsA(isA<TypeError>()));
+    } );
+
+    test( 'should not persist nor require the investment fields in the other releases', () {
+      // Arrange
+      final json = ReleaseModel.fromEntity(buildRelease()).toJson();
+
+      // Act
+      final model = ReleaseModel.fromJson(json);
+
+      // Assert
+      expect(json.containsKey("operation"), isFalse);
+      expect(json.containsKey("asset_account_id"), isFalse);
+      expect(json.containsKey("quantity"), isFalse);
+      expect(model.operation, InvestmentOperationEnum.buy);
+      expect(model.assetAccountId, "");
+      expect(model.assetCoin, isNull);
+      expect(model.quantity, 0);
     } );
   } );
 }

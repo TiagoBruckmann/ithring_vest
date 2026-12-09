@@ -18,6 +18,7 @@ import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx
 import 'package:ithring_vest/core/domain/source/local/mobx/card/card_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/categories/category_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/connection/connection_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/payment_methods/payment_method_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/quote/quote_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/releases/release_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/user/user_mobx.dart';
@@ -34,6 +35,7 @@ import 'package:ithring_vest/modules/auth/app/register/cubit/register_cubit.dart
 import 'package:ithring_vest/modules/auth/app/splash/cubit/splash_cubit.dart';
 import 'package:ithring_vest/modules/categories/app/cubit/category_form_cubit.dart';
 import 'package:ithring_vest/modules/releases/app/cubit/release_form_cubit.dart';
+import 'package:ithring_vest/modules/releases/app/cubit/release_form_data_loader.dart';
 import 'package:ithring_vest/modules/releases/app/cubit/release_list_cubit.dart';
 import 'package:ithring_vest/session.dart';
 import 'package:mocktail/mocktail.dart';
@@ -83,7 +85,8 @@ class ModulesTestEnv {
   late final CategoryMobx categoryMobx = CategoryMobx(categoryUseCase, const FinancialHealthUseCase(), quoteMobx);
   late final CardMobx cardMobx = CardMobx(cardUseCase, accountMobx);
   late final ReleaseMobx releaseMobx = ReleaseMobx(releaseUseCase);
-  late final UserMobx userMobx = UserMobx(accountMobx, categoryMobx, cardMobx, releaseMobx, quoteMobx, const FinancialHealthUseCase(), authUseCase);
+  late final PaymentMethodMobx paymentMethodMobx = PaymentMethodMobx(paymentMethodUseCase);
+  late final UserMobx userMobx = UserMobx(accountMobx, categoryMobx, cardMobx, releaseMobx, quoteMobx, paymentMethodMobx, const FinancialHealthUseCase(), authUseCase);
 
   /// Registers fallbacks, default (successful and empty) stubs and every dependency in `getIt`.
   Future<void> setUp({ UserEntity? user }) async {
@@ -128,6 +131,7 @@ class ModulesTestEnv {
     // Analysis: no past month by default; the current month comes from the category totals.
     when(() => analysisUseCase.currentMonthKey).thenReturn(ReleaseEntity.monthKeyOf(releaseNow));
     when(() => analysisUseCase.getPastMonths(coinAcronym: any(named: "coinAcronym"))).thenAnswer((_) async => right(<MonthlySummaryEntity>[]));
+    when(analysisUseCase.getCurrentMonthInvestments).thenAnswer((_) async => right(<ReleaseEntity>[]));
     when(() => analysisUseCase.currentMonth(any(), coinAcronym: any(named: "coinAcronym"))).thenAnswer((invocation) {
       final totals = invocation.positionalArguments.first as CategoryTotals;
       return MonthlySummaryEntity(
@@ -150,12 +154,13 @@ class ModulesTestEnv {
       ..registerSingleton<CardMobx>(cardMobx)
       ..registerSingleton<AppClock>(clock)
       ..registerSingleton<ReleaseMobx>(releaseMobx)
+      ..registerSingleton<PaymentMethodMobx>(paymentMethodMobx)
       ..registerSingleton<UserMobx>(userMobx)
       ..registerFactory<LoginCubit>(() => LoginCubit(authUseCase, cubitUserMobx))
       ..registerFactory<SplashCubit>(() => SplashCubit(authUseCase, cubitUserMobx))
       ..registerFactory<RegisterCubit>(() => RegisterCubit(categoryUseCase, authUseCase, coinUseCase, userUseCase, cubitUserMobx))
       ..registerFactory<CategoryFormCubit>(() => CategoryFormCubit(categoryUseCase, coinUseCase))
-      ..registerFactory<ReleaseFormCubit>(() => ReleaseFormCubit(releaseUseCase, accountUseCase, cardUseCase, categoryUseCase, paymentMethodUseCase, QuoteUseCase(quoteRepo), const AccountAggregator(), clock))
+      ..registerFactory<ReleaseFormCubit>(() => ReleaseFormCubit(releaseUseCase, ReleaseFormDataLoader(accountMobx, cardMobx, categoryMobx, paymentMethodMobx), categoryUseCase, QuoteUseCase(quoteRepo), clock))
       ..registerFactory<ReleaseListCubit>(() => ReleaseListCubit(releaseUseCase, clock))
       ..registerFactory<AnalysisCubit>(() => AnalysisCubit(analysisUseCase));
   }

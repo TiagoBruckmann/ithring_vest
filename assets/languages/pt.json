@@ -38,7 +38,7 @@
       "info": {
         "tooltip": "Sobre a análise",
         "title": "Como ler a análise",
-        "body": "Os gráficos mostram o que você lançou em cada mês, em percentual da receita do mês. Por isso eles podem ser diferentes da sua estratégia (ex.: 50/30/20), que é o seu planejamento. A sobra é o que ficou da receita depois dos gastos.",
+        "body": "Os gráficos mostram o que você lançou em cada mês, em percentual da receita do mês. Por isso eles podem ser diferentes da sua estratégia (ex.: 50/30/20), que é o seu planejamento. A sobra é o que ficou da receita depois dos gastos e dos investimentos.",
         "close": "Entendi"
       },
       "groups": {
@@ -80,7 +80,7 @@
         "title": "Evolução mensal",
         "period": "Últimos 6 meses",
         "empty": "Ainda não há receitas lançadas nos últimos meses.",
-        "semantics": "Gráfico da evolução mensal dos gastos essenciais, não essenciais e da sobra, em percentual da receita"
+        "semantics": "Gráfico da evolução mensal dos gastos essenciais, não essenciais, dos investimentos e da sobra, em percentual da receita"
       }
     },
     "connection": {
@@ -230,12 +230,14 @@
       "titles": {
         "expense": "Nova despesa",
         "revenue": "Nova receita",
-        "transfer": "Nova transferência"
+        "transfer": "Nova transferência",
+        "investment": "Novo investimento"
       },
       "types": {
         "expense": "Despesa",
         "revenue": "Receita",
-        "transfer": "Transferência"
+        "transfer": "Transferência",
+        "investment": "Investimento"
       },
       "amount": "Valor",
       "add_installments": "Adicionar parcelamento",
@@ -245,7 +247,8 @@
       "description_hint": {
         "expense": "Ex.: Almoço com cliente",
         "revenue": "Ex.: Salário de maio",
-        "transfer": "Ex.: Transferência para a conta em dólar"
+        "transfer": "Ex.: Transferência para a conta em dólar",
+        "investment": "Ex.: Aporte mensal em ações"
       },
       "category": "Categoria *",
       "see_all": "Ver todas",
@@ -263,6 +266,32 @@
       "destination_amount_info": "As contas têm moedas diferentes: informe quanto chegou na conta de destino, em {coin}.",
       "available_balance": "Saldo disponível",
       "current_balance": "Saldo atual",
+      "operation": "Operação",
+      "operations": {
+        "buy": "Compra",
+        "sell": "Venda"
+      },
+      "asset": "Ativo *",
+      "no_asset": "Nenhum ativo disponível. Cadastre uma conta de investimento na Carteira.",
+      "invested": "Aplicado",
+      "quantity": "Quantidade *",
+      "quantity_hint": "Ex.: 10 ou 0,005",
+      "quantity_held": "Você tem {qtd}.",
+      "asset_amount": "Valor na moeda do ativo",
+      "asset_amount_rate": "Convertido pela cotação ({rate}, às {time}). Ajuste se o valor da operação foi outro.",
+      "asset_amount_no_rate": "Cotação indisponível: informe quanto a operação vale em {coin}.",
+      "investment_account": {
+        "buy": "Pagar com",
+        "sell": "Receber em"
+      },
+      "asset_after": {
+        "title": "{asset} após o lançamento",
+        "invested": "Valor aplicado",
+        "quantity": "Quantidade",
+        "average_price": "Preço médio",
+        "sell_warning": "A venda é maior do que a posição do ativo.",
+        "invalid": "Informe o valor e a quantidade para ver a nova posição."
+      },
       "available_limit": "Limite disponível",
       "no_account": "Nenhuma conta ativa disponível.",
       "no_card": "Nenhum cartão ativo disponível.",
@@ -275,7 +304,8 @@
         "expense": "Saldo após lançamento",
         "revenue": "Saldo após recebimento",
         "transfer": "Saldo após transferência",
-        "credit": "Limite disponível após lançamento"
+        "credit": "Limite disponível após lançamento",
+        "investment": "Saldo após investimento"
       },
       "balance_after_info": "Este valor pode mudar após o lançamento.",
       "negative_warning": "O saldo da conta ficará negativo.",
@@ -283,7 +313,8 @@
       "btn": {
         "expense": "Registrar despesa",
         "revenue": "Registrar receita",
-        "transfer": "Transferir valor"
+        "transfer": "Transferir valor",
+        "investment": "Registrar investimento"
       }
     },
     "financial_score": {
@@ -344,6 +375,7 @@
         "upd_account": "Atualizar conta",
         "no_quotation": "Indisponível",
         "invested": "Valor aplicado",
+        "average_price": "Preço médio",
         "quantity": "Quantidade: {qtd}",
         "status_account": "Status da conta",
         "active_account_title": "Conta ativa",
@@ -407,6 +439,10 @@
       "account_with_card_expense": "Não é possível desativar uma conta quando ela ou uma subconta tem cartão ativo com gasto. Quite o gasto do cartão antes.",
       "card_with_expense": "Não é possível excluir um cartão com gasto. Quite o valor gasto antes de excluir.",
       "card_inactive_account": "Não é possível ativar um cartão vinculado a uma conta inativa. Ative a conta primeiro.",
+      "release_asset_not_found": "O ativo não foi encontrado. Atualize a tela e tente novamente.",
+      "release_asset_coin_mismatch": "A moeda do ativo mudou. Atualize a tela e tente novamente.",
+      "release_asset_position": "A venda é maior do que a posição atual do ativo. Atualize a tela e tente novamente.",
+      "release_investment_accounts": "O ativo deve ser uma conta de investimento ativa e o pagamento, uma conta comum. Atualize a tela e tente novamente.",
       "category_with_expense": "Não é possível excluir uma categoria com gasto no mês.",
       "release_account_not_found": "A conta do lançamento não foi encontrada. Atualize a tela e tente novamente.",
       "release_card_not_found": "O cartão do lançamento não foi encontrado. Atualize a tela e tente novamente.",
@@ -432,7 +468,8 @@
       "category_deleted": "Categoria excluída com sucesso!",
       "release_created_expense": "Despesa registrada com sucesso!",
       "release_created_revenue": "Receita registrada com sucesso!",
-      "release_created_transfer": "Transferência registrada com sucesso!"
+      "release_created_transfer": "Transferência registrada com sucesso!",
+      "release_created_investment": "Investimento registrado com sucesso!"
     }
   },
   "fields": {
@@ -500,7 +537,8 @@
       "release_account": "Selecione a conta do lançamento.",
       "release_card": "Selecione o cartão de crédito.",
       "release_category": "Selecione uma categoria.",
-      "release_transfer_accounts": "Selecione as contas de origem e de destino."
+      "release_transfer_accounts": "Selecione as contas de origem e de destino.",
+      "release_asset": "Selecione o ativo."
     },
     "invalid": {
       "user": "E-mail ou senha inválidos",
@@ -524,7 +562,10 @@
       "release_date": "Lançamentos com data futura ainda não estão disponíveis.",
       "release_same_account": "A conta de destino deve ser diferente da conta de origem.",
       "release_destination_amount": "O valor recebido no destino deve ser maior que 0.",
-      "release_category_amount": "O valor na moeda da categoria deve ser maior que 0."
+      "release_category_amount": "O valor na moeda da categoria deve ser maior que 0.",
+      "release_asset_amount": "O valor na moeda do ativo deve ser maior que 0.",
+      "release_quantity": "Informe uma quantidade maior que 0, com até 8 casas decimais.",
+      "release_sell_above_position": "A venda é maior do que a posição do ativo."
     }
   },
   "quotes": {

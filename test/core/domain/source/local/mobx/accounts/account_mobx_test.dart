@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
@@ -756,6 +758,47 @@ void main() {
 
       // Assert
       expect(store.qtdStockController.text, "3.00");
+    } );
+  } );
+
+  group( 'AccountMobx load in progress', () {
+    test( 'should await the refresh in progress instead of returning the old balances', () async {
+      // Arrange
+      when(() => accountUseCase.getUserAccounts()).thenAnswer((_) async => right([buildAccount(amount: 100)]));
+      await store.getAccounts();
+      final completer = Completer<Either<Failure, List<AccountEntity>>>();
+      when(() => accountUseCase.getUserAccounts()).thenAnswer((_) => completer.future);
+      final refresh = store.getAccounts(forceRefresh: true);
+
+      // Act
+      var isDone = false;
+      final read = store.getAccounts().then((_) => isDone = true);
+      await pumpEventQueue();
+
+      // Assert
+      expect(isDone, isFalse);
+      completer.complete(right([buildAccount(amount: 900)]));
+      await Future.wait([refresh, read]);
+      expect(isDone, isTrue);
+      expect(store.allAccounts.single.amountInCents, 900);
+      verify(() => accountUseCase.getUserAccounts()).called(2);
+    } );
+
+    test( 'should forget the load in progress on reset', () async {
+      // Arrange
+      final completer = Completer<Either<Failure, List<AccountEntity>>>();
+      when(() => accountUseCase.getUserAccounts()).thenAnswer((_) => completer.future);
+      final pending = store.getAccounts();
+
+      // Act
+      store.reset();
+      when(() => accountUseCase.getUserAccounts()).thenAnswer((_) async => right([buildAccount()]));
+      await store.getAccounts();
+
+      // Assert
+      verify(() => accountUseCase.getUserAccounts()).called(2);
+      completer.complete(right(<AccountEntity>[]));
+      await pending;
     } );
   } );
 }

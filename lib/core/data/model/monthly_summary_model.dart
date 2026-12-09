@@ -8,6 +8,7 @@ class MonthlySummaryModel extends MonthlySummaryEntity {
     required super.essentialSpent,
     required super.nonEssentialSpent,
     required super.coinAcronym,
+    super.investments,
     super.exchangeRates,
     super.isPartial,
   });
@@ -18,6 +19,8 @@ class MonthlySummaryModel extends MonthlySummaryEntity {
       revenue: json["revenue"] as int,
       essentialSpent: json["essential_spent"] as int,
       nonEssentialSpent: json["non_essential_spent"] as int,
+      // Required: caches of older formats are discarded by version before reaching here.
+      investments: json["investments"] as int,
       coinAcronym: json["coin_acronym"] as String,
       // Only months with categories in other currencies have rates.
       exchangeRates: ( json["exchange_rates"] as List<dynamic>? ?? const [] )
@@ -33,6 +36,7 @@ class MonthlySummaryModel extends MonthlySummaryEntity {
       revenue: summary.revenue,
       essentialSpent: summary.essentialSpent,
       nonEssentialSpent: summary.nonEssentialSpent,
+      investments: summary.investments,
       coinAcronym: summary.coinAcronym,
       exchangeRates: summary.exchangeRates,
       isPartial: summary.isPartial,
@@ -45,6 +49,7 @@ class MonthlySummaryModel extends MonthlySummaryEntity {
       "revenue": revenue,
       "essential_spent": essentialSpent,
       "non_essential_spent": nonEssentialSpent,
+      "investments": investments,
       "coin_acronym": coinAcronym,
       "exchange_rates": exchangeRates.map((rate) => ExchangeRateModel.fromEntity(rate).toJson()).toList(),
       "is_partial": isPartial,

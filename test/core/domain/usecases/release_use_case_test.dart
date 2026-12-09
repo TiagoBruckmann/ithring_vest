@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
+import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/entities/release_entity.dart';
+import 'package:ithring_vest/core/domain/enums/investment_operation_enum.dart';
 import 'package:ithring_vest/core/domain/enums/release_type_enum.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
 import 'package:ithring_vest/core/domain/usecases/release_use_case.dart';
@@ -8,6 +10,7 @@ import 'package:ithring_vest/design_system/formatters/coin_formatter.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../helpers/fixed_clock.dart';
+import '../../../helpers/fixtures/account_fixtures.dart';
 import '../../../helpers/fixtures/coin_fixtures.dart';
 import '../../../helpers/fixtures/release_fixtures.dart';
 import '../../../helpers/mocks.dart';
@@ -259,6 +262,121 @@ void main() {
 
       // Assert
       expect(result.getRight().toNullable(), release);
+    } );
+  } );
+
+  group( 'ReleaseUseCase.createRelease investment', () {
+    /// Asserts that the investment is refused with [key] and never reaches the repo.
+    Future<void> expectInvestmentRefused( ReleaseEntity release, String key, { AccountEntity? asset } ) async {
+      final result = await useCase.createRelease(release, asset: asset ?? buildAsset());
+      expect(result.getLeft().toNullable(), isA<BusinessRuleFailure>().having((failure) => failure.message, "message", key));
+      verifyNever(() => repo.createRelease(any()));
+    }
+
+    test( 'should save a purchase and a sale within the position', () async {
+      // Arrange
+      final purchase = buildInvestment();
+      final sale = buildInvestment(operation: InvestmentOperationEnum.sell, quantity: 10);
+
+      // Act
+      final purchaseResult = await useCase.createRelease(purchase, asset: buildAsset());
+      final saleResult = await useCase.createRelease(sale, asset: buildAsset());
+
+      // Assert
+      expect(purchaseResult.getRight().toNullable(), purchase);
+      expect(saleResult.getRight().toNullable(), sale);
+      verify(() => repo.createRelease(any())).called(2);
+    } );
+
+    test( 'should save an investment in an asset without quantity', () async {
+      // Act
+      final result = await useCase.createRelease(buildInvestment(quantity: 0), asset: buildAsset(hasQuantity: false, quantity: 0));
+
+      // Assert
+      expect(result.isRight(), isTrue);
+    } );
+
+    test( 'should save an investment in an asset of another currency with its own value', () async {
+      // Act
+      final result = await useCase.createRelease(buildInvestment(amount: 52500, assetAmount: 10000, assetCoin: usd), asset: buildAsset(coin: usd));
+
+      // Assert
+      expect(result.isRight(), isTrue);
+    } );
+
+    test( 'should refuse an investment without the account', () async {
+      // Act / Assert
+      await expectInvestmentRefused(buildInvestment(accountId: " "), "validations.required.release_account");
+    } );
+
+    test( 'should refuse an investment without the asset or with another asset than the one loaded', () async {
+      // Act
+      final withoutAsset = await useCase.createRelease(buildInvestment());
+
+      // Assert
+      expect(withoutAsset.getLeft().toNullable()?.message, "validations.required.release_asset");
+      await expectInvestmentRefused(buildInvestment(assetAccountId: ""), "validations.required.release_asset");
+      await expectInvestmentRefused(buildInvestment(assetAccountId: "fii"), "validations.required.release_asset");
+      await expectInvestmentRefused(
+        ReleaseEntity(type: ReleaseTypeEnum.investment, description: "Aporte", amount: 100, date: releaseNow, coin: brl, accountId: "checking", assetAccountId: "stock", assetAmount: 100, quantity: 1),
+        "validations.required.release_asset",
+      );
+    } );
+
+    test( 'should refuse an asset that is not an active investment account', () async {
+      // Act / Assert
+      await expectInvestmentRefused(buildInvestment(assetAccountId: "account"), "validations.required.release_asset", asset: buildAccount(amount: 100000));
+      await expectInvestmentRefused(buildInvestment(), "validations.required.release_asset", asset: buildAsset().copyWith(isBlocked: true));
+    } );
+
+    test( 'should refuse an investment paid by the asset itself', () async {
+      // Act / Assert
+      await expectInvestmentRefused(buildInvestment(accountId: "stock"), "validations.invalid.release_same_account");
+    } );
+
+    test( 'should refuse a value in the asset currency that does not follow the rule', () async {
+      // Act / Assert
+      // Same currency: the asset receives the amount itself.
+      await expectInvestmentRefused(buildInvestment(assetAmount: 1), "validations.invalid.release_asset_amount");
+      // Another currency: a value above zero and up to the ceiling.
+      await expectInvestmentRefused(buildInvestment(assetAmount: 0, assetCoin: usd), "validations.invalid.release_asset_amount", asset: buildAsset(coin: usd));
+      await expectInvestmentRefused(
+        buildInvestment(assetAmount: CoinFormatter.maxAmountInCents + 1, assetCoin: usd),
+        "validations.invalid.release_asset_amount",
+        asset: buildAsset(coin: usd),
+      );
+    } );
+
+    test( 'should refuse a missing quantity for an asset with quantity', () async {
+      // Act / Assert
+      await expectInvestmentRefused(buildInvestment(quantity: 0), "validations.invalid.release_quantity");
+    } );
+
+    test( 'should refuse a sale above the position', () async {
+      // Act / Assert
+      await expectInvestmentRefused(buildInvestment(operation: InvestmentOperationEnum.sell, quantity: 11), "validations.invalid.release_sell_above_position");
+      await expectInvestmentRefused(
+        buildInvestment(operation: InvestmentOperationEnum.sell, amount: 100001, quantity: 0),
+        "validations.invalid.release_sell_above_position",
+        asset: buildAsset(hasQuantity: false),
+      );
+    } );
+
+    test( 'should refuse a purchase above the ceiling of the invested value', () async {
+      // Act / Assert
+      await expectInvestmentRefused(
+        buildInvestment(amount: CoinFormatter.maxAmountInCents),
+        "validations.invalid.release_asset_amount",
+        asset: buildAsset(amount: 1),
+      );
+    } );
+
+    test( 'should discard the cached summary of a past month (the analysis shows the investments)', () async {
+      // Act
+      await useCase.createRelease(buildInvestment(date: DateTime(2026, 9, 10)), asset: buildAsset());
+
+      // Assert
+      verify(() => summaryRepo.deleteMonth("2026-09")).called(1);
     } );
   } );
 

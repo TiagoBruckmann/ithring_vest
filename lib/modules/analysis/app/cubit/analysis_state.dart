@@ -21,10 +21,13 @@ class AnalysisSuccessState extends AnalysisState {
 
   /// Past month shown in the distribution; null shows the current month.
   final String? selectedMonthKey;
-  const AnalysisSuccessState({ required this.pastMonths, this.selectedMonthKey });
+
+  /// Investment releases of the current month, converted when shown (quotation of the moment).
+  final List<ReleaseEntity> currentInvestments;
+  const AnalysisSuccessState({ required this.pastMonths, this.selectedMonthKey, this.currentInvestments = const [] });
 
   @override
-  List<Object?> get props => [pastMonths, selectedMonthKey];
+  List<Object?> get props => [pastMonths, selectedMonthKey, currentInvestments];
 }
 
 /// One-off message (a reload that failed while data was shown), shown as a toast by the page.

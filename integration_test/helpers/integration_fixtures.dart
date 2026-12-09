@@ -65,6 +65,9 @@ AccountEntity buildAccount({
   String father = "",
   String typeAccount = "default_type_account.checking_account",
   bool isBlocked = false,
+  bool isInvestmentAccount = false,
+  double qtdStock = 0,
+  bool hasQtdStock = false,
 }) {
   return AccountEntity(
     id: id,
@@ -75,10 +78,10 @@ AccountEntity buildAccount({
     oldBalance: formatCoin(0, coin: coin),
     isDefault: isDefault,
     isBlocked: isBlocked,
-    isInvestmentAccount: false,
-    qtdStock: 0,
+    isInvestmentAccount: isInvestmentAccount,
+    qtdStock: qtdStock,
     hasRate: false,
-    hasQtdStock: false,
+    hasQtdStock: hasQtdStock,
     coinAcronym: coin.acronym,
     coinSymbol: coin.symbol,
     thousandSeparator: coin.thousandSeparator,

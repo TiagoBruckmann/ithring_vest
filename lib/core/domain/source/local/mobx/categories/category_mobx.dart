@@ -46,12 +46,38 @@ abstract class _CategoryMobx with Store {
   @computed
   int get expenseAmount => totals.expenses;
 
+  /// True when the loaded categories belong to the current budget month (false after the month
+  /// turned with the app open).
+  bool get isCurrentMonth => isLoaded && loadedMonthKey == _categoryUseCase.currentMonthKey;
+
   @action
   Future<void> getCategories({ bool forceRefresh = false }) async {
+    final pending = _categoriesRequest;
+    if ( pending != null && !forceRefresh ) {
+      return pending;
+    }
+
     if ( isLoaded && !forceRefresh ) {
       return;
     }
 
+    final request = _fetchCategories();
+    _categoriesRequest = request;
+    try {
+      await request;
+    } finally {
+      if ( identical(_categoriesRequest, request) ) {
+        _categoriesRequest = null;
+      }
+    }
+  }
+
+  /// Load in progress, awaited by the callers that arrive before it ends (e.g. the release form
+  /// opened while the categories are refreshed after a release), so they never read old values.
+  Future<void>? _categoriesRequest;
+
+  @action
+  Future<void> _fetchCategories() async {
     // A new attempt clears the previous failure, so the page shows the loading state again.
     loadResult = null;
     final monthKey = _categoryUseCase.currentMonthKey;
@@ -83,6 +109,7 @@ abstract class _CategoryMobx with Store {
   void reset() {
     categoriesList.clear();
     isLoaded = false;
+    _categoriesRequest = null;
     loadResult = null;
     loadedMonthKey = "";
   }

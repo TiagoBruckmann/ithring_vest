@@ -39,6 +39,7 @@ class DistributionCardWidget extends StatelessWidget {
     final groups = [
       _DistributionGroup("essential", summary.essentialSpent, distribution.essentialPercentage, colors.essentialExpense),
       _DistributionGroup("non_essential", summary.nonEssentialSpent, distribution.nonEssentialPercentage, colors.nonEssentialExpense),
+      _DistributionGroup("investments", summary.investments, distribution.investmentsPercentage, colors.investment),
       _DistributionGroup("leftover", summary.leftover, distribution.leftoverPercentage, colors.revenue),
     ];
 

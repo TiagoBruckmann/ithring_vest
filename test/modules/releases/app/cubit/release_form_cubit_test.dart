@@ -11,10 +11,18 @@ import 'package:ithring_vest/core/domain/entities/quote_request.dart';
 import 'package:ithring_vest/core/domain/entities/quote_snapshot.dart';
 import 'package:ithring_vest/core/domain/entities/release_entity.dart';
 import 'package:ithring_vest/core/domain/entities/user_entity.dart';
+import 'package:ithring_vest/core/domain/enums/investment_operation_enum.dart';
 import 'package:ithring_vest/core/domain/enums/release_type_enum.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/card/card_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/categories/category_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/payment_methods/payment_method_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/quote/quote_mobx.dart';
 import 'package:ithring_vest/core/domain/usecases/account_aggregator.dart';
+import 'package:ithring_vest/core/domain/usecases/financial_health_use_case.dart';
 import 'package:ithring_vest/modules/releases/app/cubit/release_form_cubit.dart';
+import 'package:ithring_vest/modules/releases/app/cubit/release_form_data_loader.dart';
 import 'package:ithring_vest/session.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -35,6 +43,7 @@ void main() {
   late MockCategoryUseCase categoryUseCase;
   late MockPaymentMethodUseCase paymentMethodUseCase;
   late MockQuoteUseCase quoteUseCase;
+  late MockReleaseFormDataLoader dataLoader;
 
   const aggregator = AccountAggregator();
 
@@ -55,8 +64,20 @@ void main() {
   final card = sampleCard();
   final usdCard = sampleCard(id: "usd_card", name: "Avenue card", coin: usd);
 
+  ReleaseFormDataLoader storesLoader() {
+    final quoteMobx = QuoteMobx(quoteUseCase, FixedClock(releaseNow));
+    final accountMobx = AccountMobx(accountUseCase, MockTypeAccountUseCase(), MockCoinUseCase(), aggregator, quoteMobx);
+    return ReleaseFormDataLoader(
+      accountMobx,
+      CardMobx(cardUseCase, accountMobx),
+      CategoryMobx(categoryUseCase, const FinancialHealthUseCase(), quoteMobx),
+      PaymentMethodMobx(paymentMethodUseCase),
+    );
+  }
+
   setUpAll( () {
     registerFallbackValue(buildRelease());
+    registerFallbackValue(sampleAccount());
     registerFallbackValue(const QuoteRequest());
     registerFallbackValue(DateTime(2026));
   } );
@@ -69,12 +90,16 @@ void main() {
     categoryUseCase = MockCategoryUseCase();
     paymentMethodUseCase = MockPaymentMethodUseCase();
     quoteUseCase = MockQuoteUseCase();
+    dataLoader = MockReleaseFormDataLoader();
 
     when(() => accountUseCase.getUserAccounts()).thenAnswer((_) async => right(aggregator.buildHierarchy(accounts)));
     when(cardUseCase.getCards).thenAnswer((_) async => right(<CardEntity>[card, usdCard, sampleCard(id: "blocked", isActive: false)]));
     when(categoryUseCase.getUserCategories).thenAnswer((_) async => right(categories));
     when(paymentMethodUseCase.getPaymentMethods).thenAnswer((_) async => right(<PaymentMethodEntity>[...samplePaymentMethods]));
-    when(() => releaseUseCase.createRelease(any())).thenAnswer((invocation) async => right(invocation.positionalArguments.first as ReleaseEntity));
+    when(() => categoryUseCase.currentMonthKey).thenReturn(ReleaseEntity.monthKeyOf(releaseNow));
+    // Fresh stores on every load: the form reads the use cases as if nothing were in memory.
+    when(dataLoader.load).thenAnswer((_) => storesLoader().load());
+    when(() => releaseUseCase.createRelease(any(), asset: any(named: "asset"))).thenAnswer((invocation) async => right(invocation.positionalArguments.first as ReleaseEntity));
     when(() => quoteUseCase.getQuotes(any(), now: any(named: 'now'))).thenAnswer((_) async => left(UnauthorizedFailure("toast.error.quote_unavailable")));
   } );
 
@@ -83,7 +108,7 @@ void main() {
   } );
 
   ReleaseFormCubit build() {
-    return ReleaseFormCubit(releaseUseCase, accountUseCase, cardUseCase, categoryUseCase, paymentMethodUseCase, quoteUseCase, aggregator, FixedClock(releaseNow));
+    return ReleaseFormCubit(releaseUseCase, dataLoader, categoryUseCase, quoteUseCase, FixedClock(releaseNow));
   }
 
   Future<ReleaseFormCubit> loaded({ ReleaseTypeEnum type = ReleaseTypeEnum.expense }) async {
@@ -99,7 +124,7 @@ void main() {
   /// Saves and returns the release sent to the use case.
   Future<ReleaseEntity> saved( ReleaseFormCubit cubit ) async {
     await cubit.save();
-    return verify(() => releaseUseCase.createRelease(captureAny())).captured.single as ReleaseEntity;
+    return verify(() => releaseUseCase.createRelease(captureAny(), asset: any(named: "asset"))).captured.single as ReleaseEntity;
   }
 
   group( 'ReleaseFormCubit.load', () {
@@ -695,7 +720,7 @@ void main() {
       await pumpEventQueue();
 
       // Assert
-      expect(ready(cubit).isLoadingCategoryRate, isFalse);
+      expect(ready(cubit).isLoadingRate, isFalse);
       expect(ready(cubit).categoryRate, usdToBrl);
       expect(ready(cubit).categoryAmountController.text, "R\$ 50,00");
       final request = verify(() => quoteUseCase.getQuotes(captureAny(), now: any(named: 'now'))).captured.single as QuoteRequest;
@@ -708,7 +733,7 @@ void main() {
       final completer = Completer<Either<Failure, QuoteSnapshot>>();
       when(() => quoteUseCase.getQuotes(any(), now: any(named: 'now'))).thenAnswer((_) => completer.future);
       final cubit = await usdExpense();
-      expect(ready(cubit).isLoadingCategoryRate, isTrue);
+      expect(ready(cubit).isLoadingRate, isTrue);
       typeAmount(cubit, 10);
 
       // Act
@@ -716,7 +741,7 @@ void main() {
       await pumpEventQueue();
 
       // Assert
-      expect(ready(cubit).isLoadingCategoryRate, isFalse);
+      expect(ready(cubit).isLoadingRate, isFalse);
       expect(ready(cubit).categoryAmountController.text, "R\$ 50,00");
       await cubit.close();
     } );
@@ -730,7 +755,7 @@ void main() {
 
       // Assert
       expect(ready(cubit).categoryRate, isNull);
-      expect(ready(cubit).isLoadingCategoryRate, isFalse);
+      expect(ready(cubit).isLoadingRate, isFalse);
       expect(ready(cubit).categoryAmountController.text, "R\$ 0,00");
       verify(() => quoteUseCase.getQuotes(any(), now: any(named: 'now'))).called(1);
       await cubit.close();
@@ -812,7 +837,7 @@ void main() {
       final completer = Completer<Either<Failure, QuoteSnapshot>>();
       when(() => quoteUseCase.getQuotes(any(), now: any(named: 'now'))).thenAnswer((_) => completer.future);
       final cubit = await usdExpense();
-      when(() => accountUseCase.getUserAccounts()).thenAnswer((_) => Completer<Never>().future);
+      when(dataLoader.load).thenAnswer((_) => Completer<Never>().future);
       unawaited(cubit.load());
 
       // Act
@@ -856,6 +881,326 @@ void main() {
       expect(ReleaseFormReadyState.coinOfAccount(AccountEntity(name: "x", typeAccount: "", amount: "", oldBalance: "", isDefault: false, isBlocked: false, isInvestmentAccount: false, qtdStock: 0, hasRate: false, hasQtdStock: false)).acronym, "BRL");
       expect(ReleaseFormReadyState.coinOfAccount(null).acronym, "BRL");
       expect(ReleaseFormReadyState.coinOfCard(usdCard).symbol, "\$");
+    } );
+  } );
+
+  group( 'ReleaseFormCubit investment', () {
+    /// R$ 1.000,00 in 10 PETR4 shares, child of "Nubank".
+    final petr = sampleAccount(id: "petr", name: "PETR4", father: "checking", amount: 100000, isInvestmentAccount: true, qtdStock: 10, hasQtdStock: true);
+
+    /// USD 500,00 in 2 AAPL shares.
+    final aapl = sampleAccount(id: "aapl", name: "AAPL", amount: 50000, coin: usd, isInvestmentAccount: true, qtdStock: 2, hasQtdStock: true);
+
+    /// R$ 200,00 in a fixed income asset (no quantity).
+    final cdb = sampleAccount(id: "cdb", name: "CDB", amount: 20000, isInvestmentAccount: true);
+
+    final brlToUsd = buildRate("BRL", "USD", "0.2");
+
+    void stubAccounts( List<AccountEntity> items ) {
+      when(() => accountUseCase.getUserAccounts()).thenAnswer((_) async => right(aggregator.buildHierarchy(items)));
+    }
+
+    setUp( () {
+      stubAccounts([...accounts, petr, aapl, cdb]);
+    } );
+
+    void typeAmount( ReleaseFormCubit cubit, double value ) {
+      ready(cubit).amountController.updateValue(value);
+      cubit.onAmountChanged();
+    }
+
+    Future<ReleaseFormCubit> investment({ QuoteSnapshot quotes = const QuoteSnapshot.empty() }) async {
+      final cubit = build();
+      await cubit.load(type: ReleaseTypeEnum.investment, quotes: quotes);
+      return cubit;
+    }
+
+    test( 'should start with a common account (the main one) and the first asset', () async {
+      // Act
+      final cubit = await investment();
+      final state = ready(cubit);
+
+      // Assert
+      expect(state.account?.id, "checking");
+      expect(state.asset?.id, "petr");
+      expect(state.operation, InvestmentOperationEnum.buy);
+      expect(state.accountOptions.map((item) => item.id), isNot(contains("petr")));
+      expect(state.accountOptions.every((item) => !item.isInvestmentAccount), isTrue);
+      expect(state.assetOptions.map((item) => item.id), ["petr", "aapl", "cdb"]);
+      expect(state.hasQuantity, isTrue);
+      expect(state.needsAssetAmount, isFalse);
+      expect(state.assetRate, isNull);
+      expect(state.conversionCoin, isNull);
+      expect(state.categoryOptions, isEmpty);
+      await cubit.close();
+    } );
+
+    test( 'should replace an investment account chosen as the account when the tab changes', () async {
+      // Arrange
+      final cubit = await loaded(type: ReleaseTypeEnum.transfer);
+      cubit.selectAccount(cdb);
+      expect(ready(cubit).account?.id, "cdb");
+
+      // Act
+      cubit.selectType(ReleaseTypeEnum.investment);
+
+      // Assert
+      expect(ready(cubit).account?.id, "checking");
+      expect(ready(cubit).accountOptions, isNot(contains(cdb)));
+      await cubit.close();
+    } );
+
+    test( 'should use the first common account when there is no main one', () async {
+      // Arrange
+      stubAccounts([sampleAccount(id: "inter", name: "Inter"), petr]);
+
+      // Act
+      final cubit = await investment();
+
+      // Assert
+      expect(ready(cubit).account?.id, "inter");
+      await cubit.close();
+    } );
+
+    test( 'should save a purchase with the typed quantity and send the asset to be validated', () async {
+      // Arrange
+      final cubit = await investment();
+      typeAmount(cubit, 550);
+      cubit.quantityController.text = "5,5";
+      cubit.descriptionController.text = "Aporte mensal";
+
+      // Act
+      await cubit.save();
+      final captured = verify(() => releaseUseCase.createRelease(captureAny(), asset: captureAny(named: "asset"))).captured;
+      final release = captured.first as ReleaseEntity;
+
+      // Assert
+      expect(release.type, ReleaseTypeEnum.investment);
+      expect(release.operation, InvestmentOperationEnum.buy);
+      expect(release.accountId, "checking");
+      expect(release.assetAccountId, "petr");
+      expect(release.amount, 55000);
+      expect(release.assetAmount, 55000);
+      expect(release.assetCoin?.acronym, "BRL");
+      expect(release.quantity, 5.5);
+      expect(release.description, "Aporte mensal");
+      final asset = captured.last as AccountEntity?;
+      expect(asset?.id, "petr");
+      expect(cubit.state, const ReleaseFormSuccessState("toast.success.release_created_investment"));
+      await cubit.close();
+    } );
+
+    test( 'should save a sale of an asset without quantity with no quantity', () async {
+      // Arrange
+      final cubit = await investment();
+      cubit.selectAsset(cdb);
+      cubit.selectOperation(InvestmentOperationEnum.sell);
+      cubit.quantityController.text = "3";
+      typeAmount(cubit, 100);
+      expect(ready(cubit).hasQuantity, isFalse);
+
+      // Act
+      final release = await saved(cubit);
+
+      // Assert
+      expect(release.operation, InvestmentOperationEnum.sell);
+      expect(release.assetAccountId, "cdb");
+      expect(release.quantity, 0);
+      await cubit.close();
+    } );
+
+    test( 'should send zero when the quantity is not valid (the use case refuses it)', () async {
+      // Arrange
+      final cubit = await investment();
+      cubit.quantityController.text = "abc";
+
+      // Act
+      final release = await saved(cubit);
+
+      // Assert
+      expect(release.quantity, 0);
+      await cubit.close();
+    } );
+
+    test( 'should ask for the asset when there is none, and for the account when there is no common account', () async {
+      // Arrange
+      stubAccounts(accounts);
+      final withoutAsset = await investment();
+      stubAccounts([petr]);
+      final withoutAccount = await investment();
+
+      // Act
+      await withoutAsset.save();
+      final assetError = withoutAsset.state;
+      await withoutAccount.save();
+
+      // Assert
+      expect(ready(withoutAsset).asset, isNull);
+      expect(ready(withoutAccount).account, isNull);
+      expect(withoutAccount.state, isA<ReleaseFormReadyState>());
+      verifyNever(() => releaseUseCase.createRelease(any(), asset: any(named: "asset")));
+      expect(assetError, isA<ReleaseFormReadyState>());
+      await withoutAsset.close();
+      await withoutAccount.close();
+    } );
+
+    blocTest<ReleaseFormCubit, ReleaseFormState>(
+      'should show the missing asset and the missing account errors',
+      build: () {
+        stubAccounts(accounts);
+        return build();
+      },
+      act: ( cubit ) async {
+        await cubit.load(type: ReleaseTypeEnum.investment);
+        await cubit.save();
+        stubAccounts([petr]);
+        await cubit.load(type: ReleaseTypeEnum.investment);
+        await cubit.save();
+      },
+      expect: () => [
+        const ReleaseFormLoadingState(),
+        isA<ReleaseFormReadyState>(),
+        isA<ReleaseFormErrorState>().having((state) => state.message, "message", "validations.required.release_asset"),
+        isA<ReleaseFormReadyState>(),
+        const ReleaseFormLoadingState(),
+        isA<ReleaseFormReadyState>(),
+        isA<ReleaseFormErrorState>().having((state) => state.message, "message", "validations.required.release_account"),
+        isA<ReleaseFormReadyState>(),
+      ],
+    );
+
+    test( 'should pre-fill the value of an asset in another currency with the quotation of the moment', () async {
+      // Arrange
+      final cubit = await investment(quotes: QuoteSnapshot(rates: [brlToUsd]));
+
+      // Act
+      cubit.selectAsset(aapl);
+      typeAmount(cubit, 500);
+
+      // Assert
+      final state = ready(cubit);
+      expect(state.needsAssetAmount, isTrue);
+      expect(state.assetRate, brlToUsd);
+      expect(state.conversionCoin?.acronym, "USD");
+      expect(state.assetAmountController.text, "\$ 100.00");
+      await cubit.close();
+    } );
+
+    test( 'should keep the value edited by the user and reset it when the asset changes', () async {
+      // Arrange
+      final cubit = await investment(quotes: QuoteSnapshot(rates: [brlToUsd]));
+      cubit.selectAsset(aapl);
+      typeAmount(cubit, 500);
+
+      // Act
+      ready(cubit).assetAmountController.updateValue(95);
+      cubit.onAssetAmountEdited();
+      cubit.onAssetAmountEdited();
+      typeAmount(cubit, 600);
+
+      // Assert
+      expect(ready(cubit).isAssetAmountEdited, isTrue);
+      expect(ready(cubit).assetAmountController.text, "\$ 95.00");
+
+      // Act: another asset and back: the conversion restarts.
+      cubit.selectAsset(petr);
+      expect(ready(cubit).isAssetAmountEdited, isFalse);
+      cubit.selectAsset(aapl);
+
+      // Assert
+      // R$ 600,00 x 0.2 = USD 120,00.
+      expect(ready(cubit).assetAmountController.text, "\$ 120.00");
+      await cubit.close();
+    } );
+
+    test( 'should save the value edited in the currency of the asset', () async {
+      // Arrange
+      final cubit = await investment(quotes: QuoteSnapshot(rates: [brlToUsd]));
+      cubit.selectAsset(aapl);
+      typeAmount(cubit, 500);
+      ready(cubit).assetAmountController.updateValue(95);
+      cubit.onAssetAmountEdited();
+
+      // Act
+      final release = await saved(cubit);
+
+      // Assert
+      expect(release.amount, 50000);
+      expect(release.assetAmount, 9500);
+      expect(release.assetCoin?.acronym, "USD");
+      await cubit.close();
+    } );
+
+    test( 'should fetch the pair of an asset in another currency once and use it', () async {
+      // Arrange
+      when(() => quoteUseCase.getQuotes(any(), now: any(named: 'now'))).thenAnswer((_) async => right(QuoteSnapshot(rates: [brlToUsd])));
+      final cubit = await investment();
+
+      // Act
+      typeAmount(cubit, 500);
+      cubit.selectAsset(aapl);
+      await pumpEventQueue();
+      cubit.selectAsset(petr);
+      cubit.selectAsset(aapl);
+      await pumpEventQueue();
+
+      // Assert
+      expect(ready(cubit).isLoadingRate, isFalse);
+      expect(ready(cubit).assetAmountController.text, "\$ 100.00");
+      final request = verify(() => quoteUseCase.getQuotes(captureAny(), now: any(named: 'now'))).captured.single as QuoteRequest;
+      expect(request.currencyPairs, {"BRL-USD"});
+      await cubit.close();
+    } );
+
+    test( 'should leave the value of the asset to the user without quotation', () async {
+      // Arrange
+      final cubit = await investment();
+
+      // Act
+      cubit.selectAsset(aapl);
+      typeAmount(cubit, 500);
+      await pumpEventQueue();
+
+      // Assert
+      expect(ready(cubit).assetRate, isNull);
+      expect(ready(cubit).assetAmountController.text, "\$ 0.00");
+      await cubit.close();
+    } );
+
+    test( 'should validate the quantity and the value in the currency of the asset', () async {
+      // Arrange
+      final cubit = await investment();
+
+      // Act / Assert
+      expect(cubit.validateQuantity("0,5"), isNull);
+      expect(cubit.validateQuantity("0"), "validations.invalid.release_quantity");
+      expect(cubit.validateQuantity("1,123456789"), "validations.invalid.release_quantity");
+      expect(cubit.validateAssetAmount("\$ 0.00", usd), "validations.invalid.release_asset_amount");
+      expect(cubit.validateAssetAmount("\$ 1,000,000,000,000.00", usd), "validations.invalid.amount_above_max");
+      expect(cubit.validateAssetAmount("\$ 10.00", usd), isNull);
+      await cubit.close();
+    } );
+
+    test( 'should offer every account outside an investment', () async {
+      // Arrange
+      final cubit = await loaded();
+
+      // Assert
+      expect(ready(cubit).accountOptions, ready(cubit).accounts);
+      expect(ready(cubit).accountOptions.map((item) => item.id), contains("petr"));
+      expect(ready(cubit).hasQuantity, isFalse);
+      await cubit.close();
+    } );
+
+    test( 'should ignore the asset edit outside the ready state', () {
+      // Arrange
+      final cubit = build();
+
+      // Act
+      cubit.onAssetAmountEdited();
+
+      // Assert
+      expect(cubit.state, const ReleaseFormInitialState());
     } );
   } );
 

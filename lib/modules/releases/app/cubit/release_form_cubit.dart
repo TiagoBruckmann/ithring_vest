@@ -4,7 +4,6 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_masked_text2/flutter_masked_text2.dart';
-import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/entities/card_entity.dart';
@@ -15,39 +14,31 @@ import 'package:ithring_vest/core/domain/entities/payment_method_entity.dart';
 import 'package:ithring_vest/core/domain/entities/quote_request.dart';
 import 'package:ithring_vest/core/domain/entities/quote_snapshot.dart';
 import 'package:ithring_vest/core/domain/entities/release_entity.dart';
+import 'package:ithring_vest/core/domain/enums/investment_operation_enum.dart';
 import 'package:ithring_vest/core/domain/enums/release_type_enum.dart';
-import 'package:ithring_vest/core/domain/failures/failure.dart';
 import 'package:ithring_vest/core/domain/source/local/app_clock.dart';
-import 'package:ithring_vest/core/domain/usecases/account_aggregator.dart';
-import 'package:ithring_vest/core/domain/usecases/account_use_case.dart';
-import 'package:ithring_vest/core/domain/usecases/card_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/category_use_case.dart';
-import 'package:ithring_vest/core/domain/usecases/payment_method_use_case.dart';
+import 'package:ithring_vest/core/domain/usecases/investment_calculator.dart';
 import 'package:ithring_vest/core/domain/usecases/quote_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/release_use_case.dart';
+import 'package:ithring_vest/modules/releases/app/cubit/release_form_data_loader.dart';
 import 'package:ithring_vest/session.dart';
 
 part 'release_form_state.dart';
 
-/// Form of a new release (expense, revenue or transfer).
+/// Form of a new release (expense, revenue, transfer or investment).
 @injectable
 class ReleaseFormCubit extends Cubit<ReleaseFormState> {
   final ReleaseUseCase _releaseUseCase;
-  final AccountUseCase _accountUseCase;
-  final CardUseCase _cardUseCase;
+  final ReleaseFormDataLoader _dataLoader;
   final CategoryUseCase _categoryUseCase;
-  final PaymentMethodUseCase _paymentMethodUseCase;
   final QuoteUseCase _quoteUseCase;
-  final AccountAggregator _aggregator;
   final AppClock _clock;
   ReleaseFormCubit(
     this._releaseUseCase,
-    this._accountUseCase,
-    this._cardUseCase,
+    this._dataLoader,
     this._categoryUseCase,
-    this._paymentMethodUseCase,
     this._quoteUseCase,
-    this._aggregator,
     this._clock,
   ) : super(const ReleaseFormInitialState());
 
@@ -55,6 +46,9 @@ class ReleaseFormCubit extends Cubit<ReleaseFormState> {
   final Set<String> _askedPairs = {};
 
   final TextEditingController descriptionController = TextEditingController();
+
+  /// Quantity bought or sold of an asset with quantity (shares, units, crypto).
+  final TextEditingController quantityController = TextEditingController();
 
   /// Controllers replaced by a currency change; disposed only when the cubit closes, because the
   /// fields may still hold them until the next frame.
@@ -76,28 +70,12 @@ class ReleaseFormCubit extends Cubit<ReleaseFormState> {
   Future<void> load({ ReleaseTypeEnum type = ReleaseTypeEnum.expense, QuoteSnapshot quotes = const QuoteSnapshot.empty() }) async {
     emit(const ReleaseFormLoadingState());
 
-    final ( accountsResponse, cardsResponse, categoriesResponse, methodsResponse ) = await (
-      _accountUseCase.getUserAccounts(),
-      _cardUseCase.getCards(),
-      _categoryUseCase.getUserCategories(),
-      _paymentMethodUseCase.getPaymentMethods(),
-    ).wait;
-
-    String? failureMessage;
-    List<T> valueOr<T>( Either<Failure, List<T>> response ) {
-      return response.fold(
-        ( failure ) {
-          failureMessage ??= failure.message;
-          return <T>[];
-        },
-        ( items ) => items,
-      );
-    }
-
-    final accounts = _aggregator.flatten(valueOr(accountsResponse));
-    final cards = valueOr(cardsResponse).where((card) => card.isActive).toList();
-    final categories = valueOr(categoriesResponse);
-    final paymentMethods = valueOr(methodsResponse);
+    // The lists come from the global stores (Firestore is read only for what is not in memory).
+    final data = await _dataLoader.load();
+    final accounts = data.accounts;
+    final cards = data.cards.where((card) => card.isActive).toList();
+    final categories = data.categories;
+    final paymentMethods = data.paymentMethods;
 
     final account = accounts.where((item) => item.isDefault).firstOrNull ?? accounts.firstOrNull;
     final coin = ReleaseFormReadyState.coinOfAccount(account);
@@ -115,18 +93,19 @@ class ReleaseFormCubit extends Cubit<ReleaseFormState> {
         amountController: _moneyController(coin, 0),
         destinationAmountController: _moneyController(coin, 0),
         categoryAmountController: _moneyController(coin, 0),
+        assetAmountController: _moneyController(coin, 0),
         quotes: quotes,
       ),
     );
 
-    final message = failureMessage;
+    final message = data.failureMessage;
     if ( message != null ) {
       _fail(message, ready);
     } else {
       emit(ready);
     }
 
-    _ensureCategoryRate();
+    _ensureRate();
   }
 
   void selectType( ReleaseTypeEnum type ) {
@@ -151,6 +130,14 @@ class ReleaseFormCubit extends Cubit<ReleaseFormState> {
 
   void selectCategory( CategoryEntity category ) {
     _update(( current ) => current.copyWith(category: () => category));
+  }
+
+  void selectOperation( InvestmentOperationEnum operation ) {
+    _update(( current ) => current.copyWith(operation: operation));
+  }
+
+  void selectAsset( AccountEntity asset ) {
+    _update(( current ) => current.copyWith(asset: () => asset));
   }
 
   /// A date in another month loads the categories of that budget month. Future dates are a
@@ -183,16 +170,37 @@ class ReleaseFormCubit extends Cubit<ReleaseFormState> {
       ( failure ) => _fail(failure.message, _normalize(loading.copyWith(categories: const [], isLoadingCategories: false), previous: loading)),
       ( categories ) => emit(_normalize(loading.copyWith(categories: categories, isLoadingCategories: false), previous: loading)),
     );
-    _ensureCategoryRate();
+    _ensureRate();
   }
 
-  /// Called when the amount of the release changes: the converted value follows it until the
-  /// user edits the category amount.
+  /// Called when the amount of the release changes: the converted values follow it until the
+  /// user edits them.
   void onAmountChanged() {
     final current = state;
     if ( current is ReleaseFormReadyState ) {
-      _prefillCategoryAmount(current);
+      _prefillConverted(current);
     }
+  }
+
+  /// Called when the user types the value in the currency of the asset.
+  void onAssetAmountEdited() {
+    final current = state;
+    if ( current is! ReleaseFormReadyState || current.isAssetAmountEdited ) {
+      return;
+    }
+
+    emit(current.copyWith(isAssetAmountEdited: true));
+  }
+
+  /// i18n key of the problem with the quantity, or null when it is valid.
+  String? validateQuantity( String value ) {
+    return ( InvestmentCalculator.parseQuantity(value) == null ) ? "validations.invalid.release_quantity" : null;
+  }
+
+  /// i18n key of the problem with the value in the currency of the asset, or null when valid.
+  String? validateAssetAmount( String value, CoinEntity coin ) {
+    final error = validateAmount(value, coin);
+    return ( error == "validations.invalid.release_amount" ) ? "validations.invalid.release_asset_amount" : error;
   }
 
   /// Called when the user types the category amount.
@@ -230,7 +238,7 @@ class ReleaseFormCubit extends Cubit<ReleaseFormState> {
   /// The form must be validated by the UI before calling this method.
   Future<void> save() async {
     final current = state;
-    if ( current is! ReleaseFormReadyState || current.isSaving || current.isLoadingCategories || current.isLoadingCategoryRate ) {
+    if ( current is! ReleaseFormReadyState || current.isSaving || current.isLoadingCategories || current.isLoadingRate ) {
       return;
     }
 
@@ -241,7 +249,7 @@ class ReleaseFormCubit extends Cubit<ReleaseFormState> {
 
     emit(current.copyWith(isSaving: true));
 
-    final response = await _releaseUseCase.createRelease(release);
+    final response = await _releaseUseCase.createRelease(release, asset: current.asset);
     response.fold(
       ( failure ) => _fail(failure.message, current),
       ( _ ) => emit(ReleaseFormSuccessState("toast.success.release_created_${current.type.name}")),
@@ -320,6 +328,27 @@ class ReleaseFormCubit extends Cubit<ReleaseFormState> {
           destinationAmount: form.needsDestinationAmount ? _toCents(form.destinationAmountController.text, form.destinationCoin) : amount,
           destinationCoin: form.destinationCoin,
         );
+
+      case ReleaseTypeEnum.investment:
+        final account = form.account;
+        final asset = form.asset;
+        if ( account == null || asset == null ) {
+          return null;
+        }
+
+        return ReleaseEntity(
+          type: form.type,
+          description: description,
+          amount: amount,
+          date: date,
+          coin: coin,
+          accountId: account.id,
+          operation: form.operation,
+          assetAccountId: asset.id,
+          assetAmount: form.needsAssetAmount ? _toCents(form.assetAmountController.text, form.assetCoin) : amount,
+          assetCoin: form.assetCoin,
+          quantity: form.hasQuantity ? InvestmentCalculator.parseQuantity(quantityController.text) ?? 0 : 0,
+        );
     }
   }
 
@@ -327,6 +356,10 @@ class ReleaseFormCubit extends Cubit<ReleaseFormState> {
   String _missingSelectionKey( ReleaseFormReadyState form ) {
     if ( form.type.isTransfer ) {
       return "validations.required.release_transfer_accounts";
+    }
+
+    if ( form.type.isInvestment ) {
+      return ( form.asset == null ) ? "validations.required.release_asset" : "validations.required.release_account";
     }
 
     if ( form.type.isExpense && form.paymentMethod == null ) {
@@ -351,26 +384,31 @@ class ReleaseFormCubit extends Cubit<ReleaseFormState> {
     }
 
     emit(_normalize(change(current), previous: current));
-    _ensureCategoryRate();
+    _ensureRate();
   }
 
-  /// Fetches the quotation of a category in another currency when the quotations of the moment
-  /// do not have the pair. A failure just leaves the pair without quotation (the user informs
-  /// the value).
-  void _ensureCategoryRate() {
+  /// Fetches the quotation of a category or asset in another currency when the quotations of the
+  /// moment do not have the pair. A failure just leaves the pair without quotation (the user
+  /// informs the value).
+  void _ensureRate() {
     final current = state;
-    if ( current is! ReleaseFormReadyState || !current.needsCategoryAmount || current.categoryRate != null ) {
+    if ( current is! ReleaseFormReadyState ) {
       return;
     }
 
-    final pair = ExchangeRateEntity.pairOf(current.coin.acronym, current.categoryCoin.acronym);
+    final target = current.conversionCoin;
+    if ( target == null || current.quotes.rate(current.coin.acronym, target.acronym) != null ) {
+      return;
+    }
+
+    final pair = ExchangeRateEntity.pairOf(current.coin.acronym, target.acronym);
     if ( _askedPairs.add(pair) ) {
-      unawaited(_fetchCategoryRate(current, pair));
+      unawaited(_fetchRate(current, pair));
     }
   }
 
-  Future<void> _fetchCategoryRate( ReleaseFormReadyState form, String pair ) async {
-    emit(form.copyWith(isLoadingCategoryRate: true));
+  Future<void> _fetchRate( ReleaseFormReadyState form, String pair ) async {
+    emit(form.copyWith(isLoadingRate: true));
 
     final response = await _quoteUseCase.getQuotes(QuoteRequest(currencyPairs: { pair }), now: _clock.now());
     final current = state;
@@ -385,29 +423,32 @@ class ReleaseFormCubit extends Cubit<ReleaseFormState> {
       updatedAt: current.quotes.updatedAt ?? fetched.updatedAt,
     );
 
-    final next = current.copyWith(quotes: quotes, isLoadingCategoryRate: false);
+    final next = current.copyWith(quotes: quotes, isLoadingRate: false);
     emit(next);
-    _prefillCategoryAmount(next);
+    _prefillConverted(next);
   }
 
-  /// Replaces the category amount by the converted value, unless the user already edited it.
-  void _prefillCategoryAmount( ReleaseFormReadyState form ) {
-    if ( !form.needsCategoryAmount || form.isCategoryAmountEdited ) {
-      return;
+  /// Replaces the category and asset amounts by the converted values, unless the user already
+  /// edited them.
+  void _prefillConverted( ReleaseFormReadyState form ) {
+    if ( form.needsCategoryAmount && !form.isCategoryAmountEdited ) {
+      form.categoryAmountController.updateValue(Session.coinFormatter.intToDouble(_convertedAmount(form, form.categoryCoin)));
     }
 
-    form.categoryAmountController.updateValue(Session.coinFormatter.intToDouble(_convertedCategoryAmount(form)));
+    if ( form.needsAssetAmount && !form.isAssetAmountEdited ) {
+      form.assetAmountController.updateValue(Session.coinFormatter.intToDouble(_convertedAmount(form, form.assetCoin)));
+    }
   }
 
-  /// Amount of the release converted to the currency of the category (rounded half-even by the
-  /// `QuoteConverter`); zero without quotation, so the user informs it.
-  int _convertedCategoryAmount( ReleaseFormReadyState form ) {
-    if ( !form.needsCategoryAmount ) {
+  /// Amount of the release converted to [target] (rounded half-even by the `QuoteConverter`);
+  /// zero without quotation, so the user informs it.
+  int _convertedAmount( ReleaseFormReadyState form, CoinEntity target ) {
+    if ( target.acronym == form.coin.acronym ) {
       return 0;
     }
 
     final amount = _toCents(form.amountController.text, form.coin);
-    return form.quotes.convert(amount, from: form.coin.acronym, to: form.categoryCoin.acronym) ?? 0;
+    return form.quotes.convert(amount, from: form.coin.acronym, to: target.acronym) ?? 0;
   }
 
   /// Keeps the selections consistent with the type, the payment method and the currency, and
@@ -431,8 +472,23 @@ class ReleaseFormCubit extends Cubit<ReleaseFormState> {
       next = next.copyWith(category: () => categoryOptions.firstOrNull);
     }
 
+    // An investment is paid by a common account (the default one first) and needs an asset.
+    if ( next.type.isInvestment ) {
+      final accountOptions = next.accountOptions;
+      final accountId = next.account?.id;
+      if ( !accountOptions.any((item) => item.id == accountId) ) {
+        next = next.copyWith(account: () => accountOptions.where((item) => item.isDefault).firstOrNull ?? accountOptions.firstOrNull);
+      }
+
+      final assetOptions = next.assetOptions;
+      final assetId = next.asset?.id;
+      if ( !assetOptions.any((item) => item.id == assetId) ) {
+        next = next.copyWith(asset: () => assetOptions.firstOrNull);
+      }
+    }
+
     if ( previous == null ) {
-      return _resetCategoryAmount(next);
+      return _resetAssetAmount(_resetCategoryAmount(next));
     }
 
     if ( previous.coin != next.coin ) {
@@ -450,13 +506,25 @@ class ReleaseFormCubit extends Cubit<ReleaseFormState> {
       next = _resetCategoryAmount(next);
     }
 
+    // Same for another asset (compared by id: the accounts carry runtime totals).
+    if ( previous.asset?.id != next.asset?.id || previous.coin != next.coin ) {
+      next = _resetAssetAmount(next);
+    }
+
     return next;
   }
 
   ReleaseFormReadyState _resetCategoryAmount( ReleaseFormReadyState form ) {
     return form.copyWith(
-      categoryAmountController: _moneyController(form.categoryCoin, _convertedCategoryAmount(form)),
+      categoryAmountController: _moneyController(form.categoryCoin, form.needsCategoryAmount ? _convertedAmount(form, form.categoryCoin) : 0),
       isCategoryAmountEdited: false,
+    );
+  }
+
+  ReleaseFormReadyState _resetAssetAmount( ReleaseFormReadyState form ) {
+    return form.copyWith(
+      assetAmountController: _moneyController(form.assetCoin, form.needsAssetAmount ? _convertedAmount(form, form.assetCoin) : 0),
+      isAssetAmountEdited: false,
     );
   }
 
@@ -500,6 +568,7 @@ class ReleaseFormCubit extends Cubit<ReleaseFormState> {
   @override
   Future<void> close() {
     descriptionController.dispose();
+    quantityController.dispose();
     for ( final controller in _moneyControllers ) {
       controller.dispose();
     }

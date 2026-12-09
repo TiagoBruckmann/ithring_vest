@@ -20,6 +20,8 @@ class SpendingDistribution {
 
   int get nonEssentialPercentage => _share(summary.nonEssentialSpent);
 
+  int get investmentsPercentage => _share(summary.investments);
+
   int get leftoverPercentage => _share(summary.leftover);
 
   int get plannedEssential => _planned(strategy.essentialExpenses);

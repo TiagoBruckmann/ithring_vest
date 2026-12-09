@@ -16,6 +16,7 @@ import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx
 import 'package:ithring_vest/core/domain/source/local/mobx/card/card_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/categories/category_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/connection/connection_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/payment_methods/payment_method_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/quote/quote_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/releases/release_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/user/user_mobx.dart';
@@ -42,6 +43,7 @@ import 'package:ithring_vest/modules/auth/app/register/cubit/register_cubit.dart
 import 'package:ithring_vest/modules/auth/app/splash/cubit/splash_cubit.dart';
 import 'package:ithring_vest/modules/categories/app/cubit/category_form_cubit.dart';
 import 'package:ithring_vest/modules/releases/app/cubit/release_form_cubit.dart';
+import 'package:ithring_vest/modules/releases/app/cubit/release_form_data_loader.dart';
 import 'package:ithring_vest/modules/releases/app/cubit/release_list_cubit.dart';
 import 'package:ithring_vest/session.dart';
 import 'package:mocktail/mocktail.dart';
@@ -147,16 +149,17 @@ class AppHarness {
       ..registerFactory<AnalysisUseCase>(() => analysisUseCase)
       ..registerLazySingleton<AppClock>(() => const AppClock())
       ..registerLazySingleton<ReleaseMobx>(() => ReleaseMobx(getIt()))
+      ..registerLazySingleton<PaymentMethodMobx>(() => PaymentMethodMobx(getIt()))
       ..registerLazySingleton<QuoteMobx>(() => QuoteMobx(QuoteUseCase(quoteRepo), getIt()))
       ..registerLazySingleton<CategoryMobx>(() => CategoryMobx(getIt(), getIt(), getIt()))
       ..registerLazySingleton<AccountMobx>(() => AccountMobx(getIt(), getIt(), getIt(), getIt(), getIt()))
       ..registerLazySingleton<CardMobx>(() => CardMobx(getIt(), getIt()))
-      ..registerLazySingleton<UserMobx>(() => UserMobx(getIt(), getIt(), getIt(), getIt(), getIt(), getIt(), getIt()))
+      ..registerLazySingleton<UserMobx>(() => UserMobx(getIt(), getIt(), getIt(), getIt(), getIt(), getIt(), getIt(), getIt()))
       ..registerFactory<SplashCubit>(() => SplashCubit(getIt(), getIt()))
       ..registerFactory<LoginCubit>(() => LoginCubit(getIt(), getIt()))
       ..registerFactory<RegisterCubit>(() => RegisterCubit(getIt(), getIt(), getIt(), getIt(), getIt()))
       ..registerFactory<CategoryFormCubit>(() => CategoryFormCubit(getIt(), getIt()))
-      ..registerFactory<ReleaseFormCubit>(() => ReleaseFormCubit(getIt(), getIt(), getIt(), getIt(), getIt(), QuoteUseCase(quoteRepo), getIt(), getIt()))
+      ..registerFactory<ReleaseFormCubit>(() => ReleaseFormCubit(getIt(), ReleaseFormDataLoader(getIt(), getIt(), getIt(), getIt()), getIt(), QuoteUseCase(quoteRepo), getIt()))
       ..registerFactory<ReleaseListCubit>(() => ReleaseListCubit(getIt(), getIt()))
       ..registerFactory<AnalysisCubit>(() => AnalysisCubit(getIt()));
   }
@@ -214,6 +217,7 @@ class AppHarness {
     final currentMonthKey = ReleaseEntity.monthKeyOf(const AppClock().now());
     when(() => analysisUseCase.currentMonthKey).thenReturn(currentMonthKey);
     when(() => analysisUseCase.getPastMonths(coinAcronym: any(named: "coinAcronym"))).thenAnswer((_) async => right(List.of(pastMonths)));
+    when(analysisUseCase.getCurrentMonthInvestments).thenAnswer((_) async => right(<ReleaseEntity>[]));
     when(() => analysisUseCase.currentMonth(any(), coinAcronym: any(named: "coinAcronym"))).thenAnswer((invocation) {
       final totals = invocation.positionalArguments.first as CategoryTotals;
       return MonthlySummaryEntity(

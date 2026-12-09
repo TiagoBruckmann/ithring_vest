@@ -4,12 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:go_router/go_router.dart';
+import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/entities/card_entity.dart';
 import 'package:ithring_vest/core/domain/entities/category_entity.dart';
 import 'package:ithring_vest/core/domain/entities/quote_snapshot.dart';
 import 'package:ithring_vest/core/domain/entities/release_entity.dart';
+import 'package:ithring_vest/core/domain/enums/investment_operation_enum.dart';
 import 'package:ithring_vest/core/domain/enums/release_type_enum.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
+import 'package:ithring_vest/core/domain/usecases/account_aggregator.dart';
 import 'package:ithring_vest/core/routes/paths/dash_path.dart';
 import 'package:ithring_vest/core/routes/paths/releases_path.dart';
 import 'package:ithring_vest/design_system/widgets/bottom_navigation_bar_widget.dart';
@@ -545,6 +548,234 @@ void main() {
       // Assert
       expect(find.text("De (origem)"), findsOneWidget);
       expect(find.text("Inter"), findsOneWidget);
+    } );
+  } );
+
+  group( 'CreateReleasePage (investment)', () {
+    /// R$ 1.000,00 in 10 PETR4 shares, child of "Nubank".
+    final petr = sampleAccount(id: "petr", name: "PETR4", father: "checking", amount: 100000, isInvestmentAccount: true, qtdStock: 10, hasQtdStock: true);
+
+    /// USD 500,00 in 2 AAPL shares.
+    final aapl = sampleAccount(id: "aapl", name: "AAPL", amount: 50000, coin: usd, isInvestmentAccount: true, qtdStock: 2, hasQtdStock: true);
+
+    /// R$ 200,00 in a fixed income asset (no quantity).
+    final cdb = sampleAccount(id: "cdb", name: "CDB", amount: 20000, isInvestmentAccount: true);
+
+    void stubAccounts( List<AccountEntity> items ) {
+      when(() => env.accountUseCase.getUserAccounts()).thenAnswer((_) async => right(const AccountAggregator().buildHierarchy(items)));
+    }
+
+    setUp( () {
+      stubAccounts([sampleAccount(isDefault: true), sampleAccount(id: "inter", name: "Inter", amount: 30000), petr, aapl, cdb]);
+      when(() => env.releaseUseCase.createRelease(any(), asset: any(named: "asset"))).thenAnswer((invocation) async => right(invocation.positionalArguments.first as ReleaseEntity));
+    } );
+
+    ReleaseEntity savedInvestment() {
+      return verify(() => env.releaseUseCase.createRelease(captureAny(), asset: any(named: "asset"))).captured.single as ReleaseEntity;
+    }
+
+    testWidgets( 'should open the investment form with a purchase, the first asset and the main account', ( tester ) async {
+      // Act
+      await openPage(tester, type: ReleaseTypeEnum.investment);
+
+      // Assert
+      expect(find.text("Novo investimento"), findsOneWidget);
+      expect(find.text("Investimento"), findsOneWidget);
+      expect(find.text("Compra"), findsOneWidget);
+      expect(find.text("Venda"), findsOneWidget);
+      expect(find.text("PETR4"), findsOneWidget);
+      expect(find.text("Quantidade *"), findsOneWidget);
+      expect(find.text("Você tem 10."), findsOneWidget);
+      expect(find.text("Pagar com"), findsOneWidget);
+      expect(find.text("Nubank"), findsOneWidget);
+      expect(find.text("PETR4 após o lançamento"), findsOneWidget);
+      expect(find.text("Saldo após investimento"), findsOneWidget);
+      expect(find.text("Registrar investimento"), findsOneWidget);
+      expect(find.text("Categoria *"), findsNothing);
+      expect(find.text("Adicionar parcelamento (em breve)"), findsNothing);
+    } );
+
+    testWidgets( 'should register a purchase with the quantity and show the new position', ( tester ) async {
+      // Arrange
+      await openPage(tester, type: ReleaseTypeEnum.investment);
+
+      // Act
+      await tester.enterText(field(0), "55000");
+      await tester.enterText(field(1), "Aporte mensal");
+      await tester.enterText(field(2), "5");
+      await tester.pumpAndSettle();
+
+      // Assert: R$ 1.550,00 in 15 shares.
+      expect(find.text("Valor aplicado: R\$ 1.550,00"), findsOneWidget);
+      expect(find.text("Quantidade: 15"), findsOneWidget);
+      expect(find.text("Preço médio: R\$ 103,33"), findsOneWidget);
+
+      // Act
+      await tapVisible(tester, find.text("Registrar investimento"));
+
+      // Assert
+      final release = savedInvestment();
+      expect(release.type, ReleaseTypeEnum.investment);
+      expect(release.operation, InvestmentOperationEnum.buy);
+      expect(release.assetAccountId, "petr");
+      expect(release.accountId, "checking");
+      expect(release.amount, 55000);
+      expect(release.quantity, 5);
+      expect(find.text("home"), findsOneWidget);
+      await dismissToasts(tester);
+    } );
+
+    testWidgets( 'should validate the quantity before registering', ( tester ) async {
+      // Arrange
+      await openPage(tester, type: ReleaseTypeEnum.investment);
+      await tester.enterText(field(0), "55000");
+      await tester.enterText(field(1), "Aporte");
+      await tester.pumpAndSettle();
+
+      // Assert: no quantity yet, the position can not be calculated.
+      expect(find.text("Informe o valor e a quantidade para ver a nova posição."), findsOneWidget);
+
+      // Act
+      await tapVisible(tester, find.text("Registrar investimento"));
+
+      // Assert
+      expect(find.text("Informe uma quantidade maior que 0, com até 8 casas decimais."), findsOneWidget);
+      verifyNever(() => env.releaseUseCase.createRelease(any(), asset: any(named: "asset")));
+      await dismissToasts(tester);
+    } );
+
+    testWidgets( 'should receive a sale in the account and warn about a sale above the position', ( tester ) async {
+      // Arrange
+      await openPage(tester, type: ReleaseTypeEnum.investment);
+
+      // Act
+      await tapVisible(tester, find.text("Venda"));
+      await tester.enterText(field(0), "10000");
+      await tester.enterText(field(2), "11");
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text("Receber em"), findsOneWidget);
+      expect(find.text("Saldo após investimento"), findsOneWidget);
+      // R$ 1.500,00 + R$ 100,00 received.
+      expect(find.text("R\$ 1.600,00"), findsOneWidget);
+      expect(find.text("A venda é maior do que a posição do ativo."), findsOneWidget);
+    } );
+
+    testWidgets( 'should hide the quantity of an asset without quantity chosen in the sheet', ( tester ) async {
+      // Arrange
+      await openPage(tester, type: ReleaseTypeEnum.investment);
+
+      // Act
+      await tapVisible(tester, find.text("PETR4"));
+      await tapVisible(tester, find.text("CDB").last);
+      await tester.enterText(field(0), "5000");
+      await tester.enterText(field(1), "Aplicação");
+      await tester.pumpAndSettle();
+      await tapVisible(tester, find.text("Registrar investimento"));
+
+      // Assert
+      expect(savedInvestment().assetAccountId, "cdb");
+      expect(savedInvestment, throwsA(anything));
+      await dismissToasts(tester);
+    } );
+
+    testWidgets( 'should ask the value in the currency of an asset in another currency', ( tester ) async {
+      // Arrange
+      await openPage(tester, type: ReleaseTypeEnum.investment);
+
+      // Act
+      await tapVisible(tester, find.text("PETR4"));
+      await tapVisible(tester, find.text("AAPL").last);
+
+      // Assert
+      expect(find.text("Valor na moeda do ativo"), findsOneWidget);
+      expect(find.text("Cotação indisponível: informe quanto a operação vale em USD."), findsOneWidget);
+
+      // Act
+      await tester.enterText(field(0), "52500");
+      await tester.enterText(field(1), "Compra AAPL");
+      await tester.enterText(field(2), "1");
+      await tester.enterText(field(3), "10000");
+      await tester.pumpAndSettle();
+      await tapVisible(tester, find.text("Registrar investimento"));
+
+      // Assert
+      final release = savedInvestment();
+      expect(release.amount, 52500);
+      expect(release.assetAmount, 10000);
+      expect(release.assetCoin?.acronym, "USD");
+      await dismissToasts(tester);
+    } );
+
+    testWidgets( 'should pre-fill the value in the currency of the asset with the quotation', ( tester ) async {
+      // Arrange
+      env.quoteMobx.snapshot = QuoteSnapshot(rates: [buildRate("BRL", "USD", "0.20", quotedAt: DateTime(2026, 11, 15, 9, 45))]);
+      await openPage(tester, type: ReleaseTypeEnum.investment);
+      await tapVisible(tester, find.text("PETR4"));
+      await tapVisible(tester, find.text("AAPL").last);
+
+      // Act
+      await tester.enterText(field(0), "50000");
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text("\$ 100.00"), findsOneWidget);
+      expect(find.text("Convertido pela cotação (1 BRL = \$ 0.20, às 09:45). Ajuste se o valor da operação foi outro."), findsOneWidget);
+
+      // Act: the user adjusts the value.
+      await tester.enterText(field(3), "9800");
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text("\$ 98.00"), findsOneWidget);
+    } );
+
+    testWidgets( 'should change the account that pays the investment in the sheet', ( tester ) async {
+      // Arrange
+      await openPage(tester, type: ReleaseTypeEnum.investment);
+
+      // Act
+      await tapVisible(tester, find.text("Nubank"));
+
+      // Assert: the investment accounts are not offered.
+      expect(find.text("CDB"), findsNothing);
+      await tapVisible(tester, find.text("Inter").last);
+      expect(find.text("Inter"), findsOneWidget);
+    } );
+
+    testWidgets( 'should show the empty asset without investment accounts', ( tester ) async {
+      // Arrange
+      stubAccounts([sampleAccount(isDefault: true)]);
+
+      // Act
+      await openPage(tester, type: ReleaseTypeEnum.investment);
+
+      // Assert
+      expect(find.text("Nenhum ativo disponível. Cadastre uma conta de investimento na Carteira."), findsOneWidget);
+      expect(find.text("Quantidade *"), findsNothing);
+    } );
+  } );
+
+  group( 'CreateReleasePage (lists in memory)', () {
+    testWidgets( 'should open with the lists already in memory without reading them again', ( tester ) async {
+      // Arrange
+      await tester.runAsync(() => Future.wait([
+        env.accountMobx.getAccounts(),
+        env.cardMobx.getCards(),
+        env.categoryMobx.getCategories(),
+        env.paymentMethodMobx.getPaymentMethods(),
+      ]));
+
+      // Act
+      await openPage(tester);
+
+      // Assert
+      expect(find.text("Nubank"), findsWidgets);
+      verify(() => env.accountUseCase.getUserAccounts()).called(1);
+      verify(env.cardUseCase.getCards).called(1);
+      verify(() => env.categoryUseCase.getUserCategories()).called(1);
+      verify(env.paymentMethodUseCase.getPaymentMethods).called(1);
     } );
   } );
 }
