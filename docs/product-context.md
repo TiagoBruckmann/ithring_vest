@@ -166,6 +166,11 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
   moedas diferentes (comparadas pelo código ISO) mostra o **valor recebido** no destino e, abaixo, o valor enviado na
   moeda de origem; com os valores ocultos, aparece só o valor mascarado.
 - Depois de registrar um lançamento, o app vai para o dashboard.
+- **Abertura do formulário:** contas, cartões, categorias do mês e formas de pagamento vêm das stores em memória
+  (`AccountMobx`, `CardMobx`, `CategoryMobx`, `PaymentMethodMobx`, via `ReleaseFormDataLoader`); o Firestore só é lido
+  para o que ainda não foi carregado, e as categorias são relidas se o mês virou com o app aberto. As formas de
+  pagamento são lidas uma vez por sessão (limpas no logout). Se uma store estiver sendo recarregada (ex.: logo depois
+  de um lançamento), o formulário espera essa carga em vez de mostrar os saldos antigos.
 - **Tela "Lançamentos"** (botão "Ver todos" ao lado de "Últimas transações" no dashboard): todos os lançamentos de um
   mês de orçamento, do mais recente para o mais antigo, **agrupados por dia** (cabeçalho `dd/MM`; o tile mostra o tipo
   no lugar da data).
@@ -297,7 +302,8 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 - **Cache local dos meses passados** (`MonthlySummaryLocalDataSource`, `flutter_secure_storage`, vinculado ao uid):
   - guarda só os totais de cada mês (receita, essenciais, não essenciais, investimentos e o `coin_acronym`); cada mês
     passado é lido do Firestore uma vez (ex.: na virada do mês) — evita reler as categorias de 6 meses a cada abertura;
-    um resumo gravado antes do campo `investments` falha a leitura e o mês é relido;
+    o cache tem versão (`schemaVersion`, aumentada a cada mudança do resumo): um cache de outra versão (ex.: gravado
+    antes do campo `investments`) é descartado sem registrar erro no Crashlytics e os meses são relidos;
   - o mês corrente **nunca** é cacheado (vem do `CategoryMobx`); se o mês virou com o app aberto, as categorias são
     recarregadas ao abrir a tela;
   - invalidação: um lançamento de despesa, receita ou investimento com data em mês passado apaga o resumo daquele mês (antes de
