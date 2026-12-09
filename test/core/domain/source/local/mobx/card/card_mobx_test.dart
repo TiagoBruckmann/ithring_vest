@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
@@ -15,6 +17,7 @@ import '../../../../../../helpers/domain_mocks.dart';
 import '../../../../../../helpers/fixtures/account_fixtures.dart';
 import '../../../../../../helpers/fixtures/coin_fixtures.dart';
 import '../../../../../../helpers/fixtures/domain_fixtures.dart';
+import '../../../../../../helpers/fixtures/modules_fixtures.dart';
 import '../../../../../../helpers/fixtures/user_fixtures.dart';
 import '../../../../../../helpers/mocks.dart';
 import '../../../../../../helpers/quote_helpers.dart';
@@ -452,6 +455,47 @@ void main() {
       expect(store.dueDate, 10);
       expect(store.isCardActive, isTrue);
       expect(store.card, const CardEntity.empty());
+    } );
+  } );
+
+  group( 'CardMobx load in progress', () {
+    test( 'should await the refresh in progress instead of returning the old cards', () async {
+      // Arrange
+      when(cardUseCase.getCards).thenAnswer((_) async => right([sampleCard()]));
+      await store.getCards();
+      final completer = Completer<Either<Failure, List<CardEntity>>>();
+      when(cardUseCase.getCards).thenAnswer((_) => completer.future);
+      final refresh = store.getCards(forceRefresh: true);
+
+      // Act
+      var isDone = false;
+      final read = store.getCards().then((_) => isDone = true);
+      await pumpEventQueue();
+
+      // Assert
+      expect(isDone, isFalse);
+      completer.complete(right([sampleCard(), sampleCard(id: "other")]));
+      await Future.wait([refresh, read]);
+      expect(isDone, isTrue);
+      expect(store.cardsList, hasLength(2));
+      verify(cardUseCase.getCards).called(2);
+    } );
+
+    test( 'should forget the load in progress on reset', () async {
+      // Arrange
+      final completer = Completer<Either<Failure, List<CardEntity>>>();
+      when(cardUseCase.getCards).thenAnswer((_) => completer.future);
+      final pending = store.getCards();
+
+      // Act
+      store.reset();
+      when(cardUseCase.getCards).thenAnswer((_) async => right([sampleCard()]));
+      await store.getCards();
+
+      // Assert
+      verify(cardUseCase.getCards).called(2);
+      completer.complete(right(<CardEntity>[]));
+      await pending;
     } );
   } );
 }

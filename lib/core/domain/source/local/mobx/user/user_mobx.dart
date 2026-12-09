@@ -3,6 +3,7 @@ import 'package:ithring_vest/core/domain/entities/user_entity.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/card/card_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/categories/category_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/payment_methods/payment_method_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/quote/quote_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/releases/release_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/store_result.dart';
@@ -15,7 +16,7 @@ part 'user_mobx.g.dart';
 
 @lazySingleton
 class UserMobx extends _UserMobx with _$UserMobx {
-  UserMobx( super.accountMobx, super.categoryMobx, super.cardMobx, super.releaseMobx, super.quoteMobx, super.financialHealthUseCase, super.authUseCase );
+  UserMobx( super.accountMobx, super.categoryMobx, super.cardMobx, super.releaseMobx, super.quoteMobx, super.paymentMethodMobx, super.financialHealthUseCase, super.authUseCase );
 
   /// Greeting key for an hour of the day (0-23): 5-11 morning, 12-17 afternoon, otherwise evening.
   static String greetingForHour( int hour ) {
@@ -38,10 +39,11 @@ abstract class _UserMobx with Store {
   final CardMobx _cardMobx;
   final ReleaseMobx _releaseMobx;
   final QuoteMobx _quoteMobx;
+  final PaymentMethodMobx _paymentMethodMobx;
   final FinancialHealthUseCase _financialHealthUseCase;
   final AuthUseCase _authUseCase;
 
-  _UserMobx( this._accountMobx, this._categoryMobx, this._cardMobx, this._releaseMobx, this._quoteMobx, this._financialHealthUseCase, this._authUseCase );
+  _UserMobx( this._accountMobx, this._categoryMobx, this._cardMobx, this._releaseMobx, this._quoteMobx, this._paymentMethodMobx, this._financialHealthUseCase, this._authUseCase );
 
   @observable
   UserEntity user = UserEntity.empty();
@@ -124,6 +126,7 @@ abstract class _UserMobx with Store {
     _cardMobx.reset();
     _releaseMobx.reset();
     _quoteMobx.reset();
+    _paymentMethodMobx.reset();
     Session.user = UserEntity.empty();
     user = UserEntity.empty();
   }

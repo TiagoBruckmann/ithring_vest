@@ -14,8 +14,15 @@ import 'package:ithring_vest/core/domain/entities/user_entity.dart';
 import 'package:ithring_vest/core/domain/enums/investment_operation_enum.dart';
 import 'package:ithring_vest/core/domain/enums/release_type_enum.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/card/card_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/categories/category_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/payment_methods/payment_method_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/quote/quote_mobx.dart';
 import 'package:ithring_vest/core/domain/usecases/account_aggregator.dart';
+import 'package:ithring_vest/core/domain/usecases/financial_health_use_case.dart';
 import 'package:ithring_vest/modules/releases/app/cubit/release_form_cubit.dart';
+import 'package:ithring_vest/modules/releases/app/cubit/release_form_data_loader.dart';
 import 'package:ithring_vest/session.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -36,6 +43,7 @@ void main() {
   late MockCategoryUseCase categoryUseCase;
   late MockPaymentMethodUseCase paymentMethodUseCase;
   late MockQuoteUseCase quoteUseCase;
+  late MockReleaseFormDataLoader dataLoader;
 
   const aggregator = AccountAggregator();
 
@@ -56,6 +64,17 @@ void main() {
   final card = sampleCard();
   final usdCard = sampleCard(id: "usd_card", name: "Avenue card", coin: usd);
 
+  ReleaseFormDataLoader storesLoader() {
+    final quoteMobx = QuoteMobx(quoteUseCase, FixedClock(releaseNow));
+    final accountMobx = AccountMobx(accountUseCase, MockTypeAccountUseCase(), MockCoinUseCase(), aggregator, quoteMobx);
+    return ReleaseFormDataLoader(
+      accountMobx,
+      CardMobx(cardUseCase, accountMobx),
+      CategoryMobx(categoryUseCase, const FinancialHealthUseCase(), quoteMobx),
+      PaymentMethodMobx(paymentMethodUseCase),
+    );
+  }
+
   setUpAll( () {
     registerFallbackValue(buildRelease());
     registerFallbackValue(sampleAccount());
@@ -71,11 +90,15 @@ void main() {
     categoryUseCase = MockCategoryUseCase();
     paymentMethodUseCase = MockPaymentMethodUseCase();
     quoteUseCase = MockQuoteUseCase();
+    dataLoader = MockReleaseFormDataLoader();
 
     when(() => accountUseCase.getUserAccounts()).thenAnswer((_) async => right(aggregator.buildHierarchy(accounts)));
     when(cardUseCase.getCards).thenAnswer((_) async => right(<CardEntity>[card, usdCard, sampleCard(id: "blocked", isActive: false)]));
     when(categoryUseCase.getUserCategories).thenAnswer((_) async => right(categories));
     when(paymentMethodUseCase.getPaymentMethods).thenAnswer((_) async => right(<PaymentMethodEntity>[...samplePaymentMethods]));
+    when(() => categoryUseCase.currentMonthKey).thenReturn(ReleaseEntity.monthKeyOf(releaseNow));
+    // Fresh stores on every load: the form reads the use cases as if nothing were in memory.
+    when(dataLoader.load).thenAnswer((_) => storesLoader().load());
     when(() => releaseUseCase.createRelease(any(), asset: any(named: "asset"))).thenAnswer((invocation) async => right(invocation.positionalArguments.first as ReleaseEntity));
     when(() => quoteUseCase.getQuotes(any(), now: any(named: 'now'))).thenAnswer((_) async => left(UnauthorizedFailure("toast.error.quote_unavailable")));
   } );
@@ -85,7 +108,7 @@ void main() {
   } );
 
   ReleaseFormCubit build() {
-    return ReleaseFormCubit(releaseUseCase, accountUseCase, cardUseCase, categoryUseCase, paymentMethodUseCase, quoteUseCase, aggregator, FixedClock(releaseNow));
+    return ReleaseFormCubit(releaseUseCase, dataLoader, categoryUseCase, quoteUseCase, FixedClock(releaseNow));
   }
 
   Future<ReleaseFormCubit> loaded({ ReleaseTypeEnum type = ReleaseTypeEnum.expense }) async {
@@ -814,7 +837,7 @@ void main() {
       final completer = Completer<Either<Failure, QuoteSnapshot>>();
       when(() => quoteUseCase.getQuotes(any(), now: any(named: 'now'))).thenAnswer((_) => completer.future);
       final cubit = await usdExpense();
-      when(() => accountUseCase.getUserAccounts()).thenAnswer((_) => Completer<Never>().future);
+      when(dataLoader.load).thenAnswer((_) => Completer<Never>().future);
       unawaited(cubit.load());
 
       // Act

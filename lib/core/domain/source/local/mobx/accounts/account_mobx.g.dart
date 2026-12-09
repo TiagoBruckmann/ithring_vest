@@ -309,6 +309,14 @@ mixin _$AccountMobx on _AccountMobx, Store {
         .run(() => super.getAccounts(forceRefresh: forceRefresh));
   }
 
+  late final _$_fetchAccountsAsyncAction =
+      AsyncAction('_AccountMobx._fetchAccounts', context: context);
+
+  @override
+  Future<void> _fetchAccounts() {
+    return _$_fetchAccountsAsyncAction.run(() => super._fetchAccounts());
+  }
+
   late final _$getInactiveAccountsAsyncAction =
       AsyncAction('_AccountMobx.getInactiveAccounts', context: context);
 

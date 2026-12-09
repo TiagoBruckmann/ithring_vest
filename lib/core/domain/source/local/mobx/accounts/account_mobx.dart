@@ -93,10 +93,32 @@ abstract class _AccountMobx with Store {
 
   @action
   Future<void> getAccounts({ bool forceRefresh = false }) async {
+    final pending = _accountsRequest;
+    if ( pending != null && !forceRefresh ) {
+      return pending;
+    }
+
     if ( isLoaded && !forceRefresh ) {
       return;
     }
 
+    final request = _fetchAccounts();
+    _accountsRequest = request;
+    try {
+      await request;
+    } finally {
+      if ( identical(_accountsRequest, request) ) {
+        _accountsRequest = null;
+      }
+    }
+  }
+
+  /// Load in progress, awaited by the callers that arrive before it ends (e.g. the release form
+  /// opened while the accounts are refreshed after a release), so they never read old balances.
+  Future<void>? _accountsRequest;
+
+  @action
+  Future<void> _fetchAccounts() async {
     final response = await _accountUseCase.getUserAccounts();
     _applyAccounts(response.fold(
       ( failure ) {
@@ -407,6 +429,7 @@ abstract class _AccountMobx with Store {
     typeAccountList.clear();
     coins.clear();
     isLoaded = false;
+    _accountsRequest = null;
     isInactiveLoaded = false;
     showInactive = false;
     isLoading = false;

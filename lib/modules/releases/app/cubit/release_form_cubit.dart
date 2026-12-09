@@ -4,7 +4,6 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_masked_text2/flutter_masked_text2.dart';
-import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/entities/card_entity.dart';
@@ -17,16 +16,12 @@ import 'package:ithring_vest/core/domain/entities/quote_snapshot.dart';
 import 'package:ithring_vest/core/domain/entities/release_entity.dart';
 import 'package:ithring_vest/core/domain/enums/investment_operation_enum.dart';
 import 'package:ithring_vest/core/domain/enums/release_type_enum.dart';
-import 'package:ithring_vest/core/domain/failures/failure.dart';
 import 'package:ithring_vest/core/domain/source/local/app_clock.dart';
-import 'package:ithring_vest/core/domain/usecases/account_aggregator.dart';
-import 'package:ithring_vest/core/domain/usecases/account_use_case.dart';
-import 'package:ithring_vest/core/domain/usecases/card_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/category_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/investment_calculator.dart';
-import 'package:ithring_vest/core/domain/usecases/payment_method_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/quote_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/release_use_case.dart';
+import 'package:ithring_vest/modules/releases/app/cubit/release_form_data_loader.dart';
 import 'package:ithring_vest/session.dart';
 
 part 'release_form_state.dart';
@@ -35,21 +30,15 @@ part 'release_form_state.dart';
 @injectable
 class ReleaseFormCubit extends Cubit<ReleaseFormState> {
   final ReleaseUseCase _releaseUseCase;
-  final AccountUseCase _accountUseCase;
-  final CardUseCase _cardUseCase;
+  final ReleaseFormDataLoader _dataLoader;
   final CategoryUseCase _categoryUseCase;
-  final PaymentMethodUseCase _paymentMethodUseCase;
   final QuoteUseCase _quoteUseCase;
-  final AccountAggregator _aggregator;
   final AppClock _clock;
   ReleaseFormCubit(
     this._releaseUseCase,
-    this._accountUseCase,
-    this._cardUseCase,
+    this._dataLoader,
     this._categoryUseCase,
-    this._paymentMethodUseCase,
     this._quoteUseCase,
-    this._aggregator,
     this._clock,
   ) : super(const ReleaseFormInitialState());
 
@@ -81,28 +70,12 @@ class ReleaseFormCubit extends Cubit<ReleaseFormState> {
   Future<void> load({ ReleaseTypeEnum type = ReleaseTypeEnum.expense, QuoteSnapshot quotes = const QuoteSnapshot.empty() }) async {
     emit(const ReleaseFormLoadingState());
 
-    final ( accountsResponse, cardsResponse, categoriesResponse, methodsResponse ) = await (
-      _accountUseCase.getUserAccounts(),
-      _cardUseCase.getCards(),
-      _categoryUseCase.getUserCategories(),
-      _paymentMethodUseCase.getPaymentMethods(),
-    ).wait;
-
-    String? failureMessage;
-    List<T> valueOr<T>( Either<Failure, List<T>> response ) {
-      return response.fold(
-        ( failure ) {
-          failureMessage ??= failure.message;
-          return <T>[];
-        },
-        ( items ) => items,
-      );
-    }
-
-    final accounts = _aggregator.flatten(valueOr(accountsResponse));
-    final cards = valueOr(cardsResponse).where((card) => card.isActive).toList();
-    final categories = valueOr(categoriesResponse);
-    final paymentMethods = valueOr(methodsResponse);
+    // The lists come from the global stores (Firestore is read only for what is not in memory).
+    final data = await _dataLoader.load();
+    final accounts = data.accounts;
+    final cards = data.cards.where((card) => card.isActive).toList();
+    final categories = data.categories;
+    final paymentMethods = data.paymentMethods;
 
     final account = accounts.where((item) => item.isDefault).firstOrNull ?? accounts.firstOrNull;
     final coin = ReleaseFormReadyState.coinOfAccount(account);
@@ -125,7 +98,7 @@ class ReleaseFormCubit extends Cubit<ReleaseFormState> {
       ),
     );
 
-    final message = failureMessage;
+    final message = data.failureMessage;
     if ( message != null ) {
       _fail(message, ready);
     } else {

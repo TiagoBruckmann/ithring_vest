@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
+import 'package:ithring_vest/core/domain/entities/category_entity.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/categories/category_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/store_result.dart';
@@ -154,6 +157,64 @@ void main() {
       expect(store.revenueAmount, 500000);
       expect(store.totals.isPartial, isFalse);
       expect(store.totals.usedRates.single.pair, "USD-BRL");
+    } );
+  } );
+
+  group( 'CategoryMobx load in progress', () {
+    test( 'should await the refresh in progress instead of returning the old categories', () async {
+      // Arrange
+      when(() => categoryUseCase.getUserCategories()).thenAnswer((_) async => right([buildCategory()]));
+      await store.getCategories();
+      final completer = Completer<Either<Failure, List<CategoryEntity>>>();
+      when(() => categoryUseCase.getUserCategories()).thenAnswer((_) => completer.future);
+      final refresh = store.getCategories(forceRefresh: true);
+
+      // Act
+      var isDone = false;
+      final read = store.getCategories().then((_) => isDone = true);
+      await pumpEventQueue();
+
+      // Assert
+      expect(isDone, isFalse);
+      completer.complete(right([buildCategory(), buildCategory(id: "fun")]));
+      await Future.wait([refresh, read]);
+      expect(isDone, isTrue);
+      expect(store.categoriesList, hasLength(2));
+      verify(() => categoryUseCase.getUserCategories()).called(2);
+    } );
+
+    test( 'should forget the load in progress on reset', () async {
+      // Arrange
+      final completer = Completer<Either<Failure, List<CategoryEntity>>>();
+      when(() => categoryUseCase.getUserCategories()).thenAnswer((_) => completer.future);
+      final pending = store.getCategories();
+
+      // Act
+      store.reset();
+      when(() => categoryUseCase.getUserCategories()).thenAnswer((_) async => right([buildCategory()]));
+      await store.getCategories();
+
+      // Assert
+      verify(() => categoryUseCase.getUserCategories()).called(2);
+      completer.complete(right(<CategoryEntity>[]));
+      await pending;
+    } );
+  } );
+
+  group( 'CategoryMobx.isCurrentMonth', () {
+    test( 'should be false before loading', () {
+      expect(store.isCurrentMonth, isFalse);
+    } );
+
+    test( 'should be true for the categories of the current month and false after it turns', () async {
+      // Arrange
+      when(() => categoryUseCase.getUserCategories()).thenAnswer((_) async => right([buildCategory()]));
+      await store.getCategories();
+
+      // Act / Assert
+      expect(store.isCurrentMonth, isTrue);
+      when(() => categoryUseCase.currentMonthKey).thenReturn("2026-12");
+      expect(store.isCurrentMonth, isFalse);
     } );
   } );
 }

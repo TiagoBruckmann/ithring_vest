@@ -44,10 +44,32 @@ abstract class _CardMobx with Store {
 
   @action
   Future<void> getCards({ bool forceRefresh = false }) async {
+    final pending = _cardsRequest;
+    if ( pending != null && !forceRefresh ) {
+      return pending;
+    }
+
     if ( isLoaded && !forceRefresh ) {
       return;
     }
 
+    final request = _fetchCards();
+    _cardsRequest = request;
+    try {
+      await request;
+    } finally {
+      if ( identical(_cardsRequest, request) ) {
+        _cardsRequest = null;
+      }
+    }
+  }
+
+  /// Load in progress, awaited by the callers that arrive before it ends (e.g. the release form
+  /// opened while the cards are refreshed after a release), so they never read old expenses.
+  Future<void>? _cardsRequest;
+
+  @action
+  Future<void> _fetchCards() async {
     final response = await _cardUseCase.getCards();
     _applyCards(response.fold(
       ( failure ) {
@@ -267,6 +289,7 @@ abstract class _CardMobx with Store {
     clearFields();
     cardsList.clear();
     isLoaded = false;
+    _cardsRequest = null;
     isLoading = false;
     result = null;
     loadResult = null;

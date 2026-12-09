@@ -756,4 +756,26 @@ void main() {
       expect(find.text("Quantidade *"), findsNothing);
     } );
   } );
+
+  group( 'CreateReleasePage (lists in memory)', () {
+    testWidgets( 'should open with the lists already in memory without reading them again', ( tester ) async {
+      // Arrange
+      await tester.runAsync(() => Future.wait([
+        env.accountMobx.getAccounts(),
+        env.cardMobx.getCards(),
+        env.categoryMobx.getCategories(),
+        env.paymentMethodMobx.getPaymentMethods(),
+      ]));
+
+      // Act
+      await openPage(tester);
+
+      // Assert
+      expect(find.text("Nubank"), findsWidgets);
+      verify(() => env.accountUseCase.getUserAccounts()).called(1);
+      verify(env.cardUseCase.getCards).called(1);
+      verify(() => env.categoryUseCase.getUserCategories()).called(1);
+      verify(env.paymentMethodUseCase.getPaymentMethods).called(1);
+    } );
+  } );
 }

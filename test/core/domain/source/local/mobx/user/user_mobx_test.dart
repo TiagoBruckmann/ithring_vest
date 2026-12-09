@@ -32,6 +32,7 @@ void main() {
   late MockCategoryUseCase categoryUseCase;
   late MockAuthUseCase authUseCase;
   late MockCardMobx cardMobx;
+  late MockPaymentMethodMobx paymentMethodMobx;
   late MockReleaseUseCase releaseUseCase;
   late ReleaseMobx releaseMobx;
   late AccountMobx accountMobx;
@@ -54,13 +55,14 @@ void main() {
     when(() => categoryUseCase.currentMonthKey).thenReturn("2026-11");
     authUseCase = MockAuthUseCase();
     cardMobx = MockCardMobx();
+    paymentMethodMobx = MockPaymentMethodMobx();
     releaseUseCase = MockReleaseUseCase();
     releaseMobx = ReleaseMobx(releaseUseCase);
     when(releaseUseCase.getLastReleases).thenAnswer((_) async => right(<ReleaseEntity>[buildRelease()]));
     quoteMobx = buildQuoteMobx();
     accountMobx = AccountMobx(accountUseCase, MockTypeAccountUseCase(), MockCoinUseCase(), aggregator, quoteMobx);
     categoryMobx = CategoryMobx(categoryUseCase, healthUseCase, quoteMobx);
-    store = UserMobx(accountMobx, categoryMobx, cardMobx, releaseMobx, quoteMobx, healthUseCase, authUseCase);
+    store = UserMobx(accountMobx, categoryMobx, cardMobx, releaseMobx, quoteMobx, paymentMethodMobx, healthUseCase, authUseCase);
     runInAction(() => store.user = buildUser());
   } );
 
@@ -126,6 +128,7 @@ void main() {
       expect(Session.user.id, isEmpty);
       expect(store.user, UserEntity.empty());
       verify(() => cardMobx.reset()).called(1);
+      verify(() => paymentMethodMobx.reset()).called(1);
     } );
 
     test( 'should keep the user data when signing out fails', () async {
@@ -143,6 +146,7 @@ void main() {
       expect(Session.user.id, "uid");
       expect(releaseMobx.lastReleases, hasLength(1));
       verifyNever(() => cardMobx.reset());
+      verifyNever(() => paymentMethodMobx.reset());
     } );
   } );
 
@@ -213,7 +217,7 @@ void main() {
       quoteMobx = buildQuoteMobx(repo: quoteRepo, clock: FixedClock(quoteNow));
       accountMobx = AccountMobx(accountUseCase, MockTypeAccountUseCase(), MockCoinUseCase(), aggregator, quoteMobx);
       categoryMobx = CategoryMobx(categoryUseCase, healthUseCase, quoteMobx);
-      store = UserMobx(accountMobx, categoryMobx, cardMobx, releaseMobx, quoteMobx, healthUseCase, authUseCase);
+      store = UserMobx(accountMobx, categoryMobx, cardMobx, releaseMobx, quoteMobx, paymentMethodMobx, healthUseCase, authUseCase);
       runInAction(() => store.user = buildUser());
       stubQuotes(quoteRepo, rates: [buildRate("USD", "BRL", "5")]);
     } );
