@@ -26,6 +26,11 @@ class MonthlySummaryLocalDataSourceImpl implements MonthlySummaryLocalDataSource
   static const moduleName = "MonthlySummary";
   static const storageKey = "monthly_summaries";
 
+  /// Format of the cached summaries. Increase it whenever [MonthlySummaryModel] changes, so the
+  /// caches saved by older versions are discarded instead of failing to load.
+  /// 2: `investments` added to the summaries.
+  static const int schemaVersion = 2;
+
   /// A cache that cannot be read is discarded (it is only a copy of the Firestore data).
   @override
   Future<List<MonthlySummaryModel>> getSummaries() async {
@@ -38,6 +43,13 @@ class MonthlySummaryLocalDataSourceImpl implements MonthlySummaryLocalDataSource
 
       final json = jsonDecode(value) as Map<String, dynamic>;
       if ( json["uid"] != userId ) {
+        return [];
+      }
+
+      // A cache saved in another format (e.g. before a new field) is expected after an update: it
+      // is discarded without reporting an error, and the months are read again from Firestore.
+      if ( json["version"] != schemaVersion ) {
+        await _delete();
         return [];
       }
 
@@ -100,6 +112,7 @@ class MonthlySummaryLocalDataSourceImpl implements MonthlySummaryLocalDataSource
 
   Future<void> _write( String userId, List<MonthlySummaryModel> summaries ) async {
     final value = jsonEncode({
+      "version": schemaVersion,
       "uid": userId,
       "months": summaries.map((summary) => summary.toJson()).toList(),
     });

@@ -30,7 +30,7 @@ void main() {
   }
 
   String cache( String uid, List<MonthlySummaryModel> months ) {
-    return jsonEncode({"uid": uid, "months": months.map((month) => month.toJson()).toList()});
+    return jsonEncode({"version": MonthlySummaryLocalDataSourceImpl.schemaVersion, "uid": uid, "months": months.map((month) => month.toJson()).toList()});
   }
 
   void signedIn( [String uid = "uid"] ) {
@@ -95,6 +95,31 @@ void main() {
       expect(result, isEmpty);
     } );
 
+    test( 'should discard a cache saved in an older format (before the investments) and delete it', () async {
+      // Arrange
+      final old = summary("2026-04").toJson()..remove("investments");
+      storage[key] = jsonEncode({"uid": "uid", "months": [old]});
+
+      // Act
+      final result = await dataSource.getSummaries();
+
+      // Assert
+      expect(result, isEmpty);
+      expect(storage.containsKey(key), isFalse);
+    } );
+
+    test( 'should discard a cache saved in another version and delete it', () async {
+      // Arrange
+      storage[key] = jsonEncode({"version": MonthlySummaryLocalDataSourceImpl.schemaVersion + 1, "uid": "uid", "months": [summary("2026-04").toJson()]});
+
+      // Act
+      final result = await dataSource.getSummaries();
+
+      // Assert
+      expect(result, isEmpty);
+      expect(storage.containsKey(key), isFalse);
+    } );
+
     test( 'should discard a corrupted cache and delete it', () async {
       // Arrange
       storage[key] = "{not json";
@@ -109,7 +134,7 @@ void main() {
 
     test( 'should discard a cache with an invalid month and delete it', () async {
       // Arrange
-      storage[key] = jsonEncode({"uid": "uid", "months": [{"month_key": "2026-04"}]});
+      storage[key] = jsonEncode({"version": MonthlySummaryLocalDataSourceImpl.schemaVersion, "uid": "uid", "months": [{"month_key": "2026-04"}]});
 
       // Act
       final result = await dataSource.getSummaries();

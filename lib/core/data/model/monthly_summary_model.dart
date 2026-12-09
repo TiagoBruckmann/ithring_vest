@@ -19,7 +19,7 @@ class MonthlySummaryModel extends MonthlySummaryEntity {
       revenue: json["revenue"] as int,
       essentialSpent: json["essential_spent"] as int,
       nonEssentialSpent: json["non_essential_spent"] as int,
-      // Required: a summary cached before the investments fails to load and the month is read again.
+      // Required: caches of older formats are discarded by version before reaching here.
       investments: json["investments"] as int,
       coinAcronym: json["coin_acronym"] as String,
       // Only months with categories in other currencies have rates.
