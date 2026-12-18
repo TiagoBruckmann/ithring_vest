@@ -84,10 +84,8 @@ void main() {
 
         // Assert
         expect( controller.text, '3' );
+        expect( controller.numberValue, 3 );
       },
-      // Observed "3.": unlike moneyController, qtdStockController does not drop the decimal separator
-      // when the precision is 0 (a type account with decimal_places = 0 -> quantityPlaces = 0).
-      skip: 'BUG: qtdStockController with precision 0 shows a dangling decimal separator ("3.")',
     );
   } );
 }
