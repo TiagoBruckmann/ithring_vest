@@ -17,6 +17,9 @@
 Antes de escrever ou alterar código Dart, leia `.github/instructions/general.instructions.md`
 (boas práticas de Dart, widgets, performance, Firebase e anti-padrões).
 Antes de escrever ou alterar testes, leia `.github/instructions/testing.instructions.md`.
+Antes de criar ou alterar qualquer código de saúde financeira (score, pilares, indicadores, classificação,
+recomendações, histórico ou telas de score), leia `docs/financial-health-engine.md` e siga-o; as pendências
+da seção 15.2 dele não têm regra — pergunte.
 Para telas geradas a partir de prints, siga a seção 9 do `AGENTS.md` e use os mockups em `docs/mockups/`.
 
 ## Comportamento no Claude Code
