@@ -6,4 +6,5 @@ class AnalysisPath {
   factory AnalysisPath() => _instance;
 
   final String analysis = "/analysis";
+  final String financialStrategy = "/financial-strategy";
 }

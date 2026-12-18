@@ -30,6 +30,20 @@
     "coming_soon": "Em breve."
   },
   "pages": {
+    "financial_strategy": {
+      "app_bar": "Editar estratégia",
+      "save": "Salvar",
+      "title": "Sua estratégia financeira",
+      "subtitle": "Defina como você deseja distribuir seu dinheiro entre gastos e investimentos.",
+      "recommended": "Usar modelo recomendado (50/30/20)",
+      "manual": "Personalizar manualmente",
+      "total": "Total",
+      "total_error": "A soma dos grupos precisa ser 100% para salvar.",
+      "preview": "Prévia da sua estratégia",
+      "preview_no_revenue": "Lance as receitas do mês para ver o valor de cada grupo.",
+      "preview_semantics": "Gráfico da estratégia: essenciais {essential}, não essenciais {non_essential} e investimentos {investments}",
+      "tip": "Dica: especialistas recomendam pelo menos 20% para investimentos ou reserva."
+    },
     "analysis": {
       "app_bar": "Saúde Financeira",
       "notifications": "Notificações",
@@ -418,6 +432,7 @@
   },
   "toast": {
     "error": {
+      "invalid_financial_strategy": "A soma da estratégia precisa ser 100%.",
       "quote_unavailable": "Não foi possível buscar a cotação.",
       "user_unauthorized": "Usuário não autenticado ou sem conta.",
       "fail_get_user": "Falha ao buscar usuário.",
@@ -451,6 +466,7 @@
       "release_not_found": "Não foi possível carregar mais lançamentos. Atualize a lista e tente novamente."
     },
     "success": {
+      "financial_strategy_updated": "Estratégia atualizada com sucesso!",
       "user_created": "usuário criado com sucesso! Siga as próximas etapas para usar o app.",
       "categories_created": "Categories principais criadas com sucesso! Siga as próximas etapas para usar o app.",
       "categories_updated": "Categorias atualizadas com sucesso! Siga as próximas etapas para usar o app.",

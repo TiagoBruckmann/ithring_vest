@@ -231,4 +231,57 @@ void main() {
       expect(copy.toString(), "UserFinancialHealth(name: bad_score, percentage: 90, detailedMessage: no_emergency_reserve)");
     } );
   } );
+
+  group( 'UserFinancialBalanceEntity rules', () {
+    test( 'should add the three groups up', () {
+      expect(const UserFinancialBalanceEntity(55, 25, 15).sum, 95);
+    } );
+
+    test( 'should be complete and valid only when the groups add up to 100%', () {
+      expect(UserFinancialBalanceEntity.default503020().isComplete, isTrue);
+      expect(UserFinancialBalanceEntity.default503020().isValid, isTrue);
+      expect(const UserFinancialBalanceEntity(60, 30, 20).isComplete, isFalse);
+      expect(const UserFinancialBalanceEntity(60, 30, 20).isValid, isFalse);
+      expect(const UserFinancialBalanceEntity(100, 0, 0).isValid, isTrue);
+    } );
+
+    test( 'should not be valid with a group out of 0%..100%, even adding up to 100%', () {
+      expect(const UserFinancialBalanceEntity(110, -10, 0).isComplete, isTrue);
+      expect(const UserFinancialBalanceEntity(110, -10, 0).isValid, isFalse);
+    } );
+
+    test( 'should recognize the recommended model by value', () {
+      expect(UserFinancialBalanceEntity.default503020().isRecommended, isTrue);
+      expect(const UserFinancialBalanceEntity(50.0, 30.0, 20.0).isRecommended, isTrue);
+      expect(const UserFinancialBalanceEntity(55, 25, 20).isRecommended, isFalse);
+      expect(const UserFinancialBalanceEntity(50, 25, 25).isRecommended, isFalse);
+      expect(const UserFinancialBalanceEntity(50, 30, 15).isRecommended, isFalse);
+    } );
+
+    test( 'should copy only the informed groups', () {
+      final balance = UserFinancialBalanceEntity.default503020();
+
+      expect(balance.copyWith(essentialExpenses: 60), const UserFinancialBalanceEntity(60, 30, 20));
+      expect(balance.copyWith(nonEssentialExpenses: 20), const UserFinancialBalanceEntity(50, 20, 20));
+      expect(balance.copyWith(investments: 30), const UserFinancialBalanceEntity(50, 30, 30));
+      expect(balance.copyWith(), balance);
+    } );
+  } );
+
+  group( 'UserEntity financial strategy', () {
+    test( 'should build the update with the strategy and the UTC update date', () {
+      final json = buildUser().updFinancialBalanceJson(const UserFinancialBalanceEntity(60, 25, 15));
+
+      expect(json["financial_balance"], {"essential_expenses": 60, "non_essential_expenses": 25, "investments": 15});
+      expect(DateTime.parse(json["updated_at"] as String).isUtc, isTrue);
+      expect(json.keys, unorderedEquals(["financial_balance", "updated_at"]));
+    } );
+
+    test( 'should copy the user with another strategy', () {
+      final user = buildUser().copyWith(financialBalance: const UserFinancialBalanceEntity(60, 25, 15));
+
+      expect(user.financialBalance, const UserFinancialBalanceEntity(60, 25, 15));
+      expect(user.copyWith().financialBalance, const UserFinancialBalanceEntity(60, 25, 15));
+    } );
+  } );
 }

@@ -236,7 +236,7 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
   busca local pelo nome traduzido. O percentual usado (gasto ÷ limite) é **calculado em tempo de execução**
   (`CategoryEntity.usedPercentage`); o campo `percentage` gravado não é exibido, mas é recalculado a cada gravação
   (veja a regra do `percentage` acima). Limite 0 mostra 0%; acima de 100%
-  mostra o valor real e a barra fica cheia. Card "Saúde Financeira" ainda é "em breve".
+  mostra o valor real e a barra fica cheia. O card "Saúde Financeira" abre a edição da estratégia.
 - **Criação de categoria** ("Nova categoria" na listagem): uma categoria por vez, numa única tela (diferente do
   onboarding, que cria N de uma vez). Campos: nome, tipo (Receita / Essencial / Não essencial), moeda (padrão: a do
   usuário), limite mensal e ícone.
@@ -298,7 +298,16 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
   4. senão "Dentro da sua estratégia", com a margem até o limite de essenciais.
 - Distribuição: seletor com os meses da janela. Evolução mensal: janela **fixa de 6 meses** (mês corrente + 5
   anteriores); mês sem receita fica como lacuna nas linhas.
-- "Editar estratégia", "Ver detalhes" e o sino de notificações são "em breve".
+- "Ver detalhes" e o sino de notificações são "em breve". "Editar estratégia" abre a edição da estratégia (abaixo).
+- **Edição da estratégia** (`financial_balance`; aberta pelo "Editar estratégia" da análise e pelo card "Saúde
+  Financeira" da listagem de categorias):
+  - um slider por grupo (Essenciais, Não essenciais, Investimentos), de **0% a 100%**, de **5 em 5** pontos;
+  - "Usar modelo recomendado (50/30/20)" aplica o modelo padrão (a estrela fica cheia enquanto a estratégia for ele);
+  - o "Salvar" só fica habilitado quando os três grupos **somam 100%** (o total fica com a cor de alerta e uma
+    mensagem); o `UserUseCase.updateFinancialBalance` recusa de novo a estratégia inválida;
+  - a prévia mostra o percentual de cada grupo e, com receita no mês corrente, o valor de cada um (receita do mês na
+    moeda do usuário × percentual); sem receita, só os percentuais;
+  - grava só `financial_balance` e `updated_at` em `users/{uid}`; a pontuação e a análise são recalculadas no app.
 - **Cache local dos meses passados** (`MonthlySummaryLocalDataSource`, `flutter_secure_storage`, vinculado ao uid):
   - guarda só os totais de cada mês (receita, essenciais, não essenciais, investimentos e o `coin_acronym`); cada mês
     passado é lido do Firestore uma vez (ex.: na virada do mês) — evita reler as categorias de 6 meses a cada abertura;
@@ -339,7 +348,7 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 ## 9. Infraestrutura
 
 - **Não há back-end próprio nem Cloud Functions.** Toda regra de negócio roda no app.
-- Firestore Rules existem para controle de acesso, mas ficam **só no console do Firebase** (não há arquivo no repositório). Regra sugerida para a exclusão de conta: permitir `delete` em `accounts/{uid}/{uid}/{id}` só quando `resource.data.amount == 0` (subcontas e cartões são validados só no app). Para a exclusão de cartão: permitir `delete` em `cards/{uid}/{uid}/{id}` só quando `resource.data.value_spent == 0`. Para a exclusão de categoria: permitir `delete` em `categories/{month}/{uid}/{id}` só quando `resource.data.value_spent == 0` (o nome único no mês é validado só no app). As regras de desativação de conta (desativação das subcontas, cartão com gasto) são validadas só no app. Para os lançamentos: `releases/{month}/{uid}/{id}` com `read` e `create` só para o próprio usuário e sem `update`/`delete` (não há edição nem exclusão); as validações de valor e de saldo ficam no app; se as regras de `releases` validarem a lista de campos, `category_amount`, `category_coin_*` e, nos investimentos, `operation`, `asset_account_id`, `asset_amount`, `asset_coin_*` e `quantity` precisam entrar (e `type` aceita `investment`). O lançamento de investimento atualiza `amount`, `qtd_stock` e `updated_at` da conta do ativo: se as regras de `accounts` limitarem os campos do `update`, `qtd_stock` precisa entrar. Contas de cripto gravam `crypto_ticker` (string, opcional, só no `create`): se as regras de `accounts` validarem a lista de campos, ele precisa entrar.
+- Firestore Rules existem para controle de acesso, mas ficam **só no console do Firebase** (não há arquivo no repositório). Regra sugerida para a exclusão de conta: permitir `delete` em `accounts/{uid}/{uid}/{id}` só quando `resource.data.amount == 0` (subcontas e cartões são validados só no app). Para a exclusão de cartão: permitir `delete` em `cards/{uid}/{uid}/{id}` só quando `resource.data.value_spent == 0`. Para a exclusão de categoria: permitir `delete` em `categories/{month}/{uid}/{id}` só quando `resource.data.value_spent == 0` (o nome único no mês é validado só no app). As regras de desativação de conta (desativação das subcontas, cartão com gasto) são validadas só no app. Para os lançamentos: `releases/{month}/{uid}/{id}` com `read` e `create` só para o próprio usuário e sem `update`/`delete` (não há edição nem exclusão); as validações de valor e de saldo ficam no app; se as regras de `releases` validarem a lista de campos, `category_amount`, `category_coin_*` e, nos investimentos, `operation`, `asset_account_id`, `asset_amount`, `asset_coin_*` e `quantity` precisam entrar (e `type` aceita `investment`). O lançamento de investimento atualiza `amount`, `qtd_stock` e `updated_at` da conta do ativo: se as regras de `accounts` limitarem os campos do `update`, `qtd_stock` precisa entrar. Contas de cripto gravam `crypto_ticker` (string, opcional, só no `create`): se as regras de `accounts` validarem a lista de campos, ele precisa entrar. Para a estratégia: o `update` de `users/{uid}` grava `financial_balance` (três números de 0 a 100 que somam 100) e `updated_at`; se as regras de `users` limitarem os campos ou validarem os valores, isso precisa entrar.
 - Ícones de contas e categorias vêm do Firestore (código do ícone): o build de release precisa de `--no-tree-shake-icons`.
 - **iOS:** versão mínima **15.0** (exigida pelo SDK do Firebase). App Check com **App Attest** em release e o
   provider de debug em builds de debug (o token aparece no console do Xcode e é registrado no Firebase). O app roda só

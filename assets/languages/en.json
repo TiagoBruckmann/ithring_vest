@@ -30,6 +30,20 @@
     "coming_soon": "Coming soon."
   },
   "pages": {
+    "financial_strategy": {
+      "app_bar": "Edit strategy",
+      "save": "Save",
+      "title": "Your financial strategy",
+      "subtitle": "Define how you want to split your money between expenses and investments.",
+      "recommended": "Use the recommended model (50/30/20)",
+      "manual": "Customize manually",
+      "total": "Total",
+      "total_error": "The groups must add up to 100% to save.",
+      "preview": "Preview of your strategy",
+      "preview_no_revenue": "Add the revenues of the month to see the value of each group.",
+      "preview_semantics": "Strategy chart: essential {essential}, non-essential {non_essential} and investments {investments}",
+      "tip": "Tip: experts recommend at least 20% for investments or savings."
+    },
     "analysis": {
       "app_bar": "Financial Health",
       "notifications": "Notifications",
@@ -418,6 +432,7 @@
   },
   "toast": {
     "error": {
+      "invalid_financial_strategy": "The strategy must add up to 100%.",
       "quote_unavailable": "Could not fetch the exchange rate.",
       "user_unauthorized": "User not signed in or without an account.",
       "fail_get_user": "Failed to load the user.",
@@ -451,6 +466,7 @@
       "release_not_found": "Could not load more releases. Refresh the list and try again."
     },
     "success": {
+      "financial_strategy_updated": "Strategy updated successfully!",
       "user_created": "User created successfully! Follow the next steps to use the app.",
       "categories_created": "Main categories created successfully! Follow the next steps to use the app.",
       "categories_updated": "Categories updated successfully! Follow the next steps to use the app.",

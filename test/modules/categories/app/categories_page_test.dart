@@ -6,6 +6,7 @@ import 'package:fpdart/fpdart.dart';
 import 'package:ithring_vest/core/domain/entities/category_entity.dart';
 import 'package:ithring_vest/core/domain/entities/user_entity.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
+import 'package:ithring_vest/core/routes/paths/analysis_path.dart';
 import 'package:ithring_vest/core/routes/paths/categories_path.dart';
 import 'package:ithring_vest/design_system/widgets/bottom_navigation_bar_widget.dart';
 import 'package:ithring_vest/design_system/widgets/category_card_widget.dart';
@@ -215,21 +216,20 @@ void main() {
       expect(find.text("Acompanhe sua distribuição 60/25.5/14.5 e mantenha o equilíbrio."), findsOneWidget);
     } );
 
-    testWidgets( 'should show the coming soon toast when Saúde Financeira is tapped', ( tester ) async {
+    testWidgets( 'should open the strategy edition when Saúde Financeira is tapped', ( tester ) async {
       // Arrange
       stubCategories();
-      await pumpApp(tester, const CategoriesPage());
+      await pumpApp(tester, const CategoriesPage(), routes: [AnalysisPath().financialStrategy]);
 
       // Act
       final finder = find.text("Saúde Financeira");
       await tester.ensureVisible(finder);
       await tester.pumpAndSettle();
       await tester.tap(finder);
-      await tester.pump();
+      await tester.pumpAndSettle();
 
       // Assert
-      expect(find.text("Em breve."), findsOneWidget);
-      await settleToasts(tester);
+      expect(find.text(routePlaceholder(AnalysisPath().financialStrategy)), findsOneWidget);
     } );
 
     testWidgets( 'should open the new category form when Nova categoria is tapped', ( tester ) async {

@@ -9,6 +9,7 @@ import 'package:ithring_vest/core/domain/source/local/mobx/quote/quote_mobx.dart
 import 'package:ithring_vest/core/domain/source/local/mobx/store_result.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/user/user_mobx.dart';
 import 'package:ithring_vest/core/domain/usecases/spending_distribution.dart';
+import 'package:ithring_vest/core/routes/paths/analysis_path.dart';
 import 'package:ithring_vest/design_system/widgets/bottom_navigation_bar_widget.dart';
 import 'package:ithring_vest/design_system/widgets/exit_app_dialog.dart';
 import 'package:ithring_vest/design_system/widgets/financial_score_widget.dart';
@@ -20,6 +21,7 @@ import 'package:ithring_vest/modules/analysis/app/widgets/distribution_card_widg
 import 'package:ithring_vest/modules/analysis/app/widgets/monthly_evolution_chart_widget.dart';
 import 'package:ithring_vest/modules/analysis/app/widgets/strategy_card_widget.dart';
 import 'package:ithring_vest/modules/analysis/app/widgets/strategy_status_banner_widget.dart';
+import 'package:ithring_vest/session.dart';
 
 /// Financial health analysis (tab "Análise" of the bottom bar): score, distribution of what was
 /// released in a month, the user's strategy and the evolution of the last months.
@@ -190,7 +192,7 @@ class _AnalysisPageState extends State<AnalysisPage> {
                                 StrategyCardWidget(
                                   distribution: selected,
                                   user: user,
-                                  onEdit: _showComingSoon,
+                                  onEdit: () => Session.navigation.push(AnalysisPath().financialStrategy),
                                 ),
 
                                 MonthlyEvolutionChartWidget(

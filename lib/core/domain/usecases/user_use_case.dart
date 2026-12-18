@@ -15,4 +15,15 @@ class UserUseCase {
     return response.map((_) => user.copyWith(stepMissing: "", isRegisterFinished: true));
   }
 
+  /// Saves the financial strategy of [user]: every group between 0% and 100% and the three adding
+  /// up to 100% (product rule). The score and the analysis are recalculated from it in the app.
+  Future<Either<Failure, UserEntity>> updateFinancialBalance( UserEntity user, UserFinancialBalanceEntity balance ) async {
+    if ( !balance.isValid ) {
+      return left(BusinessRuleFailure("toast.error.invalid_financial_strategy"));
+    }
+
+    final response = await _repo.updateUser(user.updFinancialBalanceJson(balance));
+    return response.map((_) => user.copyWith(financialBalance: balance));
+  }
+
 }
