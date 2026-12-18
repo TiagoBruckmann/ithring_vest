@@ -6,13 +6,13 @@ import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/categories/category_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/store_result.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/user/user_mobx.dart';
+import 'package:ithring_vest/core/routes/paths/analysis_path.dart';
 import 'package:ithring_vest/core/routes/paths/categories_path.dart';
 import 'package:ithring_vest/design_system/widgets/bottom_navigation_bar_widget.dart';
 import 'package:ithring_vest/design_system/widgets/category_card_widget.dart';
 import 'package:ithring_vest/design_system/widgets/default_icon_button.dart';
 import 'package:ithring_vest/design_system/widgets/exit_app_dialog.dart';
 import 'package:ithring_vest/design_system/widgets/store_result_listener.dart';
-import 'package:ithring_vest/design_system/widgets/toast_widget.dart';
 import 'package:ithring_vest/design_system/widgets/verify_connection_widget.dart';
 import 'package:ithring_vest/modules/categories/app/widgets/category_filter_chips_widget.dart';
 import 'package:ithring_vest/modules/categories/app/widgets/financial_balance_card_widget.dart';
@@ -54,8 +54,6 @@ class _CategoriesPageState extends State<CategoriesPage> {
       }
     });
   }
-
-  void _showComingSoon() => showInfo("shared.coming_soon");
 
   @override
   Widget build(BuildContext context) {
@@ -112,7 +110,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
                   child: Observer(
                     builder: (context) => FinancialBalanceCardWidget(
                       financialBalance: _userMobx.user.financialBalance,
-                      onTap: _showComingSoon,
+                      onTap: () => Session.navigation.push(AnalysisPath().financialStrategy),
                     ),
                   ),
                 ),

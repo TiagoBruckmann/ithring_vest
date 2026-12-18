@@ -30,6 +30,7 @@ import 'package:ithring_vest/core/domain/usecases/quote_use_case.dart';
 import 'package:ithring_vest/core/services/language_service.dart';
 import 'package:ithring_vest/design_system/style/theme/themes.dart';
 import 'package:ithring_vest/modules/analysis/app/cubit/analysis_cubit.dart';
+import 'package:ithring_vest/modules/analysis/app/cubit/financial_strategy_cubit.dart';
 import 'package:ithring_vest/modules/auth/app/login/cubit/login_cubit.dart';
 import 'package:ithring_vest/modules/auth/app/register/cubit/register_cubit.dart';
 import 'package:ithring_vest/modules/auth/app/splash/cubit/splash_cubit.dart';
@@ -162,7 +163,8 @@ class ModulesTestEnv {
       ..registerFactory<CategoryFormCubit>(() => CategoryFormCubit(categoryUseCase, coinUseCase))
       ..registerFactory<ReleaseFormCubit>(() => ReleaseFormCubit(releaseUseCase, ReleaseFormDataLoader(accountMobx, cardMobx, categoryMobx, paymentMethodMobx), categoryUseCase, QuoteUseCase(quoteRepo), clock))
       ..registerFactory<ReleaseListCubit>(() => ReleaseListCubit(releaseUseCase, clock))
-      ..registerFactory<AnalysisCubit>(() => AnalysisCubit(analysisUseCase));
+      ..registerFactory<AnalysisCubit>(() => AnalysisCubit(analysisUseCase))
+      ..registerFactory<FinancialStrategyCubit>(() => FinancialStrategyCubit(userUseCase, cubitUserMobx));
   }
 
   Future<void> tearDown() async {

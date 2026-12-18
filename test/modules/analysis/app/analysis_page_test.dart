@@ -8,6 +8,7 @@ import 'package:ithring_vest/core/domain/entities/category_entity.dart';
 import 'package:ithring_vest/core/domain/entities/monthly_summary_entity.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
 import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
+import 'package:ithring_vest/core/routes/paths/analysis_path.dart';
 import 'package:ithring_vest/design_system/widgets/bottom_navigation_bar_widget.dart';
 import 'package:ithring_vest/design_system/widgets/financial_score_widget.dart';
 import 'package:ithring_vest/modules/analysis/app/analysis_page.dart';
@@ -280,19 +281,18 @@ void main() {
       await settleToasts(tester);
     } );
 
-    testWidgets( 'should show the coming soon toast to edit the strategy', ( tester ) async {
+    testWidgets( 'should open the strategy edition when Editar estratégia is tapped', ( tester ) async {
       // Arrange
-      await pumpPage(tester);
+      await pumpApp(tester, const AnalysisPage(), routes: [AnalysisPath().financialStrategy]);
 
       // Act
       await tester.ensureVisible(find.text("Editar estratégia"));
       await tester.pumpAndSettle();
       await tester.tap(find.text("Editar estratégia"));
-      await tester.pump();
+      await tester.pumpAndSettle();
 
       // Assert
-      expect(find.text("Em breve."), findsOneWidget);
-      await settleToasts(tester);
+      expect(find.text(routePlaceholder(AnalysisPath().financialStrategy)), findsOneWidget);
     } );
 
     testWidgets( 'should reload the categories when they belong to the previous month (the month turned)', ( tester ) async {

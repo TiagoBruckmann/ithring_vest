@@ -38,6 +38,7 @@ import 'package:ithring_vest/core/routes/router_register.dart';
 import 'package:ithring_vest/core/services/language_service.dart';
 import 'package:ithring_vest/design_system/style/theme/themes.dart';
 import 'package:ithring_vest/modules/analysis/app/cubit/analysis_cubit.dart';
+import 'package:ithring_vest/modules/analysis/app/cubit/financial_strategy_cubit.dart';
 import 'package:ithring_vest/modules/auth/app/login/cubit/login_cubit.dart';
 import 'package:ithring_vest/modules/auth/app/register/cubit/register_cubit.dart';
 import 'package:ithring_vest/modules/auth/app/splash/cubit/splash_cubit.dart';
@@ -65,6 +66,7 @@ Future<void> setUpFlowEnvironment() async {
   await mockFirebaseCore();
 
   registerFallbackValue(buildUser());
+  registerFallbackValue(UserFinancialBalanceEntity.default503020());
   registerFallbackValue(const AccountEntity.empty());
   registerFallbackValue(const CardEntity.empty());
   registerFallbackValue(<CategoryEntity>[]);
@@ -161,7 +163,8 @@ class AppHarness {
       ..registerFactory<CategoryFormCubit>(() => CategoryFormCubit(getIt(), getIt()))
       ..registerFactory<ReleaseFormCubit>(() => ReleaseFormCubit(getIt(), ReleaseFormDataLoader(getIt(), getIt(), getIt(), getIt()), getIt(), QuoteUseCase(quoteRepo), getIt()))
       ..registerFactory<ReleaseListCubit>(() => ReleaseListCubit(getIt(), getIt()))
-      ..registerFactory<AnalysisCubit>(() => AnalysisCubit(getIt()));
+      ..registerFactory<AnalysisCubit>(() => AnalysisCubit(getIt()))
+      ..registerFactory<FinancialStrategyCubit>(() => FinancialStrategyCubit(getIt(), getIt()));
   }
 
   /// Same paging as the data source: releases of the budget month, most recent first, 15 per page

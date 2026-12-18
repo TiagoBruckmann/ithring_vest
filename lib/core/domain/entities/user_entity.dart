@@ -70,6 +70,7 @@ class UserEntity extends Equatable {
 
   UserEntity copyWith({
     UserFinancialHealth? financialHealth,
+    UserFinancialBalanceEntity? financialBalance,
     String? stepMissing,
     bool? isRegisterFinished,
   }) {
@@ -84,7 +85,7 @@ class UserEntity extends Equatable {
       decimalSeparator: decimalSeparator,
       decimalPlaces: decimalPlaces,
       stepMissing: stepMissing ?? this.stepMissing,
-      financialBalance: financialBalance,
+      financialBalance: financialBalance ?? this.financialBalance,
       settings: settings,
       oldBalance: oldBalance,
       isRegisterFinished: isRegisterFinished ?? this.isRegisterFinished,
@@ -168,6 +169,14 @@ class UserEntity extends Equatable {
     };
   }
 
+  /// Replaces the financial strategy (the percentages of the revenue of each group).
+  Map<String, dynamic> updFinancialBalanceJson( UserFinancialBalanceEntity balance ) {
+    return {
+      "financial_balance": balance.update(),
+      "updated_at": DateTime.now().toUtc().toIso8601String(),
+    };
+  }
+
   /// Finishes the register regardless of the current step (e.g. skipping the credit card).
   Map<String, dynamic> finishRegisterJson() {
     return {
@@ -191,6 +200,32 @@ class UserFinancialBalanceEntity extends Equatable {
   const UserFinancialBalanceEntity( this.essentialExpenses, this.nonEssentialExpenses, this.investments );
 
    factory UserFinancialBalanceEntity.default503020() => const UserFinancialBalanceEntity(50, 30, 20);
+
+  /// Each group is a percentage of the revenue, from [minPercentage] to [maxPercentage], changed in
+  /// steps of [step] points; the three groups must add up to [total].
+  static const int minPercentage = 0;
+  static const int maxPercentage = 100;
+  static const int step = 5;
+  static const int total = 100;
+
+  num get sum => essentialExpenses + nonEssentialExpenses + investments;
+
+  bool get isComplete => sum == total;
+
+  bool get isValid => isComplete && [essentialExpenses, nonEssentialExpenses, investments].every(_isInRange);
+
+  /// The recommended model (50/30/20), compared by value (the model read from Firestore is another class).
+  bool get isRecommended => essentialExpenses == 50 && nonEssentialExpenses == 30 && investments == 20;
+
+  UserFinancialBalanceEntity copyWith({ num? essentialExpenses, num? nonEssentialExpenses, num? investments }) {
+    return UserFinancialBalanceEntity(
+      essentialExpenses ?? this.essentialExpenses,
+      nonEssentialExpenses ?? this.nonEssentialExpenses,
+      investments ?? this.investments,
+    );
+  }
+
+  static bool _isInRange( num value ) => value >= minPercentage && value <= maxPercentage;
 
    Map<String, dynamic> register503020() {
     final Map<String, dynamic> map = {

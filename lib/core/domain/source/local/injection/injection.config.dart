@@ -97,6 +97,8 @@ import 'package:ithring_vest/core/domain/usecases/type_account_use_case.dart'
 import 'package:ithring_vest/core/domain/usecases/user_use_case.dart' as _i25;
 import 'package:ithring_vest/modules/analysis/app/cubit/analysis_cubit.dart'
     as _i864;
+import 'package:ithring_vest/modules/analysis/app/cubit/financial_strategy_cubit.dart'
+    as _i276;
 import 'package:ithring_vest/modules/auth/app/login/cubit/login_cubit.dart'
     as _i1023;
 import 'package:ithring_vest/modules/auth/app/register/cubit/register_cubit.dart'
@@ -291,6 +293,10 @@ extension GetItInjectableX on _i174.GetIt {
           gh<_i242.CardMobx>(),
           gh<_i992.CategoryMobx>(),
           gh<_i423.PaymentMethodMobx>(),
+        ));
+    gh.factory<_i276.FinancialStrategyCubit>(() => _i276.FinancialStrategyCubit(
+          gh<_i25.UserUseCase>(),
+          gh<_i477.UserMobx>(),
         ));
     gh.factory<_i528.ReleaseFormCubit>(() => _i528.ReleaseFormCubit(
           gh<_i402.ReleaseUseCase>(),
