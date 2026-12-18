@@ -69,10 +69,16 @@ class BottomNavigationBarWidget extends StatelessWidget {
 
               const SizedBox(height: 4),
 
-              Text(
-                FlutterI18n.translate(context, "shared.bottom_bar.$label"),
-                style: theme.textTheme.labelMedium!.apply(
-                  color: ( isSelected ) ? activeColor : inactiveColor,
+              // Always one line: a long label ("Planejamento") is scaled down instead of wrapping,
+              // which would make the bar taller.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  FlutterI18n.translate(context, "shared.bottom_bar.$label"),
+                  maxLines: 1,
+                  style: theme.textTheme.labelMedium!.apply(
+                    color: ( isSelected ) ? activeColor : inactiveColor,
+                  ),
                 ),
               ),
 
@@ -128,9 +134,9 @@ class BottomNavigationBarWidget extends StatelessWidget {
 
               buildNavItem(
                 index: 4,
-                icon: Icons.category_outlined,
-                activeIcon: Icons.category,
-                label: "categories",
+                icon: Icons.event_note_outlined,
+                activeIcon: Icons.event_note,
+                label: "planning",
               ),
 
             ],

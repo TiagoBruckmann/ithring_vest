@@ -5,6 +5,9 @@ import 'package:fpdart/fpdart.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/entities/card_entity.dart';
 import 'package:ithring_vest/core/domain/entities/category_entity.dart';
+import 'package:ithring_vest/core/domain/entities/financial_health_evaluation_entity.dart';
+import 'package:ithring_vest/core/domain/entities/financial_health_record_entity.dart';
+import 'package:ithring_vest/core/domain/entities/goal_entity.dart';
 import 'package:ithring_vest/core/domain/entities/monthly_summary_entity.dart';
 import 'package:ithring_vest/core/domain/entities/release_entity.dart';
 import 'package:ithring_vest/core/domain/entities/user_entity.dart';
@@ -16,6 +19,8 @@ import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx
 import 'package:ithring_vest/core/domain/source/local/mobx/card/card_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/categories/category_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/connection/connection_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/financial_health/financial_health_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/goals/goal_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/payment_methods/payment_method_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/quote/quote_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/releases/release_mobx.dart';
@@ -27,7 +32,9 @@ import 'package:ithring_vest/core/domain/usecases/auth_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/card_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/category_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/coin_use_case.dart';
+import 'package:ithring_vest/core/domain/usecases/financial_health_history_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/financial_health_use_case.dart';
+import 'package:ithring_vest/core/domain/usecases/goal_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/payment_method_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/quote_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/release_use_case.dart';
@@ -43,6 +50,7 @@ import 'package:ithring_vest/modules/auth/app/login/cubit/login_cubit.dart';
 import 'package:ithring_vest/modules/auth/app/register/cubit/register_cubit.dart';
 import 'package:ithring_vest/modules/auth/app/splash/cubit/splash_cubit.dart';
 import 'package:ithring_vest/modules/categories/app/cubit/category_form_cubit.dart';
+import 'package:ithring_vest/modules/categories/app/cubit/goal_form_cubit.dart';
 import 'package:ithring_vest/modules/releases/app/cubit/release_form_cubit.dart';
 import 'package:ithring_vest/modules/releases/app/cubit/release_form_data_loader.dart';
 import 'package:ithring_vest/modules/releases/app/cubit/release_list_cubit.dart';
@@ -73,6 +81,17 @@ Future<void> setUpFlowEnvironment() async {
   registerFallbackValue(const CategoryEntity.empty());
   registerFallbackValue(DateTime(2000));
   registerFallbackValue(const CategoryTotals());
+  registerFallbackValue(FinancialHealthEvaluationEntity(
+    score: null,
+    level: null,
+    isComplete: false,
+    dataConfidence: 0,
+    pillars: const [],
+    netWorth: 0,
+    coinAcronym: "BRL",
+    evaluatedAt: DateTime(2026),
+    matrixVersion: 1,
+  ));
   registerFallbackValue(ReleaseEntity(type: ReleaseTypeEnum.expense, description: "", amount: 0, date: DateTime(2026), coin: brl));
 }
 
@@ -93,6 +112,11 @@ class AppHarness {
   final MockPaymentMethodUseCase paymentMethodUseCase = MockPaymentMethodUseCase();
   final MockAnalysisUseCase analysisUseCase = MockAnalysisUseCase();
   final MockQuoteRepo quoteRepo = MockQuoteRepo();
+  final MockGoalUseCase goalUseCase = MockGoalUseCase();
+  final MockFinancialHealthHistoryUseCase healthHistoryUseCase = MockFinancialHealthHistoryUseCase();
+
+  /// Goals returned for the user; none by default.
+  List<GoalEntity> goals = [];
 
   /// Past months returned for the analysis (oldest first); none by default.
   List<MonthlySummaryEntity> pastMonths = [];
@@ -149,6 +173,8 @@ class AppHarness {
       ..registerFactory<ReleaseUseCase>(() => releaseUseCase)
       ..registerFactory<PaymentMethodUseCase>(() => paymentMethodUseCase)
       ..registerFactory<AnalysisUseCase>(() => analysisUseCase)
+      ..registerFactory<GoalUseCase>(() => goalUseCase)
+      ..registerFactory<FinancialHealthHistoryUseCase>(() => healthHistoryUseCase)
       ..registerLazySingleton<AppClock>(() => const AppClock())
       ..registerLazySingleton<ReleaseMobx>(() => ReleaseMobx(getIt()))
       ..registerLazySingleton<PaymentMethodMobx>(() => PaymentMethodMobx(getIt()))
@@ -156,7 +182,9 @@ class AppHarness {
       ..registerLazySingleton<CategoryMobx>(() => CategoryMobx(getIt(), getIt(), getIt()))
       ..registerLazySingleton<AccountMobx>(() => AccountMobx(getIt(), getIt(), getIt(), getIt(), getIt()))
       ..registerLazySingleton<CardMobx>(() => CardMobx(getIt(), getIt()))
-      ..registerLazySingleton<UserMobx>(() => UserMobx(getIt(), getIt(), getIt(), getIt(), getIt(), getIt(), getIt(), getIt()))
+      ..registerLazySingleton<GoalMobx>(() => GoalMobx(getIt()))
+      ..registerLazySingleton<FinancialHealthMobx>(() => FinancialHealthMobx(getIt(), getIt(), getIt(), getIt(), getIt(), getIt(), getIt()))
+      ..registerLazySingleton<UserMobx>(() => UserMobx(getIt(), getIt(), getIt(), getIt(), getIt(), getIt(), getIt(), getIt(), getIt()))
       ..registerFactory<SplashCubit>(() => SplashCubit(getIt(), getIt()))
       ..registerFactory<LoginCubit>(() => LoginCubit(getIt(), getIt()))
       ..registerFactory<RegisterCubit>(() => RegisterCubit(getIt(), getIt(), getIt(), getIt(), getIt()))
@@ -164,6 +192,7 @@ class AppHarness {
       ..registerFactory<ReleaseFormCubit>(() => ReleaseFormCubit(getIt(), ReleaseFormDataLoader(getIt(), getIt(), getIt(), getIt()), getIt(), QuoteUseCase(quoteRepo), getIt()))
       ..registerFactory<ReleaseListCubit>(() => ReleaseListCubit(getIt(), getIt()))
       ..registerFactory<AnalysisCubit>(() => AnalysisCubit(getIt()))
+      ..registerFactory<GoalFormCubit>(() => GoalFormCubit(getIt()))
       ..registerFactory<FinancialStrategyCubit>(() => FinancialStrategyCubit(getIt(), getIt()));
   }
 
@@ -219,6 +248,13 @@ class AppHarness {
     // Analysis: the current month comes from the category totals, like the real use case.
     final currentMonthKey = ReleaseEntity.monthKeyOf(const AppClock().now());
     when(() => analysisUseCase.currentMonthKey).thenReturn(currentMonthKey);
+    when(() => analysisUseCase.analysisMonthKeys).thenAnswer((_) {
+      final now = const AppClock().now();
+      return [
+        for ( int i = AnalysisUseCase.monthsCount - 1; i > 0; i-- )
+          ReleaseEntity.monthKeyOf(DateTime(now.year, now.month - i)),
+      ];
+    });
     when(() => analysisUseCase.getPastMonths(coinAcronym: any(named: "coinAcronym"))).thenAnswer((_) async => right(List.of(pastMonths)));
     when(analysisUseCase.getCurrentMonthInvestments).thenAnswer((_) async => right(<ReleaseEntity>[]));
     when(() => analysisUseCase.currentMonth(any(), coinAcronym: any(named: "coinAcronym"))).thenAnswer((invocation) {
@@ -230,6 +266,18 @@ class AppHarness {
         nonEssentialSpent: totals.nonEssentialSpent,
         coinAcronym: invocation.namedArguments[#coinAcronym] as String,
       );
+    });
+
+    // Goals and financial health history: the evaluation of the current month is "saved" as is.
+    when(goalUseCase.getGoals).thenAnswer((_) async => right(List.of(goals)));
+    when(() => healthHistoryUseCase.currentMonthKey).thenReturn(currentMonthKey);
+    when(healthHistoryUseCase.now).thenAnswer((_) => const AppClock().now());
+    when(healthHistoryUseCase.getHistory).thenAnswer((_) async => right(<FinancialHealthRecordEntity>[]));
+    when(() => healthHistoryUseCase.saveCurrentMonth(any())).thenAnswer((invocation) async {
+      return right(FinancialHealthRecordEntity(
+        monthKey: currentMonthKey,
+        evaluation: invocation.positionalArguments.first as FinancialHealthEvaluationEntity,
+      ));
     });
 
     // Pure rule (closing day before due day): keeps the real behavior.

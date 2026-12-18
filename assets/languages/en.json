@@ -25,9 +25,10 @@
       "analysis": "Analysis",
       "release": "Transaction",
       "wallet": "Wallet",
-      "categories": "Categories"
+      "planning": "Planning"
     },
-    "coming_soon": "Coming soon."
+    "coming_soon": "Coming soon.",
+    "try_again": "Try again"
   },
   "pages": {
     "financial_strategy": {
@@ -172,7 +173,6 @@
       }
     },
     "categories": {
-      "app_bar": "Categories",
       "essential_category": "Essential",
       "non_essential_category": "Non-essential",
       "revenue": "Income",
@@ -333,28 +333,7 @@
     },
     "financial_score": {
       "title": "FINANCIAL HEALTH",
-      "btn_details": "See details",
-      "detailed_message": {
-        "over_essential_expenses": "Your essential expenses went over the recommended limit this month.",
-        "over_non_essential_expenses": "Your non-essential expenses went over the recommended limit this month.",
-        "no_emergency_reserve": "You haven't created an emergency reserve yet. A solid emergency reserve is a great step towards healthy finances.",
-        "emergency_reserve_not_enough": "Your emergency reserve doesn't cover the recommended period yet. Keep adding a little every month to be better protected.",
-        "credit_card_high_expense": "Your credit card usage is high. Be careful not to spend more than you earn.",
-        "expend_more_than_salary": "You are spending more than you earn! Let's help you balance your finances.",
-        "expend_more_than_salary_without_reserve": "You are spending more than you earn without an emergency reserve! We suggest reducing your expenses and building a reserve to balance your finances."
-      },
-      "bad_score": {
-        "title": "Attention ⚠",
-        "subtitle": "Your spending is above the recommended. Let's help you get your financial balance back."
-      },
-      "right_way": {
-        "title": "You're improving! 🚀",
-        "subtitle": "Your financial organization is getting better. Small adjustments can grow your reserve and speed up your goals."
-      },
-      "good": {
-        "title": "Very good! 🎉",
-        "subtitle": "You are on the right track. Keep it up to reach your goals."
-      }
+      "btn_details": "See details"
     },
     "wallet": {
       "app_bar": "Wallet",
@@ -401,6 +380,272 @@
         "inactive_accounts": "Inactive accounts",
         "empty_inactive": "You have no inactive accounts."
       }
+    },
+    "financial_health": {
+      "app_bar": "Financial Health",
+      "no_score": "No score",
+      "score_semantics": "Score {score} out of 100",
+      "partial_short": "Incomplete evaluation",
+      "partial": "Incomplete evaluation: {confidence}% of the data could be evaluated. The score considers only the pillars with data.",
+      "pending": "Insufficient data",
+      "pillar_partial": "Some indicators have no data yet.",
+      "load_error": "Could not load your financial health.",
+      "level": {
+        "bad": {
+          "label": "Poor",
+          "title": "Let's reorganize",
+          "subtitle": "There are important points to improve.",
+          "message": "It's time to review your habits and seek help to improve your financial organization."
+        },
+        "average": {
+          "label": "Fair",
+          "title": "On the right track",
+          "subtitle": "Some adjustments can make a difference.",
+          "message": "You're on your way, but you can still improve some aspects of your financial life."
+        },
+        "good": {
+          "label": "Good",
+          "title": "You're doing well",
+          "subtitle": "Keep evolving!",
+          "message": "Your financial health is in good shape. Keep evolving!"
+        },
+        "very_good": {
+          "label": "Very good",
+          "title": "Excellent!",
+          "subtitle": "You're doing great.",
+          "message": "Keep it up to achieve even more financial freedom!"
+        },
+        "pending": {
+          "label": "Evaluating",
+          "title": "Not enough data yet",
+          "subtitle": "Record your transactions to get started.",
+          "message": "Record income, expenses and accounts so we can calculate your financial health. Missing data never counts as a bad result."
+        }
+      },
+      "pillars": {
+        "title": "Your financial pillars",
+        "subtitle": "Tap a pillar to see its indicators."
+      },
+      "pillar": {
+        "security": {
+          "title": "Financial Security",
+          "high": "You are prepared for the unexpected.",
+          "medium": "Your protection against the unexpected is growing.",
+          "low": "Strengthening your reserve brings more peace of mind.",
+          "pending": "There is no data to evaluate this pillar yet."
+        },
+        "control": {
+          "title": "Financial Control",
+          "high": "Your expenses are under control.",
+          "medium": "Your expenses are almost balanced.",
+          "low": "Reviewing expenses can open room in the budget.",
+          "pending": "There are not 3 complete months of data yet."
+        },
+        "credit": {
+          "title": "Credit Health",
+          "high": "You use credit responsibly.",
+          "medium": "Your credit usage deserves attention.",
+          "low": "Reducing credit usage gives you more room.",
+          "pending": "No active cards to evaluate."
+        },
+        "wealth": {
+          "title": "Wealth Building",
+          "high": "Your wealth is being built.",
+          "medium": "Your wealth is growing little by little.",
+          "low": "Small regular contributions make a difference.",
+          "pending": "There is no history to evaluate this pillar yet."
+        },
+        "planning": {
+          "title": "Financial Planning",
+          "high": "Your goals are well planned.",
+          "medium": "Your planning is taking shape.",
+          "low": "Creating goals helps give direction.",
+          "pending": "There is no data to evaluate this pillar yet."
+        }
+      },
+      "indicator": {
+        "emergency_reserve": {
+          "title": "Emergency reserve",
+          "description": "How much of the suggested reserve (essential expenses × configured months) you have saved."
+        },
+        "reserve_coverage": {
+          "title": "Reserve coverage",
+          "description": "How many months of essential expenses your reserve would cover."
+        },
+        "income_stability": {
+          "title": "Income stability",
+          "description": "How much your income varied in the last 6 complete months. Variable income is not a problem in itself."
+        },
+        "expense_ratio": {
+          "title": "Expenses vs. income",
+          "description": "How much of the income of the last 3 complete months went to expenses."
+        },
+        "budget_compliance": {
+          "title": "Budget compliance",
+          "description": "How many categories with a limit stayed within it in the last 3 complete months."
+        },
+        "savings_rate": {
+          "title": "Savings rate",
+          "description": "How much of the income of the last 3 complete months was left after expenses."
+        },
+        "debt_ratio": {
+          "title": "Debt commitment",
+          "description": "How much of the income goes to debt installments. Available when the app has debt tracking."
+        },
+        "credit_utilization": {
+          "title": "Credit limit usage",
+          "description": "How much of the limit of your active cards is in use."
+        },
+        "high_cost_debt": {
+          "title": "High-cost debts",
+          "description": "How much of your debt has high interest. Available when the app has debt tracking."
+        },
+        "net_worth_evolution": {
+          "title": "Net worth evolution",
+          "description": "How your net worth changed compared to 3 to 6 months ago."
+        },
+        "investment_rate": {
+          "title": "Investment rate",
+          "description": "How much of the income of the last 3 complete months was invested."
+        },
+        "diversification": {
+          "title": "Asset diversification",
+          "description": "In how many asset classes (fixed income, stocks, REITs, ETFs, BDRs, crypto, pension, international) your invested wealth is."
+        },
+        "goal_progress": {
+          "title": "Goal progress",
+          "description": "How much you have already accumulated for your goals, weighted by importance."
+        },
+        "long_term_planning": {
+          "title": "Long-term planning",
+          "description": "Having goals, deadlines, contribution targets and keeping track of your finances every month."
+        }
+      },
+      "status": {
+        "calculated": "Calculated",
+        "insufficient_data": "Insufficient data",
+        "not_applicable": "Not applicable",
+        "error": "Could not calculate"
+      },
+      "value": {
+        "months": "{value} months",
+        "classes": "{value} classes"
+      },
+      "detail": {
+        "weight": "Weight in the overall score: {weight}%",
+        "value": "Result: {value}",
+        "manage_goals": "Manage goals",
+        "partial_currency": "Amounts in currencies without a quote were not included."
+      },
+      "tip": {
+        "title": "IthringVest tip",
+        "general": "Keep recording your transactions: the more data, the more accurate your evaluation.",
+        "see_all": "See tips",
+        "sheet_title": "Tips for you"
+      },
+      "recommendation": {
+        "build_reserve": "Start building your emergency reserve.",
+        "review_expenses": "Review your expenses and find opportunities to save.",
+        "expenses_over_revenue": "Your expenses are exceeding your income.",
+        "reduce_card_balance": "Try to reduce the balance used on your cards.",
+        "pay_high_cost_debt": "Prioritize paying down high-interest debts.",
+        "first_contributions": "Start planning your first contributions.",
+        "review_distribution": "Review how your wealth is distributed.",
+        "set_goal_deadlines": "Set deadlines for your financial goals."
+      },
+      "strength": {
+        "emergency_reserve": "Your emergency reserve is on track.",
+        "reserve_coverage": "Your reserve covers several months of essential expenses.",
+        "income_stability": "Your income has been stable.",
+        "expense_ratio": "Your expenses are well balanced with your income.",
+        "budget_compliance": "You have been respecting your category limits.",
+        "savings_rate": "You have been saving part of your income.",
+        "debt_ratio": "Your debts take little of your income.",
+        "credit_utilization": "You use your card limits in moderation.",
+        "high_cost_debt": "You have no high-cost debts.",
+        "net_worth_evolution": "Your net worth is growing.",
+        "investment_rate": "You invest regularly.",
+        "diversification": "Your wealth is well spread across asset classes.",
+        "goal_progress": "Your goals are moving forward.",
+        "long_term_planning": "You have good long-term planning."
+      },
+      "improvement": {
+        "emergency_reserve": "Your emergency reserve can still grow.",
+        "reserve_coverage": "Your reserve still covers few months of essential expenses.",
+        "income_stability": "Your income has varied a lot: a bigger reserve helps in weaker months.",
+        "expense_ratio": "Your expenses take a large share of your income.",
+        "budget_compliance": "Some categories went over their limit.",
+        "savings_rate": "Little of your income was left after expenses.",
+        "debt_ratio": "Your debts take an important share of your income.",
+        "credit_utilization": "Your card limit usage is high.",
+        "high_cost_debt": "There are debts with high interest.",
+        "net_worth_evolution": "Your net worth has not grown in the last months.",
+        "investment_rate": "Your contributions are still low compared to your income.",
+        "diversification": "Your invested wealth is concentrated in few classes.",
+        "goal_progress": "Your goals are still at the beginning.",
+        "long_term_planning": "Your long-term planning can be more complete."
+      },
+      "highlights": {
+        "title": "Highlights and points of attention",
+        "strengths": "Strengths",
+        "strengths_empty": "Highlights appear as your indicators evolve.",
+        "improvements": "Points to improve",
+        "improvements_empty": "No points of attention right now."
+      },
+      "progress": {
+        "title": "Your progress",
+        "subtitle": "Evolution of your score",
+        "period": "Last 6 months",
+        "empty": "Your history starts now. The evolution appears from the second evaluated month.",
+        "semantics": "Score evolution chart, from {first} to {last}"
+      },
+      "info": {
+        "title": "How we calculate",
+        "body": "The score goes from 0 to 100 and combines five pillars, each with its weight:",
+        "levels": "Ranges: 0–49 Poor, 50–69 Fair, 70–89 Good and 90–100 Very good.",
+        "missing_data": "Indicators without enough data never count as zero: they are left out and the evaluation shows as incomplete.",
+        "version": "Matrix version: {version}"
+      }
+    },
+    "goals": {
+      "load_error": "Could not load your goals.",
+      "empty": "You have no goals yet. Create one to track your progress.",
+      "btn_create": "New goal",
+      "importance": {
+        "high": "High",
+        "medium": "Medium",
+        "low": "Low"
+      },
+      "progress_semantics": "Progress of {progress}",
+      "unavailable": "Target: {target} · accumulated amount unavailable",
+      "amounts": "{accumulated} of {target} ({progress})",
+      "deadline_value": "Deadline: {date}",
+      "contribution_value": "Monthly contribution: {value}",
+      "inactive_account": "Inactive account",
+      "form": {
+        "create_title": "New goal",
+        "update_title": "Edit goal",
+        "name": "Name",
+        "name_hint": "E.g.: Trip, car, retirement",
+        "account": "Goal account",
+        "no_accounts": "Create an active account to create a goal.",
+        "account_help": "The accumulated amount is this account's balance (with sub-accounts). It cannot be changed later.",
+        "target": "Target amount",
+        "contribution": "Planned monthly contribution (optional)",
+        "deadline": "Deadline (optional)",
+        "no_deadline": "No deadline",
+        "clear_deadline": "Remove deadline",
+        "importance": "Importance",
+        "btn_create": "Create goal",
+        "btn_update": "Save changes"
+      }
+    },
+    "planning": {
+      "app_bar": "Planning",
+      "tabs": {
+        "categories": "Categories",
+        "goals": "Goals"
+      }
     }
   },
   "modal": {
@@ -423,6 +668,10 @@
     "logout": {
       "title": "Sign out",
       "subtitle": "Do you really want to sign out of your account?"
+    },
+    "delete_goal": {
+      "title": "Delete goal",
+      "subtitle": "Do you really want to delete this goal? This action cannot be undone."
     }
   },
   "routes": {
@@ -485,7 +734,10 @@
       "release_created_expense": "Expense registered successfully!",
       "release_created_revenue": "Revenue registered successfully!",
       "release_created_transfer": "Transfer registered successfully!",
-      "release_created_investment": "Investment registered successfully!"
+      "release_created_investment": "Investment registered successfully!",
+      "goal_created": "Goal created successfully!",
+      "goal_updated": "Goal updated successfully!",
+      "goal_deleted": "Goal deleted successfully!"
     }
   },
   "fields": {
@@ -581,7 +833,12 @@
       "release_category_amount": "The amount in the category currency must be greater than 0.",
       "release_asset_amount": "The amount in the asset currency must be greater than 0.",
       "release_quantity": "Inform a quantity greater than 0, with up to 8 decimal places.",
-      "release_sell_above_position": "The sale is greater than the asset position."
+      "release_sell_above_position": "The sale is greater than the asset position.",
+      "goal_name": "The goal name must have between 3 and 50 characters.",
+      "goal_target": "Enter a target amount greater than zero.",
+      "goal_contribution": "The monthly contribution cannot be negative.",
+      "goal_account": "Choose an active account for the goal.",
+      "goal_deadline": "The deadline must be a future date."
     }
   },
   "quotes": {

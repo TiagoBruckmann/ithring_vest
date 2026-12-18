@@ -70,12 +70,12 @@ void main() {
       expect( find.text( routePlaceholder( wallet ) ), findsOneWidget );
     } );
 
-    testWidgets( 'should go to the categories when categories is tapped', ( tester ) async {
+    testWidgets( 'should go to the planning when planning is tapped', ( tester ) async {
       // Arrange
       await pumpBar( tester );
 
       // Act
-      await tester.tap( find.byIcon( Icons.category_outlined ) );
+      await tester.tap( find.byIcon( Icons.event_note_outlined ) );
       await tester.pumpAndSettle();
 
       // Assert
@@ -94,13 +94,14 @@ void main() {
       expect( find.text( routePlaceholder( createRelease ) ), findsOneWidget );
     } );
 
-    testWidgets( 'should show the categories item active when it is selected', ( tester ) async {
+    testWidgets( 'should show the planning item active when it is selected', ( tester ) async {
       // Arrange / Act
       await pumpBar( tester, selectedIndex: 4 );
 
       // Assert
-      expect( find.byIcon( Icons.category ), findsOneWidget );
-      expect( find.byIcon( Icons.category_outlined ), findsNothing );
+      expect( find.byIcon( Icons.event_note ), findsOneWidget );
+      expect( find.byIcon( Icons.event_note_outlined ), findsNothing );
+      expect( find.text( 'Planejamento' ), findsOneWidget );
     } );
 
     testWidgets( 'should go to the analysis when analysis is tapped', ( tester ) async {

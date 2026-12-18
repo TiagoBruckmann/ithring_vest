@@ -41,6 +41,9 @@ class AppColorsDark {
   /// Investment releases and the investments group of the analysis.
   static const investment = Color(0xFFFFC857);
 
+  /// Financial planning pillar of the financial health.
+  static const cyan = Color(0xFF22D3EE);
+
   /// GLOWS
   static const greenGlow = Color.fromRGBO(0, 212, 126, 0.35);
   static const purpleGlow = Color.fromRGBO(123,97,255,0.30);

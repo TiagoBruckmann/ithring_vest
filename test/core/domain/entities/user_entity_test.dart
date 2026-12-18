@@ -63,7 +63,6 @@ void main() {
       expect(user.isRegisterFinished, isFalse);
       expect(user.financialBalance, const UserFinancialBalanceEntity(50, 30, 20));
       expect(user.settings, const UserSettingsEntity(6));
-      expect(user.financialHealth, UserFinancialHealth.empty());
     } );
 
     test( 'should register a user with the chosen currency starting at the categories step', () {
@@ -94,15 +93,15 @@ void main() {
       expect(user.copyWith(), user);
     } );
 
-    test( 'should replace the financial health, step and register status', () {
+    test( 'should replace the financial balance, step and register status', () {
       // Arrange
-      const health = UserFinancialHealth("good", 10, detailedMessage: "message");
+      const balance = UserFinancialBalanceEntity(60, 20, 20);
 
       // Act
-      final copy = buildUser().copyWith(financialHealth: health, stepMissing: "accounts", isRegisterFinished: false);
+      final copy = buildUser().copyWith(financialBalance: balance, stepMissing: "accounts", isRegisterFinished: false);
 
       // Assert
-      expect(copy.financialHealth, health);
+      expect(copy.financialBalance, balance);
       expect(copy.stepMissing, "accounts");
       expect(copy.isRegisterFinished, isFalse);
       expect(copy.coinAcronym, "BRL");
@@ -200,35 +199,6 @@ void main() {
       expect(UserSettingsEntity.defaultSettings().toString(), "UserSettingsEntity(qtdMonthsEmergencyReserve: 6)");
       expect(UserSettingsEntity.defaultSettings() == const UserSettingsEntity(3), isFalse);
       expect(UserFinancialBalanceEntity.default503020() == const UserFinancialBalanceEntity(50, 30, 10), isFalse);
-    } );
-  } );
-
-  group( 'UserFinancialHealth', () {
-    test( 'should create an empty health without message', () {
-      // Act
-      final health = UserFinancialHealth.empty();
-
-      // Assert
-      expect(health.name, isEmpty);
-      expect(health.percentage, 0);
-      expect(health.detailedMessage, isNull);
-    } );
-
-    test( 'should keep every field when copying without changes', () {
-      // Arrange
-      const health = UserFinancialHealth("good", 20, detailedMessage: "message");
-
-      // Act / Assert
-      expect(health.copyWith(), health);
-    } );
-
-    test( 'should replace the informed fields', () {
-      // Act
-      final copy = UserFinancialHealth.empty().copyWith(name: "bad_score", percentage: 90, detailedMessage: "no_emergency_reserve");
-
-      // Assert
-      expect(copy, const UserFinancialHealth("bad_score", 90, detailedMessage: "no_emergency_reserve"));
-      expect(copy.toString(), "UserFinancialHealth(name: bad_score, percentage: 90, detailedMessage: no_emergency_reserve)");
     } );
   } );
 

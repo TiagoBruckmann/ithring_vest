@@ -13,6 +13,8 @@ import 'package:ithring_vest/design_system/widgets/category_card_widget.dart';
 import 'package:ithring_vest/design_system/widgets/default_icon_button.dart';
 import 'package:ithring_vest/modules/categories/app/categories_page.dart';
 import 'package:ithring_vest/modules/categories/app/widgets/financial_balance_card_widget.dart';
+import 'package:ithring_vest/modules/categories/app/widgets/goals_tab_widget.dart';
+import 'package:ithring_vest/modules/categories/app/widgets/planning_tabs_widget.dart';
 import 'package:mobx/mobx.dart' show runInAction;
 import 'package:mocktail/mocktail.dart';
 
@@ -274,6 +276,89 @@ void main() {
       // Assert
       expect(find.byType(AlertDialog), findsOneWidget);
       expect(find.byType(CategoriesPage), findsOneWidget);
+    } );
+
+    testWidgets( 'should show the planning title and the two tabs, opening on the categories', ( tester ) async {
+      // Arrange
+      stubCategories();
+
+      // Act
+      await pumpApp(tester, const CategoriesPage());
+
+      // Assert
+      expect(find.text("Planejamento"), findsWidgets);
+      expect(find.byType(PlanningTabsWidget), findsOneWidget);
+      expect(tester.widget<PlanningTabsWidget>(find.byType(PlanningTabsWidget)).selected, CategoriesPage.categoriesTabIndex);
+      expect(find.byType(GoalsTabWidget), findsNothing);
+      expect(find.byTooltip("Buscar categoria"), findsOneWidget);
+    } );
+
+    testWidgets( 'should open on the goals tab without the search', ( tester ) async {
+      // Arrange
+      stubCategories();
+      await env.goalMobx.getGoals();
+
+      // Act
+      await pumpApp(tester, const CategoriesPage(initialTab: CategoriesPage.goalsTabIndex));
+
+      // Assert
+      expect(find.byType(GoalsTabWidget), findsOneWidget);
+      expect(find.byType(CategoryCardWidget), findsNothing);
+      expect(find.byTooltip("Buscar categoria"), findsNothing);
+    } );
+
+    testWidgets( 'should keep an invalid initial tab inside the available tabs', ( tester ) async {
+      // Arrange
+      stubCategories();
+      await env.goalMobx.getGoals();
+
+      // Act
+      await pumpApp(tester, const CategoriesPage(initialTab: 7));
+
+      // Assert
+      expect(tester.widget<PlanningTabsWidget>(find.byType(PlanningTabsWidget)).selected, CategoriesPage.goalsTabIndex);
+    } );
+
+    testWidgets( 'should switch between the tabs and close the search when leaving the categories', ( tester ) async {
+      // Arrange
+      stubCategories();
+      await env.goalMobx.getGoals();
+      await pumpApp(tester, const CategoriesPage());
+      await tester.tap(find.byTooltip("Buscar categoria"));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), "mora");
+      await tester.pumpAndSettle();
+
+      // Act
+      await tester.tap(find.bySemanticsLabel("Objetivos"));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.byType(GoalsTabWidget), findsOneWidget);
+      expect(find.byTooltip("Fechar busca"), findsNothing);
+
+      // Act
+      await tester.tap(find.bySemanticsLabel("Categorias"));
+      await tester.pumpAndSettle();
+
+      // Assert: back on the categories, the search was closed and cleared.
+      expect(find.byType(TextField), findsNothing);
+      expect(find.byType(CategoryCardWidget), findsNWidgets(3));
+    } );
+
+    testWidgets( 'should keep the categories tab when it is selected again', ( tester ) async {
+      // Arrange
+      stubCategories();
+      await pumpApp(tester, const CategoriesPage());
+      await tester.tap(find.byTooltip("Buscar categoria"));
+      await tester.pumpAndSettle();
+
+      // Act
+      await tester.tap(find.bySemanticsLabel("Categorias"));
+      await tester.pumpAndSettle();
+
+      // Assert: the search stays open on the categories tab.
+      expect(find.byType(TextField), findsOneWidget);
     } );
   } );
 }

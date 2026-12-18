@@ -25,9 +25,10 @@
       "analysis": "Análise",
       "release": "Lançamento",
       "wallet": "Carteira",
-      "categories": "Categorias"
+      "planning": "Planejamento"
     },
-    "coming_soon": "Em breve."
+    "coming_soon": "Em breve.",
+    "try_again": "Tentar novamente"
   },
   "pages": {
     "financial_strategy": {
@@ -172,7 +173,6 @@
       }
     },
     "categories": {
-      "app_bar": "Categorias",
       "essential_category": "Essencial",
       "non_essential_category": "Não essencial",
       "revenue": "Receita",
@@ -333,28 +333,7 @@
     },
     "financial_score": {
       "title": "SAÚDE FINANCEIRA",
-      "btn_details": "Ver detalhes",
-      "detailed_message": {
-        "over_essential_expenses": "Seus gastos essenciais ultrapassaram o limite recomendado neste mês.",
-        "over_non_essential_expenses": "Seus gastos não essenciais ultrapassaram o limite recomendado neste mês.",
-        "no_emergency_reserve": "Você ainda não criou uma reserva de emergência. Uma conta saudavel requer uma reserva de emergência solida.",
-        "emergency_reserve_not_enough": "Sua reserva de emergência ainda não cobre o período recomendado. Continue aportando um pouco por mês para ficar mais protegido.",
-        "credit_card_high_expense": "O uso do seu cartão de crédito está elevado, tome cuidado para não gastar mais do que ganha.",
-        "expend_more_than_salary": "Você está gastando mais do que ganha! Vamos ajudá-lo a equilibrar suas finanças.",
-        "expend_more_than_salary_without_reserve": "Você está gastando mais do que ganha sem ter uma reserva de emergência! Sugerimos diminuir seus gastos e criar uma reserva para ajudá-lo a equilibrar suas finanças."
-      },
-      "bad_score": {
-        "title": "Atenção ⚠",
-        "subtitle": "Seus gastos estão acima do recomendado. Vamos ajudá-lo a recuperar o equilíbrio financeiro."
-      },
-      "right_way": {
-        "title": "Você está evoluindo! 🚀",
-        "subtitle": "Sua organização financeira está melhorando. Pequenos ajustes podem aumentar sua reserva e acelerar seus objetivos."
-      },
-      "good": {
-        "title": "Muito bom! 🎉",
-        "subtitle": "Você está no caminho certo. Continue assim para alcançar seus objetivos."
-      }
+      "btn_details": "Ver detalhes"
     },
     "wallet": {
       "app_bar": "Carteira",
@@ -401,6 +380,272 @@
         "inactive_accounts": "Contas inativas",
         "empty_inactive": "Você não tem contas inativas."
       }
+    },
+    "financial_health": {
+      "app_bar": "Saúde Financeira",
+      "no_score": "Sem pontuação",
+      "score_semantics": "Pontuação {score} de 100",
+      "partial_short": "Avaliação incompleta",
+      "partial": "Avaliação incompleta: {confidence}% dos dados puderam ser avaliados. A nota considera só os pilares com dados.",
+      "pending": "Dados insuficientes",
+      "pillar_partial": "Alguns indicadores ainda não têm dados.",
+      "load_error": "Não foi possível carregar sua saúde financeira.",
+      "level": {
+        "bad": {
+          "label": "Ruim",
+          "title": "Vamos reorganizar",
+          "subtitle": "Há pontos importantes para melhorar.",
+          "message": "É hora de revisar seus hábitos e buscar ajuda para melhorar sua organização financeira."
+        },
+        "average": {
+          "label": "Mediano",
+          "title": "No caminho certo",
+          "subtitle": "Alguns ajustes podem fazer diferença.",
+          "message": "Você está no caminho, mas ainda pode melhorar alguns aspectos da sua vida financeira."
+        },
+        "good": {
+          "label": "Bom",
+          "title": "Você está indo bem",
+          "subtitle": "Continue evoluindo!",
+          "message": "Sua saúde financeira está em boa forma. Continue evoluindo!"
+        },
+        "very_good": {
+          "label": "Muito bom",
+          "title": "Excelente!",
+          "subtitle": "Você está mandando muito bem.",
+          "message": "Continue assim para conquistar ainda mais liberdade financeira!"
+        },
+        "pending": {
+          "label": "Em análise",
+          "title": "Ainda não há dados suficientes",
+          "subtitle": "Registre seus lançamentos para começar.",
+          "message": "Registre receitas, despesas e contas para calcularmos sua saúde financeira. A falta de dados nunca conta como resultado ruim."
+        }
+      },
+      "pillars": {
+        "title": "Seus pilares financeiros",
+        "subtitle": "Toque em um pilar para ver os indicadores."
+      },
+      "pillar": {
+        "security": {
+          "title": "Segurança Financeira",
+          "high": "Você está preparado para imprevistos.",
+          "medium": "Sua proteção contra imprevistos está crescendo.",
+          "low": "Fortalecer sua reserva traz mais tranquilidade.",
+          "pending": "Ainda não há dados para avaliar este pilar."
+        },
+        "control": {
+          "title": "Controle Financeiro",
+          "high": "Seus gastos estão sob controle.",
+          "medium": "Seus gastos estão quase equilibrados.",
+          "low": "Revisar os gastos pode abrir espaço no orçamento.",
+          "pending": "Ainda não há 3 meses completos de dados."
+        },
+        "credit": {
+          "title": "Saúde do Crédito",
+          "high": "Você usa o crédito com responsabilidade.",
+          "medium": "O uso do crédito merece atenção.",
+          "low": "Reduzir o uso do crédito traz mais folga.",
+          "pending": "Sem cartões ativos para avaliar."
+        },
+        "wealth": {
+          "title": "Construção Patrimonial",
+          "high": "Seu patrimônio está em construção.",
+          "medium": "Seu patrimônio está crescendo aos poucos.",
+          "low": "Pequenos aportes regulares fazem diferença.",
+          "pending": "Ainda não há histórico para avaliar este pilar."
+        },
+        "planning": {
+          "title": "Planejamento Financeiro",
+          "high": "Seus objetivos estão bem planejados.",
+          "medium": "Seu planejamento está tomando forma.",
+          "low": "Cadastrar objetivos ajuda a dar direção.",
+          "pending": "Ainda não há dados para avaliar este pilar."
+        }
+      },
+      "indicator": {
+        "emergency_reserve": {
+          "title": "Reserva de emergência",
+          "description": "Quanto da reserva sugerida (gastos essenciais × meses configurados) você já tem guardado."
+        },
+        "reserve_coverage": {
+          "title": "Cobertura da reserva",
+          "description": "Quantos meses de gastos essenciais a sua reserva cobriria."
+        },
+        "income_stability": {
+          "title": "Estabilidade da renda",
+          "description": "Quanto a sua receita variou nos últimos 6 meses completos. Renda variável não é um problema por si só."
+        },
+        "expense_ratio": {
+          "title": "Gastos x receita",
+          "description": "Quanto da receita dos últimos 3 meses completos foi para despesas."
+        },
+        "budget_compliance": {
+          "title": "Cumprimento do orçamento",
+          "description": "Quantas categorias com limite ficaram dentro dele nos últimos 3 meses completos."
+        },
+        "savings_rate": {
+          "title": "Taxa de poupança",
+          "description": "Quanto da receita dos últimos 3 meses completos sobrou depois das despesas."
+        },
+        "debt_ratio": {
+          "title": "Comprometimento com dívidas",
+          "description": "Quanto da receita vai para parcelas de dívidas. Disponível quando o app tiver o cadastro de dívidas."
+        },
+        "credit_utilization": {
+          "title": "Utilização do limite de crédito",
+          "description": "Quanto do limite dos seus cartões ativos está em uso."
+        },
+        "high_cost_debt": {
+          "title": "Dívidas de alto custo",
+          "description": "Quanto das suas dívidas tem juros elevados. Disponível quando o app tiver o cadastro de dívidas."
+        },
+        "net_worth_evolution": {
+          "title": "Evolução patrimonial",
+          "description": "Como o seu patrimônio mudou em relação a 3 a 6 meses atrás."
+        },
+        "investment_rate": {
+          "title": "Taxa de investimento",
+          "description": "Quanto da receita dos últimos 3 meses completos foi investido."
+        },
+        "diversification": {
+          "title": "Diversificação dos ativos",
+          "description": "Em quantas classes de ativos (renda fixa, ações, FIIs, ETFs, BDRs, cripto, previdência, internacional) o seu patrimônio investido está."
+        },
+        "goal_progress": {
+          "title": "Progresso dos objetivos",
+          "description": "Quanto você já acumulou dos seus objetivos, considerando a importância de cada um."
+        },
+        "long_term_planning": {
+          "title": "Planejamento de longo prazo",
+          "description": "Ter objetivos, prazos, metas de aporte e acompanhar as finanças todo mês."
+        }
+      },
+      "status": {
+        "calculated": "Calculado",
+        "insufficient_data": "Dados insuficientes",
+        "not_applicable": "Não se aplica",
+        "error": "Não foi possível calcular"
+      },
+      "value": {
+        "months": "{value} meses",
+        "classes": "{value} classes"
+      },
+      "detail": {
+        "weight": "Peso na pontuação geral: {weight}%",
+        "value": "Resultado: {value}",
+        "manage_goals": "Gerenciar objetivos",
+        "partial_currency": "Valores em moedas sem cotação não foram incluídos."
+      },
+      "tip": {
+        "title": "Dica do IthringVest",
+        "general": "Continue registrando seus lançamentos: quanto mais dados, mais precisa fica a sua avaliação.",
+        "see_all": "Ver dicas",
+        "sheet_title": "Dicas para você"
+      },
+      "recommendation": {
+        "build_reserve": "Comece a construir sua reserva de emergência.",
+        "review_expenses": "Revise suas despesas e identifique oportunidades de economia.",
+        "expenses_over_revenue": "Suas despesas estão superando suas receitas.",
+        "reduce_card_balance": "Procure reduzir o saldo comprometido nos cartões.",
+        "pay_high_cost_debt": "Priorize a redução das dívidas com juros elevados.",
+        "first_contributions": "Comece a planejar seus primeiros aportes.",
+        "review_distribution": "Avalie a distribuição do seu patrimônio.",
+        "set_goal_deadlines": "Estabeleça prazos para suas metas financeiras."
+      },
+      "strength": {
+        "emergency_reserve": "Sua reserva de emergência está bem encaminhada.",
+        "reserve_coverage": "Sua reserva cobre vários meses de gastos essenciais.",
+        "income_stability": "Sua renda tem sido estável.",
+        "expense_ratio": "Seus gastos estão bem equilibrados com a sua receita.",
+        "budget_compliance": "Você tem respeitado os limites das suas categorias.",
+        "savings_rate": "Você tem conseguido guardar parte da sua receita.",
+        "debt_ratio": "Suas dívidas comprometem pouco da sua receita.",
+        "credit_utilization": "Você usa o limite dos cartões com moderação.",
+        "high_cost_debt": "Você não tem dívidas de alto custo.",
+        "net_worth_evolution": "Seu patrimônio está crescendo.",
+        "investment_rate": "Você investe com regularidade.",
+        "diversification": "Seu patrimônio está bem distribuído entre classes de ativos.",
+        "goal_progress": "Seus objetivos estão avançando.",
+        "long_term_planning": "Você tem um bom planejamento de longo prazo."
+      },
+      "improvement": {
+        "emergency_reserve": "Sua reserva de emergência ainda pode crescer.",
+        "reserve_coverage": "Sua reserva ainda cobre poucos meses de gastos essenciais.",
+        "income_stability": "Sua renda tem variado bastante: uma reserva maior ajuda nos meses mais fracos.",
+        "expense_ratio": "Seus gastos estão ocupando boa parte da sua receita.",
+        "budget_compliance": "Algumas categorias passaram do limite.",
+        "savings_rate": "Sobrou pouco da sua receita depois das despesas.",
+        "debt_ratio": "Suas dívidas comprometem parte importante da receita.",
+        "credit_utilization": "O uso do limite dos cartões está alto.",
+        "high_cost_debt": "Há dívidas com juros elevados.",
+        "net_worth_evolution": "Seu patrimônio não cresceu nos últimos meses.",
+        "investment_rate": "Seus aportes ainda são baixos em relação à receita.",
+        "diversification": "Seu patrimônio investido está concentrado em poucas classes.",
+        "goal_progress": "Seus objetivos ainda estão no começo.",
+        "long_term_planning": "Seu planejamento de longo prazo pode ficar mais completo."
+      },
+      "highlights": {
+        "title": "Destaques e pontos de atenção",
+        "strengths": "Pontos positivos",
+        "strengths_empty": "Os destaques aparecem conforme seus indicadores evoluem.",
+        "improvements": "Pontos a melhorar",
+        "improvements_empty": "Nenhum ponto de atenção no momento."
+      },
+      "progress": {
+        "title": "Seu progresso",
+        "subtitle": "Evolução da sua pontuação",
+        "period": "Últimos 6 meses",
+        "empty": "Seu histórico começa agora. A evolução aparece a partir do segundo mês avaliado.",
+        "semantics": "Gráfico da evolução da pontuação, de {first} para {last}"
+      },
+      "info": {
+        "title": "Como calculamos",
+        "body": "A pontuação vai de 0 a 100 e combina cinco pilares, cada um com seu peso:",
+        "levels": "Faixas: 0–49 Ruim, 50–69 Mediano, 70–89 Bom e 90–100 Muito bom.",
+        "missing_data": "Indicadores sem dados suficientes não contam como nota zero: eles ficam de fora e a avaliação aparece como incompleta.",
+        "version": "Versão da matriz: {version}"
+      }
+    },
+    "goals": {
+      "load_error": "Não foi possível carregar seus objetivos.",
+      "empty": "Você ainda não tem objetivos. Cadastre um para acompanhar seu progresso.",
+      "btn_create": "Novo objetivo",
+      "importance": {
+        "high": "Alta",
+        "medium": "Média",
+        "low": "Baixa"
+      },
+      "progress_semantics": "Progresso de {progress}",
+      "unavailable": "Meta: {target} · valor acumulado indisponível",
+      "amounts": "{accumulated} de {target} ({progress})",
+      "deadline_value": "Prazo: {date}",
+      "contribution_value": "Aporte mensal: {value}",
+      "inactive_account": "Conta inativa",
+      "form": {
+        "create_title": "Novo objetivo",
+        "update_title": "Editar objetivo",
+        "name": "Nome",
+        "name_hint": "Ex.: Viagem, carro, aposentadoria",
+        "account": "Conta do objetivo",
+        "no_accounts": "Cadastre uma conta ativa para criar um objetivo.",
+        "account_help": "O valor acumulado é o saldo dessa conta (com as subcontas). Não pode ser trocada depois.",
+        "target": "Valor-alvo",
+        "contribution": "Aporte mensal planejado (opcional)",
+        "deadline": "Prazo (opcional)",
+        "no_deadline": "Sem prazo",
+        "clear_deadline": "Remover prazo",
+        "importance": "Importância",
+        "btn_create": "Criar objetivo",
+        "btn_update": "Salvar alterações"
+      }
+    },
+    "planning": {
+      "app_bar": "Planejamento",
+      "tabs": {
+        "categories": "Categorias",
+        "goals": "Objetivos"
+      }
     }
   },
   "modal": {
@@ -423,6 +668,10 @@
     "logout": {
       "title": "Sair da conta",
       "subtitle": "Deseja realmente sair da sua conta?"
+    },
+    "delete_goal": {
+      "title": "Excluir objetivo",
+      "subtitle": "Deseja realmente excluir este objetivo? Essa ação não pode ser desfeita."
     }
   },
   "routes": {
@@ -485,7 +734,10 @@
       "release_created_expense": "Despesa registrada com sucesso!",
       "release_created_revenue": "Receita registrada com sucesso!",
       "release_created_transfer": "Transferência registrada com sucesso!",
-      "release_created_investment": "Investimento registrado com sucesso!"
+      "release_created_investment": "Investimento registrado com sucesso!",
+      "goal_created": "Objetivo criado com sucesso!",
+      "goal_updated": "Objetivo atualizado com sucesso!",
+      "goal_deleted": "Objetivo excluído com sucesso!"
     }
   },
   "fields": {
@@ -581,7 +833,12 @@
       "release_category_amount": "O valor na moeda da categoria deve ser maior que 0.",
       "release_asset_amount": "O valor na moeda do ativo deve ser maior que 0.",
       "release_quantity": "Informe uma quantidade maior que 0, com até 8 casas decimais.",
-      "release_sell_above_position": "A venda é maior do que a posição do ativo."
+      "release_sell_above_position": "A venda é maior do que a posição do ativo.",
+      "goal_name": "O nome do objetivo deve ter entre 3 e 50 caracteres.",
+      "goal_target": "Informe um valor-alvo maior que zero.",
+      "goal_contribution": "O aporte mensal não pode ser negativo.",
+      "goal_account": "Escolha uma conta ativa para o objetivo.",
+      "goal_deadline": "O prazo precisa ser uma data futura."
     }
   },
   "quotes": {

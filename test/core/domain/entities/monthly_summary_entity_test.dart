@@ -86,6 +86,49 @@ void main() {
       expect(summary(revenue: 10, investments: 1), isNot(summary(revenue: 10)));
     } );
 
+    test( 'should default the financial health counters to no data', () {
+      // Arrange
+      final entity = summary(revenue: 1000);
+
+      // Assert
+      expect(entity.categoriesCount, 0);
+      expect(entity.categoriesWithLimit, 0);
+      expect(entity.categoriesWithinLimit, 0);
+      expect(entity.hasReleases, isFalse);
+      expect(entity.hasData, isFalse);
+    } );
+
+    test( 'should have data only when the month has category documents', () {
+      // Arrange
+      MonthlySummaryEntity withCounters( int count, { int withLimit = 0, int withinLimit = 0, bool hasReleases = false } ) {
+        return MonthlySummaryEntity(
+          monthKey: "2026-05",
+          revenue: 0,
+          essentialSpent: 0,
+          nonEssentialSpent: 0,
+          coinAcronym: "BRL",
+          categoriesCount: count,
+          categoriesWithLimit: withLimit,
+          categoriesWithinLimit: withinLimit,
+          hasReleases: hasReleases,
+        );
+      }
+
+      // Act
+      final entity = withCounters(4, withLimit: 3, withinLimit: 2, hasReleases: true);
+
+      // Assert
+      expect(entity.hasData, isTrue);
+      expect(entity.categoriesWithLimit, 3);
+      expect(entity.categoriesWithinLimit, 2);
+      expect(entity.hasReleases, isTrue);
+      expect(withCounters(1).hasData, isTrue);
+      expect(withCounters(0).hasData, isFalse);
+      expect(entity, isNot(withCounters(4, withLimit: 3, withinLimit: 1, hasReleases: true)));
+      expect(entity, isNot(withCounters(4, withLimit: 3, withinLimit: 2)));
+      expect(entity, isNot(withCounters(5, withLimit: 3, withinLimit: 2, hasReleases: true)));
+    } );
+
     test( 'should not expose the amounts in toString', () {
       // Arrange
       final entity = summary(revenue: 123456);

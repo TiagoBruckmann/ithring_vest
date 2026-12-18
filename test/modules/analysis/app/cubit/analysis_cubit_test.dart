@@ -44,6 +44,8 @@ void main() {
     useCase = MockAnalysisUseCase();
     // By default the current month has no investment.
     when(useCase.getCurrentMonthInvestments).thenAnswer((_) async => right(<ReleaseEntity>[]));
+    // The analysis shows the 5 most recent past months.
+    when(() => useCase.analysisMonthKeys).thenReturn(["2026-06", "2026-07", "2026-08", "2026-09", "2026-10"]);
   } );
 
   group( 'AnalysisState', () {
@@ -166,6 +168,19 @@ void main() {
     );
 
     blocTest<AnalysisCubit, AnalysisState>(
+      'should leave out the oldest complete month kept only for the financial health',
+      build: () {
+        stubPastMonths(right([month("2026-05"), ...pastMonths]));
+        return AnalysisCubit(useCase);
+      },
+      act: ( cubit ) => cubit.load(coinAcronym: "BRL"),
+      expect: () => [
+        const AnalysisLoadingState(),
+        AnalysisSuccessState(pastMonths: pastMonths),
+      ],
+    );
+
+    blocTest<AnalysisCubit, AnalysisState>(
       'should emit [Loading, Error] when there is no data yet',
       build: () {
         stubPastMonths(left(ServerFailure("toast.error.server")));
@@ -235,6 +250,8 @@ void main() {
     blocTest<AnalysisCubit, AnalysisState>(
       'should go back to the current month when the selected month left the window',
       build: () {
+        // The month turned: the window moved one month ahead.
+        when(() => useCase.analysisMonthKeys).thenReturn(["2026-07", "2026-08", "2026-09", "2026-10", "2026-11"]);
         stubPastMonths(right([month("2026-07"), month("2026-08"), month("2026-09"), month("2026-10"), month("2026-11")]));
         return AnalysisCubit(useCase);
       },

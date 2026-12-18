@@ -3,12 +3,13 @@ import 'package:ithring_vest/core/domain/entities/user_entity.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/card/card_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/categories/category_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/financial_health/financial_health_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/goals/goal_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/payment_methods/payment_method_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/quote/quote_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/releases/release_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/store_result.dart';
 import 'package:ithring_vest/core/domain/usecases/auth_use_case.dart';
-import 'package:ithring_vest/core/domain/usecases/financial_health_use_case.dart';
 import 'package:ithring_vest/session.dart';
 import 'package:mobx/mobx.dart';
 
@@ -16,7 +17,7 @@ part 'user_mobx.g.dart';
 
 @lazySingleton
 class UserMobx extends _UserMobx with _$UserMobx {
-  UserMobx( super.accountMobx, super.categoryMobx, super.cardMobx, super.releaseMobx, super.quoteMobx, super.paymentMethodMobx, super.financialHealthUseCase, super.authUseCase );
+  UserMobx( super.accountMobx, super.categoryMobx, super.cardMobx, super.releaseMobx, super.quoteMobx, super.paymentMethodMobx, super.goalMobx, super.financialHealthMobx, super.authUseCase );
 
   /// Greeting key for an hour of the day (0-23): 5-11 morning, 12-17 afternoon, otherwise evening.
   static String greetingForHour( int hour ) {
@@ -40,10 +41,11 @@ abstract class _UserMobx with Store {
   final ReleaseMobx _releaseMobx;
   final QuoteMobx _quoteMobx;
   final PaymentMethodMobx _paymentMethodMobx;
-  final FinancialHealthUseCase _financialHealthUseCase;
+  final GoalMobx _goalMobx;
+  final FinancialHealthMobx _financialHealthMobx;
   final AuthUseCase _authUseCase;
 
-  _UserMobx( this._accountMobx, this._categoryMobx, this._cardMobx, this._releaseMobx, this._quoteMobx, this._paymentMethodMobx, this._financialHealthUseCase, this._authUseCase );
+  _UserMobx( this._accountMobx, this._categoryMobx, this._cardMobx, this._releaseMobx, this._quoteMobx, this._paymentMethodMobx, this._goalMobx, this._financialHealthMobx, this._authUseCase );
 
   @observable
   UserEntity user = UserEntity.empty();
@@ -53,21 +55,6 @@ abstract class _UserMobx with Store {
 
   @observable
   StoreResult? result;
-
-  /// True once accounts and categories were loaded, so the score is meaningful.
-  @computed
-  bool get isFinancialHealthReady => _accountMobx.isLoaded && _categoryMobx.isLoaded;
-
-  /// Calculated in the app every time the user data changes; never persisted.
-  @computed
-  UserFinancialHealth get financialHealth {
-    return _financialHealthUseCase.calculate(
-      user: user,
-      totals: _categoryMobx.totals,
-      emergencyReserve: _accountMobx.emergencyReserveAccount,
-      quotes: _quoteMobx.snapshot,
-    );
-  }
 
   @action
   void _getGreeting() {
@@ -90,6 +77,8 @@ abstract class _UserMobx with Store {
       _accountMobx.getAccounts(forceRefresh: forceRefresh),
       _categoryMobx.getCategories(forceRefresh: forceRefresh),
       _releaseMobx.getLastReleases(forceRefresh: forceRefresh),
+      _cardMobx.getCards(forceRefresh: forceRefresh),
+      _goalMobx.getGoals(forceRefresh: forceRefresh),
     ]);
 
     await _quoteMobx.loadQuotes(
@@ -98,6 +87,8 @@ abstract class _UserMobx with Store {
       userCoinAcronym: user.coinAcronym,
       isRefresh: forceRefresh,
     );
+
+    await _financialHealthMobx.load(user: user, forceRefresh: forceRefresh);
   }
 
   /// Local copy of the register step after it was saved in Firestore.
@@ -127,6 +118,8 @@ abstract class _UserMobx with Store {
     _releaseMobx.reset();
     _quoteMobx.reset();
     _paymentMethodMobx.reset();
+    _goalMobx.reset();
+    _financialHealthMobx.reset();
     Session.user = UserEntity.empty();
     user = UserEntity.empty();
   }
