@@ -29,7 +29,8 @@ class MonthlySummaryLocalDataSourceImpl implements MonthlySummaryLocalDataSource
   /// Format of the cached summaries. Increase it whenever [MonthlySummaryModel] changes, so the
   /// caches saved by older versions are discarded instead of failing to load.
   /// 2: `investments` added to the summaries.
-  static const int schemaVersion = 2;
+  /// 3: category counts and `has_releases` added (financial health), 6 complete months kept.
+  static const int schemaVersion = 3;
 
   /// A cache that cannot be read is discarded (it is only a copy of the Firestore data).
   @override

@@ -11,6 +11,10 @@ class MonthlySummaryModel extends MonthlySummaryEntity {
     super.investments,
     super.exchangeRates,
     super.isPartial,
+    super.categoriesCount,
+    super.categoriesWithLimit,
+    super.categoriesWithinLimit,
+    super.hasReleases,
   });
 
   factory MonthlySummaryModel.fromJson( Map<String, dynamic> json ) {
@@ -27,6 +31,10 @@ class MonthlySummaryModel extends MonthlySummaryEntity {
           .map((rate) => ExchangeRateModel.fromJson(rate as Map<String, dynamic>))
           .toList(),
       isPartial: json["is_partial"] as bool? ?? false,
+      categoriesCount: json["categories_count"] as int,
+      categoriesWithLimit: json["categories_with_limit"] as int,
+      categoriesWithinLimit: json["categories_within_limit"] as int,
+      hasReleases: json["has_releases"] as bool,
     );
   }
 
@@ -40,6 +48,10 @@ class MonthlySummaryModel extends MonthlySummaryEntity {
       coinAcronym: summary.coinAcronym,
       exchangeRates: summary.exchangeRates,
       isPartial: summary.isPartial,
+      categoriesCount: summary.categoriesCount,
+      categoriesWithLimit: summary.categoriesWithLimit,
+      categoriesWithinLimit: summary.categoriesWithinLimit,
+      hasReleases: summary.hasReleases,
     );
   }
 
@@ -53,6 +65,10 @@ class MonthlySummaryModel extends MonthlySummaryEntity {
       "coin_acronym": coinAcronym,
       "exchange_rates": exchangeRates.map((rate) => ExchangeRateModel.fromEntity(rate).toJson()).toList(),
       "is_partial": isPartial,
+      "categories_count": categoriesCount,
+      "categories_with_limit": categoriesWithLimit,
+      "categories_within_limit": categoriesWithinLimit,
+      "has_releases": hasReleases,
     };
   }
 }

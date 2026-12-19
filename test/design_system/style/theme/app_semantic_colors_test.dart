@@ -8,6 +8,24 @@ void main() {
   const red = Color( 0xFFFF0000 );
   const blue = Color( 0xFF0000FF );
 
+  List<Color> allColors( AppSemanticColors colors ) => [
+    colors.revenue,
+    colors.essentialExpense,
+    colors.nonEssentialExpense,
+    colors.subtleBorder,
+    colors.expense,
+    colors.transfer,
+    colors.investment,
+    colors.pillarSecurity,
+    colors.pillarControl,
+    colors.pillarCredit,
+    colors.pillarWealth,
+    colors.pillarPlanning,
+    colors.healthGood,
+    colors.healthAverage,
+    colors.healthBad,
+  ];
+
   group( 'AppSemanticColors presets', () {
     test( 'should map the dark and light palettes', () {
       // Assert
@@ -18,6 +36,14 @@ void main() {
       expect( AppSemanticColors.dark.expense, AppColorsDark.expenses );
       expect( AppSemanticColors.dark.transfer, AppColorsDark.primaryBlue );
       expect( AppSemanticColors.dark.investment, AppColorsDark.investment );
+      expect( AppSemanticColors.dark.pillarSecurity, AppColorsDark.primaryGreen );
+      expect( AppSemanticColors.dark.pillarControl, AppColorsDark.primaryBlue );
+      expect( AppSemanticColors.dark.pillarCredit, AppColorsDark.middleUse );
+      expect( AppSemanticColors.dark.pillarWealth, AppColorsDark.neonPurple );
+      expect( AppSemanticColors.dark.pillarPlanning, AppColorsDark.cyan );
+      expect( AppSemanticColors.dark.healthGood, AppColorsDark.primaryGreen );
+      expect( AppSemanticColors.dark.healthAverage, AppColorsDark.warning );
+      expect( AppSemanticColors.dark.healthBad, AppColorsDark.expenses );
       expect( AppSemanticColors.light.revenue, AppColorsLight.primaryGreen );
       expect( AppSemanticColors.light.essentialExpense, AppColorsLight.primaryBlue );
       expect( AppSemanticColors.light.nonEssentialExpense, AppColorsLight.primaryPurple );
@@ -25,6 +51,14 @@ void main() {
       expect( AppSemanticColors.light.expense, AppColorsLight.expenses );
       expect( AppSemanticColors.light.transfer, AppColorsLight.darkBlue );
       expect( AppSemanticColors.light.investment, AppColorsLight.investment );
+      expect( AppSemanticColors.light.pillarSecurity, AppColorsLight.darkGreen );
+      expect( AppSemanticColors.light.pillarControl, AppColorsLight.darkBlue );
+      expect( AppSemanticColors.light.pillarCredit, AppColorsLight.investment );
+      expect( AppSemanticColors.light.pillarWealth, AppColorsLight.darkPurple );
+      expect( AppSemanticColors.light.pillarPlanning, AppColorsLight.cyan );
+      expect( AppSemanticColors.light.healthGood, AppColorsLight.darkGreen );
+      expect( AppSemanticColors.light.healthAverage, AppColorsLight.investment );
+      expect( AppSemanticColors.light.healthBad, AppColorsLight.expenses );
     } );
   } );
 
@@ -98,20 +132,81 @@ void main() {
       expect( copy.expense, AppSemanticColors.light.expense );
       expect( copy.transfer, AppSemanticColors.light.transfer );
       expect( copy.investment, AppSemanticColors.light.investment );
+      expect( allColors( copy ), allColors( AppSemanticColors.light ) );
     } );
 
     test( 'should replace every color when all are informed', () {
       // Act
-      final copy = AppSemanticColors.light.copyWith( revenue: red, essentialExpense: red, nonEssentialExpense: red, subtleBorder: red, expense: red, transfer: red, investment: red );
+      final copy = AppSemanticColors.light.copyWith(
+        revenue: red,
+        essentialExpense: red,
+        nonEssentialExpense: red,
+        subtleBorder: red,
+        expense: red,
+        transfer: red,
+        investment: red,
+        pillarSecurity: red,
+        pillarControl: red,
+        pillarCredit: red,
+        pillarWealth: red,
+        pillarPlanning: red,
+        healthGood: red,
+        healthAverage: red,
+        healthBad: red,
+      );
 
       // Assert
-      expect( [copy.revenue, copy.essentialExpense, copy.nonEssentialExpense, copy.subtleBorder, copy.expense, copy.transfer, copy.investment], everyElement( red ) );
+      expect( allColors( copy ), everyElement( red ) );
+    } );
+
+    test( 'should replace only the informed financial health colors', () {
+      // Act
+      final copy = AppSemanticColors.dark.copyWith( pillarPlanning: red, healthBad: blue );
+
+      // Assert
+      expect( copy.pillarPlanning, red );
+      expect( copy.healthBad, blue );
+      expect( copy.pillarSecurity, AppSemanticColors.dark.pillarSecurity );
+      expect( copy.healthGood, AppSemanticColors.dark.healthGood );
+      expect( copy.healthAverage, AppSemanticColors.dark.healthAverage );
     } );
   } );
 
   group( 'AppSemanticColors.lerp', () {
-    const from = AppSemanticColors( revenue: red, essentialExpense: red, nonEssentialExpense: red, subtleBorder: red, expense: red, transfer: red, investment: red );
-    const to = AppSemanticColors( revenue: blue, essentialExpense: blue, nonEssentialExpense: blue, subtleBorder: blue, expense: blue, transfer: blue, investment: blue );
+    const from = AppSemanticColors(
+      revenue: red,
+      essentialExpense: red,
+      nonEssentialExpense: red,
+      subtleBorder: red,
+      expense: red,
+      transfer: red,
+      investment: red,
+      pillarSecurity: red,
+      pillarControl: red,
+      pillarCredit: red,
+      pillarWealth: red,
+      pillarPlanning: red,
+      healthGood: red,
+      healthAverage: red,
+      healthBad: red,
+    );
+    const to = AppSemanticColors(
+      revenue: blue,
+      essentialExpense: blue,
+      nonEssentialExpense: blue,
+      subtleBorder: blue,
+      expense: blue,
+      transfer: blue,
+      investment: blue,
+      pillarSecurity: blue,
+      pillarControl: blue,
+      pillarCredit: blue,
+      pillarWealth: blue,
+      pillarPlanning: blue,
+      healthGood: blue,
+      healthAverage: blue,
+      healthBad: blue,
+    );
 
     test( 'should return itself when the other extension is not AppSemanticColors', () {
       // Act / Assert
@@ -132,6 +227,9 @@ void main() {
       expect( middle.expense, Color.lerp( red, blue, 0.5 ) );
       expect( middle.transfer, Color.lerp( red, blue, 0.5 ) );
       expect( middle.investment, Color.lerp( red, blue, 0.5 ) );
+      expect( allColors( start ), everyElement( red ) );
+      expect( allColors( middle ), everyElement( Color.lerp( red, blue, 0.5 ) ) );
+      expect( allColors( end ), everyElement( blue ) );
     } );
   } );
 }

@@ -9,7 +9,6 @@ class UserEntity extends Equatable {
   final UserSettingsEntity settings;
   final num oldBalance;
   final bool isRegisterFinished;
-  final UserFinancialHealth financialHealth;
   final int decimalPlaces;
 
   const UserEntity({
@@ -27,7 +26,6 @@ class UserEntity extends Equatable {
     required this.oldBalance,
     required this.isRegisterFinished,
     required this.decimalPlaces,
-    this.financialHealth = const UserFinancialHealth("", 0),
   });
 
   factory UserEntity.empty() {
@@ -69,7 +67,6 @@ class UserEntity extends Equatable {
   }
 
   UserEntity copyWith({
-    UserFinancialHealth? financialHealth,
     UserFinancialBalanceEntity? financialBalance,
     String? stepMissing,
     bool? isRegisterFinished,
@@ -89,7 +86,6 @@ class UserEntity extends Equatable {
       settings: settings,
       oldBalance: oldBalance,
       isRegisterFinished: isRegisterFinished ?? this.isRegisterFinished,
-      financialHealth: financialHealth ?? this.financialHealth,
     );
   }
 
@@ -190,7 +186,7 @@ class UserEntity extends Equatable {
   String toString() => "UserEntity($id, $coinAcronym)";
 
   @override
-  List<Object?> get props => [id, name, photoUrl, email, coinAcronym, coinSymbol, thousandSeparator, decimalSeparator, financialBalance, settings, oldBalance, isRegisterFinished, stepMissing, financialHealth, decimalPlaces];
+  List<Object?> get props => [id, name, photoUrl, email, coinAcronym, coinSymbol, thousandSeparator, decimalSeparator, financialBalance, settings, oldBalance, isRegisterFinished, stepMissing, decimalPlaces];
 
 }
 
@@ -283,34 +279,5 @@ class UserSettingsEntity extends Equatable {
 
   @override
   List<Object?> get props => [qtdMonthsEmergencyReserve];
-
-}
-
-class UserFinancialHealth extends Equatable {
-  final String name;
-  final int percentage;
-  final String? detailedMessage;
-
-  const UserFinancialHealth( this.name, this.percentage, { this.detailedMessage });
-
-   factory UserFinancialHealth.empty() => const UserFinancialHealth("", 0);
-
-  UserFinancialHealth copyWith({
-    String? name,
-    int? percentage,
-    String? detailedMessage,
-  }) {
-    return UserFinancialHealth(
-      name ?? this.name,
-      percentage ?? this.percentage,
-      detailedMessage: detailedMessage ?? this.detailedMessage,
-    );
-  }
-
-  @override
-  String toString() => "UserFinancialHealth(name: $name, percentage: $percentage, detailedMessage: $detailedMessage)";
-
-  @override
-  List<Object?> get props => [name, percentage, detailedMessage];
 
 }

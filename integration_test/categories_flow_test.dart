@@ -33,7 +33,7 @@ void main() {
 
   Future<void> openCategories( WidgetTester tester ) async {
     await pumpIthringVestApp(tester);
-    await tapVisible(tester, find.text(tr("shared.bottom_bar.categories")));
+    await tapVisible(tester, find.text(tr("shared.bottom_bar.planning")));
   }
 
   Future<void> selectFilter( WidgetTester tester, String key ) async {

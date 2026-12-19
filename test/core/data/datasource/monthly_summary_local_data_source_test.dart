@@ -120,6 +120,46 @@ void main() {
       expect(storage.containsKey(key), isFalse);
     } );
 
+    test( 'should discard a cache of version 2 (before the financial health fields)', () async {
+      // Arrange
+      final old = summary("2026-04").toJson()
+        ..remove("categories_count")
+        ..remove("categories_with_limit")
+        ..remove("categories_within_limit")
+        ..remove("has_releases");
+      storage[key] = jsonEncode({"version": 2, "uid": "uid", "months": [old]});
+
+      // Act
+      final result = await dataSource.getSummaries();
+
+      // Assert
+      expect(MonthlySummaryLocalDataSourceImpl.schemaVersion, 3);
+      expect(result, isEmpty);
+      expect(storage.containsKey(key), isFalse);
+    } );
+
+    test( 'should keep the financial health fields of the cached months', () async {
+      // Arrange
+      const month = MonthlySummaryModel(
+        monthKey: "2026-04",
+        revenue: 100000,
+        essentialSpent: 0,
+        nonEssentialSpent: 0,
+        coinAcronym: "BRL",
+        categoriesCount: 3,
+        categoriesWithLimit: 2,
+        categoriesWithinLimit: 1,
+        hasReleases: true,
+      );
+      storage[key] = cache("uid", [month]);
+
+      // Act
+      final result = await dataSource.getSummaries();
+
+      // Assert
+      expect(result.single.props, month.props);
+    } );
+
     test( 'should discard a corrupted cache and delete it', () async {
       // Arrange
       storage[key] = "{not json";

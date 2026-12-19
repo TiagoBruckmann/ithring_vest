@@ -75,7 +75,9 @@ class AnalysisCubit extends Cubit<AnalysisState> {
       return emit(previous);
     }
 
-    final pastMonths = pastResponse.getOrElse(( _ ) => const []);
+    // The cache keeps one more month than the analysis shows (used by the financial health).
+    final shownKeys = _analysisUseCase.analysisMonthKeys;
+    final pastMonths = pastResponse.getOrElse(( _ ) => const []).where((month) => shownKeys.contains(month.monthKey)).toList();
     emit(AnalysisSuccessState(
       pastMonths: pastMonths,
       selectedMonthKey: pastMonths.any((month) => month.monthKey == selected) ? selected : null,

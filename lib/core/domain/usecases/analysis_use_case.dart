@@ -38,15 +38,25 @@ class AnalysisUseCase {
   /// Months shown by the analysis, including the current one.
   static const int monthsCount = 6;
 
+  /// Complete months kept in the cache: the financial health needs 6 of them (income
+  /// stability), one more than the analysis shows.
+  static const int completedMonthsCount = 6;
+
   String get currentMonthKey => ReleaseEntity.monthKeyOf(_clock.now());
 
-  /// Keys (yyyy-MM, local) of the months before the current one, oldest first.
+  /// Keys (yyyy-MM, local) of the complete months before the current one, oldest first.
   List<String> get pastMonthKeys {
     final now = _clock.now();
     return [
-      for ( int i = monthsCount - 1; i > 0; i-- )
+      for ( int i = completedMonthsCount; i > 0; i-- )
         ReleaseEntity.monthKeyOf(DateTime(now.year, now.month - i)),
     ];
+  }
+
+  /// Past months shown by the analysis (the last ones of [pastMonthKeys]).
+  List<String> get analysisMonthKeys {
+    final keys = pastMonthKeys;
+    return keys.sublist(keys.length - ( monthsCount - 1 ));
   }
 
   /// Investment releases of the current month (converted when shown, see [currentMonth]).
@@ -110,9 +120,10 @@ class AnalysisUseCase {
       return right(keys.map((key) => byMonth[key]).whereType<MonthlySummaryEntity>().toList());
     }
 
-    final ( categoryResponses, investmentResponses ) = await (
+    final ( categoryResponses, investmentResponses, releaseResponses ) = await (
       Future.wait(missing.map((key) => _categoryRepo.getUserCategories(monthKey: key))),
       Future.wait(missing.map(_releaseRepo.getMonthInvestments)),
+      Future.wait(missing.map((key) => _releaseRepo.getMonthReleases(monthKey: key, limit: 1))),
     ).wait;
 
     Failure? failure;
@@ -127,8 +138,13 @@ class AnalysisUseCase {
         return null;
       }, ( value ) => value);
 
-      if ( categories != null && investments != null ) {
-        pending.add(_pastMonth(missing[i], categories, investments, coinAcronym));
+      final releases = releaseResponses[i].fold(( error ) {
+        failure ??= error;
+        return null;
+      }, ( value ) => value);
+
+      if ( categories != null && investments != null && releases != null ) {
+        pending.add(_pastMonth(missing[i], categories, investments, coinAcronym, hasReleases: releases.isNotEmpty));
       }
     }
 
@@ -156,8 +172,9 @@ class AnalysisUseCase {
     String monthKey,
     List<CategoryEntity> categories,
     List<ReleaseEntity> investments,
-    String coinAcronym,
-  ) async {
+    String coinAcronym, {
+    required bool hasReleases,
+  }) async {
     final pairs = {
       for ( final category in categories )
         if ( category.hasOwnCoin && ( category.coinAcronym ?? "" ).trim() != coinAcronym.trim() )
@@ -170,7 +187,7 @@ class AnalysisUseCase {
     if ( pairs.isEmpty ) {
       final totals = _financialHealthUseCase.categoryTotals(categories, userCoinAcronym: coinAcronym);
       final invested = investmentTotals(investments, userCoinAcronym: coinAcronym);
-      return ( summary: _summary(monthKey, totals, invested, coinAcronym), isCacheable: true );
+      return ( summary: _summary(monthKey, totals, invested, coinAcronym, hasReleases: hasReleases), isCacheable: true );
     }
 
     final response = await _quoteUseCase.getMonthClosingRates(pairs.toList(), monthKey: monthKey);
@@ -179,10 +196,10 @@ class AnalysisUseCase {
     final totals = _financialHealthUseCase.categoryTotals(categories, userCoinAcronym: coinAcronym, quotes: quotes);
     final invested = investmentTotals(investments, userCoinAcronym: coinAcronym, quotes: quotes);
 
-    return ( summary: _summary(monthKey, totals, invested, coinAcronym), isCacheable: rates != null );
+    return ( summary: _summary(monthKey, totals, invested, coinAcronym, hasReleases: hasReleases), isCacheable: rates != null );
   }
 
-  MonthlySummaryEntity _summary( String monthKey, CategoryTotals totals, InvestmentTotals invested, String coinAcronym ) {
+  MonthlySummaryEntity _summary( String monthKey, CategoryTotals totals, InvestmentTotals invested, String coinAcronym, { bool hasReleases = false }) {
     final rates = {
       for ( final rate in [ ...totals.usedRates, ...invested.usedRates ] ) rate.pair: rate,
     };
@@ -196,6 +213,10 @@ class AnalysisUseCase {
       coinAcronym: coinAcronym,
       exchangeRates: rates.values.toList(),
       isPartial: totals.isPartial || invested.isPartial,
+      categoriesCount: totals.categoriesCount,
+      categoriesWithLimit: totals.categoriesWithLimit,
+      categoriesWithinLimit: totals.categoriesWithinLimit,
+      hasReleases: hasReleases,
     );
   }
 }

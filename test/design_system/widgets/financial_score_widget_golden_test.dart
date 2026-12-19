@@ -2,26 +2,27 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ithring_vest/core/domain/entities/user_entity.dart';
 import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/financial_health/financial_health_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/user/user_mobx.dart';
 import 'package:ithring_vest/design_system/widgets/financial_score_widget.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../helpers/fixtures/financial_health_fixtures.dart';
 import '../../helpers/mocks.dart';
 import '../../helpers/pump_app.dart';
 import '../../helpers/widget_test_helpers.dart';
 
 void main() {
-  late MockUserMobx userMobx;
+  late MockFinancialHealthMobx healthMobx;
 
   setUp( () {
-    userMobx = MockUserMobx();
-    getIt.registerSingleton<UserMobx>( userMobx );
-    when( () => userMobx.isFinancialHealthReady ).thenReturn( true );
-    when( () => userMobx.financialHealth ).thenReturn(
-      const UserFinancialHealth( 'right_way', 62, detailedMessage: 'emergency_reserve_not_enough' ),
-    );
+    healthMobx = MockFinancialHealthMobx();
+    getIt
+      ..registerSingleton<FinancialHealthMobx>( healthMobx )
+      ..registerSingleton<UserMobx>( MockUserMobx() );
+    when( () => healthMobx.loadResult ).thenReturn( null );
+    when( () => healthMobx.evaluation ).thenReturn( buildEvaluation( score: 62, isComplete: false, dataConfidence: 70 ) );
   } );
 
   tearDown( () async {

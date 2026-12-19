@@ -26,9 +26,9 @@ void main() {
   late MockQuoteUseCase quoteUseCase;
   late AnalysisUseCase useCase;
 
-  /// February 2026: the window of past months turns the year (2025-09 to 2026-01).
+  /// February 2026: the window of complete past months turns the year (2025-08 to 2026-01).
   final now = DateTime(2026, 2, 10, 9);
-  const windowKeys = ["2025-09", "2025-10", "2025-11", "2025-12", "2026-01"];
+  const windowKeys = ["2025-08", "2025-09", "2025-10", "2025-11", "2025-12", "2026-01"];
 
   MonthlySummaryEntity summary( String monthKey, { int revenue = 100000, String coin = "BRL" } ) {
     return MonthlySummaryEntity(
@@ -81,6 +81,8 @@ void main() {
     releaseRepo = MockReleaseRepo();
     // By default the months have no investment.
     when(() => releaseRepo.getMonthInvestments(any())).thenAnswer((_) async => right(<ReleaseEntity>[]));
+    // By default the months have no release at all.
+    when(() => releaseRepo.getMonthReleases(monthKey: any(named: "monthKey"), limit: any(named: "limit"))).thenAnswer((_) async => right(<ReleaseEntity>[]));
     quoteUseCase = MockQuoteUseCase();
     // By default no closing rate is available (e.g. pair outside the plan): the USD category is left out.
     when(() => quoteUseCase.getMonthClosingRates(any(), monthKey: any(named: "monthKey"))).thenAnswer((_) async => right(<ExchangeRateEntity>[]));
@@ -99,7 +101,7 @@ void main() {
       expect(useCase.currentMonthKey, "2026-02");
     } );
 
-    test( 'should list the 5 past months oldest first, turning the year', () {
+    test( 'should list the 6 complete past months oldest first, turning the year', () {
       // Assert
       expect(useCase.pastMonthKeys, windowKeys);
     } );
@@ -109,7 +111,7 @@ void main() {
       final november = AnalysisUseCase(categoryRepo, releaseRepo, summaryRepo, const FinancialHealthUseCase(), quoteUseCase, FixedClock(DateTime(2026, 11, 30, 23, 59)));
 
       // Assert
-      expect(november.pastMonthKeys, ["2026-06", "2026-07", "2026-08", "2026-09", "2026-10"]);
+      expect(november.pastMonthKeys, ["2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10"]);
       expect(november.currentMonthKey, "2026-11");
     } );
 
@@ -118,7 +120,18 @@ void main() {
       final january = AnalysisUseCase(categoryRepo, releaseRepo, summaryRepo, const FinancialHealthUseCase(), quoteUseCase, FixedClock(DateTime(2027, 1, 20)));
 
       // Assert
-      expect(january.pastMonthKeys, ["2026-08", "2026-09", "2026-10", "2026-11", "2026-12"]);
+      expect(january.pastMonthKeys, ["2026-07", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12"]);
+    } );
+
+    test( 'should keep one complete month more than the analysis shows', () {
+      // Assert
+      expect(AnalysisUseCase.completedMonthsCount, 6);
+      expect(useCase.pastMonthKeys, hasLength(AnalysisUseCase.completedMonthsCount));
+    } );
+
+    test( 'should show in the analysis only the 5 most recent past months', () {
+      // Assert
+      expect(useCase.analysisMonthKeys, ["2025-09", "2025-10", "2025-11", "2025-12", "2026-01"]);
     } );
   } );
 
@@ -274,7 +287,63 @@ void main() {
       expect(result.getLeft().toNullable(), ServerFailure("toast.error.server"));
       final saved = savedSummaries();
       expect(saved.map((month) => month.monthKey), isNot(contains("2025-10")));
-      expect(saved, hasLength(4));
+      expect(saved, hasLength(5));
+    } );
+  } );
+
+  group( 'AnalysisUseCase.getPastMonths releases', () {
+    test( 'should ask a single release of each missing month and mark the months that have one', () async {
+      // Arrange
+      stubCache(const []);
+      stubMonths();
+      when(() => releaseRepo.getMonthReleases(monthKey: any(named: "monthKey"), limit: any(named: "limit"))).thenAnswer((invocation) async {
+        final key = invocation.namedArguments[#monthKey] as String;
+        return right(( key == "2025-12" ) ? [buildRelease()] : <ReleaseEntity>[]);
+      });
+
+      // Act
+      final result = await useCase.getPastMonths(coinAcronym: "BRL");
+
+      // Assert
+      final months = result.getRight().toNullable() ?? [];
+      expect(months.where((month) => month.hasReleases).map((month) => month.monthKey), ["2025-12"]);
+      for ( final key in windowKeys ) {
+        verify(() => releaseRepo.getMonthReleases(monthKey: key, limit: 1)).called(1);
+      }
+    } );
+
+    test( 'should keep the releases flag of a month converted by the closing rate', () async {
+      // Arrange
+      stubCache(const []);
+      stubMonths();
+      when(() => releaseRepo.getMonthReleases(monthKey: any(named: "monthKey"), limit: any(named: "limit"))).thenAnswer((_) async => right([buildRelease()]));
+      when(() => quoteUseCase.getMonthClosingRates(any(), monthKey: any(named: "monthKey"))).thenAnswer((_) async => right([buildRate("USD", "BRL", "5")]));
+
+      // Act
+      final result = await useCase.getPastMonths(coinAcronym: "BRL");
+
+      // Assert
+      final months = result.getRight().toNullable() ?? [];
+      expect(months.every((month) => month.hasReleases && !month.isPartial), isTrue);
+    } );
+
+    test( 'should return the failure of the releases and keep the other months', () async {
+      // Arrange
+      stubCache(const []);
+      stubMonths();
+      when(() => releaseRepo.getMonthReleases(monthKey: any(named: "monthKey"), limit: any(named: "limit"))).thenAnswer((invocation) async {
+        final key = invocation.namedArguments[#monthKey] as String;
+        return ( key == "2025-10" ) ? left(ServerFailure("toast.error.server")) : right(<ReleaseEntity>[]);
+      });
+
+      // Act
+      final result = await useCase.getPastMonths(coinAcronym: "BRL");
+
+      // Assert
+      expect(result.getLeft().toNullable(), ServerFailure("toast.error.server"));
+      final saved = savedSummaries();
+      expect(saved.map((month) => month.monthKey), isNot(contains("2025-10")));
+      expect(saved, hasLength(5));
     } );
   } );
 
@@ -305,13 +374,17 @@ void main() {
       final months = result.getRight().toNullable();
       expect(months?.map((month) => month.monthKey), windowKeys);
       // Without a closing rate for USD, only the BRL categories are summed and the month is partial.
+      // The 4 categories are counted; the USD one is compared with its limit in its own currency.
       expect(months?.first, const MonthlySummaryEntity(
-        monthKey: "2025-09",
-        revenue: 500009,
+        monthKey: "2025-08",
+        revenue: 500008,
         essentialSpent: 200000,
         nonEssentialSpent: 50000,
         coinAcronym: "BRL",
         isPartial: true,
+        categoriesCount: 4,
+        categoriesWithLimit: 3,
+        categoriesWithinLimit: 2,
       ));
       for ( final key in windowKeys ) {
         verify(() => categoryRepo.getUserCategories(monthKey: key)).called(1);
@@ -330,8 +403,9 @@ void main() {
       // Assert
       final months = result.getRight().toNullable() ?? [];
       expect(months.map((month) => month.monthKey), windowKeys);
-      expect(months[1], summary("2025-10"));
-      expect(months[3], summary("2025-12"));
+      expect(months[2], summary("2025-10"));
+      expect(months[4], summary("2025-12"));
+      verify(() => categoryRepo.getUserCategories(monthKey: "2025-08")).called(1);
       verify(() => categoryRepo.getUserCategories(monthKey: "2025-09")).called(1);
       verify(() => categoryRepo.getUserCategories(monthKey: "2025-11")).called(1);
       verify(() => categoryRepo.getUserCategories(monthKey: "2026-01")).called(1);
@@ -352,12 +426,12 @@ void main() {
       verifyNoMoreInteractions(categoryRepo);
       final months = result.getRight().toNullable() ?? [];
       expect(months.every((month) => month.coinAcronym == "BRL"), isTrue);
-      expect(months[2].revenue, 500011);
+      expect(months[3].revenue, 500011);
     } );
 
     test( 'should drop the cached months outside the window when saving', () async {
       // Arrange
-      stubCache([summary("2025-08"), summary("2025-09"), summary("2026-02")]);
+      stubCache([summary("2025-07"), summary("2025-08"), summary("2026-02")]);
       stubMonths();
 
       // Act
@@ -366,7 +440,8 @@ void main() {
       // Assert
       final saved = savedSummaries();
       expect(saved.map((month) => month.monthKey), windowKeys);
-      expect(saved.first, summary("2025-09"));
+      expect(saved.first, summary("2025-08"));
+      verifyNever(() => categoryRepo.getUserCategories(monthKey: "2025-07"));
       verifyNever(() => categoryRepo.getUserCategories(monthKey: "2025-08"));
     } );
 
@@ -380,7 +455,7 @@ void main() {
 
       // Assert
       expect(result.getRight().toNullable()?.map((month) => month.monthKey), windowKeys);
-      verify(() => categoryRepo.getUserCategories(monthKey: any(named: "monthKey"))).called(5);
+      verify(() => categoryRepo.getUserCategories(monthKey: any(named: "monthKey"))).called(6);
     } );
 
     test( 'should return the failure but still save the months that were read', () async {
@@ -393,7 +468,7 @@ void main() {
 
       // Assert
       expect(result.getLeft().toNullable(), ServerFailure("toast.error.server"));
-      expect(savedSummaries().map((month) => month.monthKey), ["2025-09", "2025-10", "2025-12", "2026-01"]);
+      expect(savedSummaries().map((month) => month.monthKey), ["2025-08", "2025-09", "2025-10", "2025-12", "2026-01"]);
     } );
 
     test( 'should return the failure of the oldest failing month when many fail', () async {
@@ -421,7 +496,7 @@ void main() {
       final result = await useCase.getPastMonths(coinAcronym: "BRL");
 
       // Assert
-      expect(result.getRight().toNullable(), hasLength(5));
+      expect(result.getRight().toNullable(), hasLength(6));
     } );
 
     test( 'should not ask a closing rate for a month only in the user currency', () async {
@@ -439,7 +514,7 @@ void main() {
       verifyNever(() => quoteUseCase.getMonthClosingRates(any(), monthKey: any(named: "monthKey")));
       final months = result.getRight().toNullable() ?? [];
       expect(months.every((month) => !month.isPartial && month.exchangeRates.isEmpty), isTrue);
-      expect(savedSummaries(), hasLength(5));
+      expect(savedSummaries(), hasLength(6));
     } );
 
     test( 'should convert the other currencies by the closing rate of each month and keep the rates', () async {
@@ -461,7 +536,7 @@ void main() {
       expect(first?.nonEssentialSpent, 50000 + 524995);
       expect(first?.exchangeRates, [closing]);
       expect(first?.isPartial, isFalse);
-      expect(savedSummaries(), hasLength(5));
+      expect(savedSummaries(), hasLength(6));
     } );
 
     test( 'should show a month without its closing rate as partial and not cache it', () async {
@@ -483,13 +558,13 @@ void main() {
       // Assert
       // A missing quotation is not a failure of the analysis: the months are still returned.
       final months = result.getRight().toNullable() ?? [];
-      expect(months, hasLength(5));
+      expect(months, hasLength(6));
       final november = months.firstWhere((month) => month.monthKey == "2025-11");
       expect(november.isPartial, isTrue);
       expect(november.exchangeRates, isEmpty);
       expect(november.nonEssentialSpent, 50000);
       // Only the months with the closing rate are cached; November is tried again later.
-      expect(savedSummaries().map((month) => month.monthKey), ["2025-09", "2025-10", "2025-12", "2026-01"]);
+      expect(savedSummaries().map((month) => month.monthKey), ["2025-08", "2025-09", "2025-10", "2025-12", "2026-01"]);
     } );
 
     test( 'should ask one pair per currency, never the user currency itself', () async {
@@ -520,7 +595,7 @@ void main() {
 
       // Assert
       final months = result.getRight().toNullable() ?? [];
-      expect(months, hasLength(5));
+      expect(months, hasLength(6));
       expect(months.every((month) => month.total == 0), isTrue);
     } );
   } );

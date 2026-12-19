@@ -8,6 +8,7 @@ Fica na **raiz** do projeto.
 > - `.github/copilot-instructions.md` (projeto, arquitetura, segurança, stack)
 > - `.github/instructions/general.instructions.md` (boas práticas de Flutter/Dart e UI)
 > - `.github/instructions/testing.instructions.md` (testes)
+> - `docs/financial-health-engine.md` (motor de saúde financeira: pilares, indicadores, pesos, faixas e histórico — **obrigatório** em qualquer mudança no score)
 >
 > Leia esses arquivos antes de alterar código. Este documento cobre **como trabalhar**: comandos, fluxo, limites e critérios de pronto.
 
@@ -147,7 +148,7 @@ Em caso de ambiguidade que afete regra de negócio, segurança ou dados financei
 - Escrever nas coleções padrão (`coins`, `default_type_accounts`, `default_categories`, `payment_methods`) a partir do app.
 - Usar `BuildContext` ou `Session.globalContext` em Cubit/Store novos.
 - Escrever duas operações financeiras independentes onde deveria haver `Transaction` ou `WriteBatch`.
-- Persistir valores derivados que o produto define como calculados em tempo de execução (agregador de conta pai, pontuação).
+- Persistir valores derivados que o produto define como calculados em tempo de execução (agregador de conta pai, pontuação — exceto o histórico mensal da saúde financeira em `financial_health`, que é um registro da avaliação, nunca relido como valor atual).
 - Implementar escopo de V2 (passivos, bens móveis/imóveis) ou monetização sem pedido explícito.
 - Desabilitar App Check ou contornar a validação de entrada para "fazer funcionar".
 - Silenciar warnings com `// ignore:` sem justificativa em comentário.

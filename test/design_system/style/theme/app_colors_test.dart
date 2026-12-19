@@ -10,6 +10,7 @@ void main() {
       for ( final color in <Color>[
         AppColorsDark.primaryBackground, AppColorsDark.primaryText,
         AppColorsLight.primaryBackground, AppColorsLight.primaryText,
+        AppColorsDark.cyan, AppColorsLight.cyan,
       ] ) {
         expect( color.a, 1.0 );
       }

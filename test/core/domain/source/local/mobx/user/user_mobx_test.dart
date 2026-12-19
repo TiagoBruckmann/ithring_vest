@@ -33,6 +33,8 @@ void main() {
   late MockAuthUseCase authUseCase;
   late MockCardMobx cardMobx;
   late MockPaymentMethodMobx paymentMethodMobx;
+  late MockGoalMobx goalMobx;
+  late MockFinancialHealthMobx healthMobx;
   late MockReleaseUseCase releaseUseCase;
   late ReleaseMobx releaseMobx;
   late AccountMobx accountMobx;
@@ -46,7 +48,14 @@ void main() {
   setUpAll( () async {
     // UserMobx.setUser calls Session.crash (FirebaseCrashlytics.instance).
     await setupFirebasePlatformMocks( crashlyticsCollectionEnabled: false );
+    registerFallbackValue(buildUser());
   } );
+
+  UserMobx buildStore() {
+    final userMobx = UserMobx(accountMobx, categoryMobx, cardMobx, releaseMobx, quoteMobx, paymentMethodMobx, goalMobx, healthMobx, authUseCase);
+    runInAction(() => userMobx.user = buildUser());
+    return userMobx;
+  }
 
   setUp( () {
     Session.user = buildUser();
@@ -55,15 +64,19 @@ void main() {
     when(() => categoryUseCase.currentMonthKey).thenReturn("2026-11");
     authUseCase = MockAuthUseCase();
     cardMobx = MockCardMobx();
+    when(() => cardMobx.getCards(forceRefresh: any(named: "forceRefresh"))).thenAnswer((_) async {});
     paymentMethodMobx = MockPaymentMethodMobx();
+    goalMobx = MockGoalMobx();
+    when(() => goalMobx.getGoals(forceRefresh: any(named: "forceRefresh"))).thenAnswer((_) async {});
+    healthMobx = MockFinancialHealthMobx();
+    when(() => healthMobx.load(user: any(named: "user"), forceRefresh: any(named: "forceRefresh"))).thenAnswer((_) async {});
     releaseUseCase = MockReleaseUseCase();
     releaseMobx = ReleaseMobx(releaseUseCase);
     when(releaseUseCase.getLastReleases).thenAnswer((_) async => right(<ReleaseEntity>[buildRelease()]));
     quoteMobx = buildQuoteMobx();
     accountMobx = AccountMobx(accountUseCase, MockTypeAccountUseCase(), MockCoinUseCase(), aggregator, quoteMobx);
     categoryMobx = CategoryMobx(categoryUseCase, healthUseCase, quoteMobx);
-    store = UserMobx(accountMobx, categoryMobx, cardMobx, releaseMobx, quoteMobx, paymentMethodMobx, healthUseCase, authUseCase);
-    runInAction(() => store.user = buildUser());
+    store = buildStore();
   } );
 
   void stubData({ required List<CategoryEntity> categories, required List<AccountEntity> accounts }) {
@@ -71,55 +84,17 @@ void main() {
     when(() => accountUseCase.getUserAccounts()).thenAnswer((_) async => right(aggregator.buildHierarchy(accounts)));
   }
 
-  group( 'UserMobx.financialHealth', () {
-    test( 'should only be ready after accounts and categories are loaded', () async {
-      stubData(categories: [], accounts: []);
-
-      expect(store.isFinancialHealthReady, isFalse);
-      await store.loadUserData();
-      expect(store.isFinancialHealthReady, isTrue);
-    } );
-
-    test( 'should be recalculated from the loaded data (never persisted)', () async {
-      stubData(
-        categories: [
-          const CategoryEntity("salary", "salary", null, true, false, 0, 100000, 0, 2),
-          const CategoryEntity("house", "house", null, false, true, 0, 50000, 0, 2),
-        ],
-        accounts: [],
-      );
-
-      await store.loadUserData();
-
-      expect(store.financialHealth.detailedMessage, "over_essential_expenses");
-      expect(categoryMobx.revenueAmount, 100000);
-      expect(categoryMobx.expenseAmount, 50000);
-    } );
-
-    test( 'should use the emergency reserve account found by type', () async {
-      stubData(
-        categories: [
-          const CategoryEntity("salary", "salary", null, true, false, 0, 100000, 0, 2),
-          const CategoryEntity("house", "house", null, false, true, 0, 10000, 0, 2),
-        ],
-        accounts: [buildAccount(id: "reserve", amount: 60000, typeAccount: AccountEntity.emergencyReserveType)],
-      );
-
-      await store.loadUserData();
-
-      expect(store.financialHealth.name, FinancialHealthUseCase.good);
-      expect(store.financialHealth.detailedMessage, isNull);
-    } );
-  } );
-
   group( 'UserMobx.logout', () {
     test( 'should clear every store and the session user after signing out', () async {
+      // Arrange
       stubData(categories: [], accounts: [buildAccount()]);
       when(() => authUseCase.logout()).thenAnswer((_) async => right(null));
       await store.loadUserData();
 
+      // Act
       await store.logout();
 
+      // Assert
       expect(store.result, isA<StoreSuccess>());
       expect(accountMobx.accountList, isEmpty);
       expect(categoryMobx.isLoaded, isFalse);
@@ -129,6 +104,8 @@ void main() {
       expect(store.user, UserEntity.empty());
       verify(() => cardMobx.reset()).called(1);
       verify(() => paymentMethodMobx.reset()).called(1);
+      verify(() => goalMobx.reset()).called(1);
+      verify(() => healthMobx.reset()).called(1);
     } );
 
     test( 'should keep the user data when signing out fails', () async {
@@ -147,6 +124,8 @@ void main() {
       expect(releaseMobx.lastReleases, hasLength(1));
       verifyNever(() => cardMobx.reset());
       verifyNever(() => paymentMethodMobx.reset());
+      verifyNever(() => goalMobx.reset());
+      verifyNever(() => healthMobx.reset());
     } );
   } );
 
@@ -193,7 +172,23 @@ void main() {
   } );
 
   group( 'UserMobx.loadUserData', () {
-    test( 'should reload accounts, categories and the last releases when forced', () async {
+    test( 'should load accounts, categories, releases, cards, goals and then the financial health', () async {
+      // Arrange
+      stubData(categories: [], accounts: []);
+
+      // Act
+      await store.loadUserData();
+
+      // Assert
+      expect(accountMobx.isLoaded, isTrue);
+      expect(categoryMobx.isLoaded, isTrue);
+      expect(releaseMobx.lastReleases, hasLength(1));
+      verify(() => cardMobx.getCards()).called(1);
+      verify(() => goalMobx.getGoals()).called(1);
+      verify(() => healthMobx.load(user: buildUser())).called(1);
+    } );
+
+    test( 'should reload everything (and the financial health) when forced', () async {
       // Arrange
       stubData(categories: [], accounts: []);
       await store.loadUserData();
@@ -205,6 +200,9 @@ void main() {
       verify(() => accountUseCase.getUserAccounts()).called(2);
       verify(() => categoryUseCase.getUserCategories()).called(2);
       verify(() => releaseUseCase.getLastReleases()).called(2);
+      verify(() => cardMobx.getCards(forceRefresh: true)).called(1);
+      verify(() => goalMobx.getGoals(forceRefresh: true)).called(1);
+      verify(() => healthMobx.load(user: buildUser(), forceRefresh: true)).called(1);
     } );
   } );
 
@@ -217,8 +215,7 @@ void main() {
       quoteMobx = buildQuoteMobx(repo: quoteRepo, clock: FixedClock(quoteNow));
       accountMobx = AccountMobx(accountUseCase, MockTypeAccountUseCase(), MockCoinUseCase(), aggregator, quoteMobx);
       categoryMobx = CategoryMobx(categoryUseCase, healthUseCase, quoteMobx);
-      store = UserMobx(accountMobx, categoryMobx, cardMobx, releaseMobx, quoteMobx, paymentMethodMobx, healthUseCase, authUseCase);
-      runInAction(() => store.user = buildUser());
+      store = buildStore();
       stubQuotes(quoteRepo, rates: [buildRate("USD", "BRL", "5")]);
     } );
 
@@ -238,6 +235,21 @@ void main() {
       expect(quoteMobx.updatedAt, quoteNow.toUtc());
       // The patrimony is rebuilt with the quotation.
       expect(accountMobx.patrimony.single.coinAcronym, "BRL");
+    } );
+
+    test( 'should load the financial health only after the quotations', () async {
+      // Arrange
+      stubData(categories: [], accounts: [buildAccount(id: "usd", coin: usd)]);
+      DateTime? quotedAtHealthLoad;
+      when(() => healthMobx.load(user: any(named: "user"), forceRefresh: any(named: "forceRefresh"))).thenAnswer((_) async {
+        quotedAtHealthLoad = quoteMobx.updatedAt;
+      });
+
+      // Act
+      await store.loadUserData();
+
+      // Assert
+      expect(quotedAtHealthLoad, quoteNow.toUtc());
     } );
 
     test( 'should not fetch the quotations again inside the TTL, but retry a failure when forced', () async {
@@ -264,42 +276,6 @@ void main() {
 
       // Assert
       verifyZeroInteractions(quoteRepo);
-    } );
-
-    test( 'should compare a reserve in another currency through the quotation', () async {
-      // Arrange
-      stubData(
-        categories: [
-          const CategoryEntity("salary", "salary", null, true, false, 0, 100000, 0, 2),
-          const CategoryEntity("house", "house", null, false, true, 0, 10000, 0, 2),
-        ],
-        // Suggested reserve = R$ 600,00; USD 10.00 x 5 = R$ 50,00.
-        accounts: [buildAccount(id: "reserve", amount: 1000, coin: usd, typeAccount: AccountEntity.emergencyReserveType)],
-      );
-
-      // Act
-      await store.loadUserData();
-
-      // Assert
-      expect(store.financialHealth.detailedMessage, "emergency_reserve_not_enough");
-    } );
-
-    test( 'should ignore a reserve in another currency without quotation', () async {
-      // Arrange
-      stubQuotes(quoteRepo, failure: UnauthorizedFailure("toast.error.quote_unavailable"));
-      stubData(
-        categories: [
-          const CategoryEntity("salary", "salary", null, true, false, 0, 100000, 0, 2),
-          const CategoryEntity("house", "house", null, false, true, 0, 10000, 0, 2),
-        ],
-        accounts: [buildAccount(id: "reserve", amount: 1000, coin: usd, typeAccount: AccountEntity.emergencyReserveType)],
-      );
-
-      // Act
-      await store.loadUserData();
-
-      // Assert
-      expect(store.financialHealth.detailedMessage, isNull);
     } );
 
     test( 'should clear the quotations on logout', () async {

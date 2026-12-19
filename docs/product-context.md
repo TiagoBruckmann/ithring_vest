@@ -232,7 +232,9 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
   o usuário vê uma mensagem pedindo para ativar a conta primeiro. O cartão bloqueado continua editável.
 - Limite de categoria é **mensal**; **não gera alertas**, mas altera as mensagens da saúde financeira.
 - Categorias de gasto: essenciais e não essenciais. Os documentos ficam por mês (`categories/{yyyy-MM}`), usando o mês **local** do usuário.
-- **Listagem de categorias** (item "Categorias" da bottom bar): filtros Todas / Essenciais / Não essenciais / Receitas e
+- **Planejamento** (item "Planejamento" da bottom bar, módulo `categories`): abas **Categorias** e **Objetivos** (§7.1).
+  Abre na aba Categorias; `/categories?tab=goals` abre na aba Objetivos. A busca da AppBar só aparece na aba Categorias.
+- **Listagem de categorias** (aba "Categorias" do Planejamento): filtros Todas / Essenciais / Não essenciais / Receitas e
   busca local pelo nome traduzido. O percentual usado (gasto ÷ limite) é **calculado em tempo de execução**
   (`CategoryEntity.usedPercentage`); o campo `percentage` gravado não é exibido, mas é recalculado a cada gravação
   (veja a regra do `percentage` acima). Limite 0 mostra 0%; acima de 100%
@@ -253,31 +255,54 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 
 ## 7. Saúde financeira
 
-- Indicadores previstos: reserva de emergência, proporção de gastos essenciais/não essenciais, endividamento e taxa de investimento. **Implementados hoje:** reserva e gastos essenciais/não essenciais.
-- Escala **0–100** com **3 níveis**: Bom, No caminho e Ruim.
-- Pontuação calculada **no app** (`FinancialHealthUseCase`, exposta como `@computed` no `UserMobx`), sempre que os dados do usuário mudam — nunca no banco nem em back-end.
-- Fórmula, pesos e faixas definitivos: _(em aberto)_. **Regra provisória em uso:**
-  - cada indicador é uma "pressão" de 0 a 100 (quanto maior, pior):
-    - gasto essencial ÷ limite essencial;
-    - gasto não essencial ÷ limite não essencial;
-    - falta de reserva = máx(0, 100 − cobertura%), onde a reserva sugerida = gasto essencial do mês × meses configurados (padrão 6);
-  - limite de cada grupo = receita × percentual do `financial_balance` do usuário (padrão 50/30/20, em %);
-  - gasto sem receita conta como 100% do limite;
-  - a pontuação é a média dos indicadores: > 80 = Ruim, > 50 = No caminho, senão Bom.
-- Mensagem detalhada (a primeira que se aplicar):
-  1. gasto essencial ≥ 100% do limite;
-  2. gasto não essencial ≥ 100% do limite;
-  3. gasta mais do que ganha **e** não tem reserva;
-  4. não tem reserva;
-  5. reserva abaixo da sugerida;
-  6. gasta mais do que ganha.
+> **Especificação:** `docs/financial-health-engine.md` (5 pilares, 14 indicadores, pesos, faixas e histórico
+> versionado). As decisões da matriz v1 e as pendências estão na seção 15 do guia.
 
-  Com a divisão padrão 50/30, os itens 3 e 6 só aparecem se o usuário configurar limites que somem mais de 100% da receita.
-- Comunicação: motivacional, construtiva e acessível; nunca julgadora ou constrangedora; foco em oportunidades de melhoria.
+- Pontuação **0–100** em **4 níveis**: 0–49 Ruim, 50–69 Mediano, 70–89 Bom, 90–100 Muito bom.
+- 5 pilares (pesos 25/25/20/20/10): Segurança Financeira, Controle Financeiro, Saúde do Crédito, Construção Patrimonial
+  e Planejamento Financeiro. Cada indicador tem um status (`calculated`, `insufficient_data`, `not_applicable`,
+  `error`); **falta de dado nunca vira nota zero**.
+- Cálculo **no app** (`FinancialHealthCalculator`, matriz em `FinancialHealthMatrix`), exposto como `@computed
+  evaluation` no `FinancialHealthMobx`, sempre que os dados do usuário mudam. Os indicadores de período usam os
+  **meses completos** (o mês corrente não entra), lidos do resumo mensal da análise (6 meses completos no cache).
+- **Avaliação incompleta:** com algum pilar sem dados, a nota exibida considera só os pilares com nota e a tela mostra
+  "Avaliação incompleta" com a confiabilidade (% da matriz que pôde ser avaliada).
+- Dívidas (passivos) são V2: os indicadores de dívidas ficam sem dados. Sem cartão ativo, a utilização do crédito
+  não se aplica.
+- **Histórico:** a avaliação do mês corrente é gravada em `financial_health/{uid}/{uid}/{yyyy-MM}` (um documento por
+  mês, sobrescrito só quando a avaliação muda); meses passados **nunca** são recalculados, nem quando a matriz muda.
+  Cada registro guarda a `matrix_version` e o patrimônio do mês (usado na evolução patrimonial). É a única forma
+  persistida da pontuação.
+- Comunicação: motivacional, construtiva e acessível; nunca julgadora ou constrangedora; foco em oportunidades de
+  melhoria. Textos (níveis, pilares, indicadores, pontos positivos, pontos a melhorar e dicas) só como chaves i18n.
+
+### Tela de saúde financeira (módulo `financial_health`)
+
+- Aberta pelo card "Saúde financeira" (dashboard, análise e categorias), por cima da tela atual (com voltar e sem
+  bottom bar).
+- Mostra a nota com o nível e a mensagem, os 5 pilares (nota, barra e frase por faixa; "—" quando sem dados), a "Dica
+  do IthringVest" (a recomendação mais relevante; "Ver dicas" lista todas), os destaques e pontos de atenção e "Seu
+  progresso" (nota dos últimos 6 meses gravados; a linha aparece a partir do 2º mês).
+- Tocar num pilar abre os indicadores (nota ou status, resultado medido e o que cada um avalia); o pilar Planejamento
+  leva à aba Objetivos do Planejamento (com `go`, por ser aba da bottom bar). O (i) da AppBar explica a pontuação, os pesos e a versão da matriz.
+- Pull-to-refresh recarrega os dados do usuário.
+
+### 7.1. Objetivos financeiros (aba "Objetivos" do Planejamento, módulo `categories`)
+
+- Documentos em `goals/{uid}/{uid}/{id}`: `name`, `target_amount` (int ×100), `account_id`, `deadline` (ISO UTC,
+  opcional), `importance` (`high`/`medium`/`low`), `monthly_contribution` (int ×100, 0 = sem meta de aporte), moeda
+  (`coin_*`, copiada da conta vinculada) e `created_at`/`updated_at`.
+- O **valor acumulado** é o valor da conta vinculada (com as subcontas, se for conta pai), calculado em tempo de
+  execução e convertido para a moeda do objetivo pela cotação; sem cotação (ou conta inativa), aparece como
+  indisponível e o objetivo fica fora da pontuação. Nunca é persistido.
+- Regras do formulário: nome com 3 a 50 caracteres; valor-alvo > 0 (até o máximo do `CoinFormatter`); aporte mensal
+  ≥ 0; conta ativa obrigatória; prazo opcional, sempre futuro. A conta (e a moeda) fica fixa depois da criação.
+- Lista na aba Objetivos do Planejamento (também aberta pelo "Gerenciar objetivos" do pilar Planejamento); criar
+  pelo botão "Novo objetivo", editar/excluir (com confirmação) tocando no objetivo; o formulário abre empilhado. Objetivos são carregados uma vez por sessão (`GoalMobx`) e limpos no logout.
 
 ### Tela de análise (módulo `analysis`, item "Análise" da bottom bar)
 
-- Mostra o score, a distribuição do mês, um banner da estratégia, o card "Sua estratégia atual" e a evolução mensal.
+- Mostra o card do score (abre a tela de saúde financeira), a distribuição do mês, um banner da estratégia, o card "Sua estratégia atual" e a evolução mensal.
 - Os gráficos mostram **o que foi lançado** (`value_spent` das categorias do mês e os lançamentos de investimento do
   mês, na moeda do usuário), não o planejado: podem divergir da estratégia do usuário (`financial_balance`, ex.: 50/30/20).
 - Grupos: **Essenciais**, **Não essenciais**, **Investimentos** e **Sobra**.
@@ -286,8 +311,7 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
     pela cotação do momento; meses passados: junto com o resumo do cache, pela cotação de fechamento. Sem cotação, o
     investimento fica de fora e o card avisa (como as categorias).
   - Sobra = receita − (essenciais + não essenciais + investimentos), nunca negativa.
-  - A saúde financeira **não** usa os investimentos (indicador "taxa de investimento" continua previsto, fórmula em
-    aberto).
+  - A saúde financeira usa os investimentos dos meses completos na taxa de investimento (veja a seção 7).
 - Percentuais = **% da receita do mês**, com aritmética inteira na escala ×100 do `CoinFormatter.intToPercentage`
   (`SpendingDistribution`). Sem receita, os valores aparecem sem percentual.
 - Limite de cada grupo no card da estratégia = receita do mês × percentual planejado.
@@ -298,7 +322,7 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
   4. senão "Dentro da sua estratégia", com a margem até o limite de essenciais.
 - Distribuição: seletor com os meses da janela. Evolução mensal: janela **fixa de 6 meses** (mês corrente + 5
   anteriores); mês sem receita fica como lacuna nas linhas.
-- "Ver detalhes" e o sino de notificações são "em breve". "Editar estratégia" abre a edição da estratégia (abaixo).
+- "Ver detalhes" do score abre a tela de saúde financeira; o sino de notificações é "em breve". "Editar estratégia" abre a edição da estratégia (abaixo).
 - **Edição da estratégia** (`financial_balance`; aberta pelo "Editar estratégia" da análise e pelo card "Saúde
   Financeira" da listagem de categorias):
   - um slider por grupo (Essenciais, Não essenciais, Investimentos), de **0% a 100%**, de **5 em 5** pontos;
@@ -309,8 +333,9 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
     moeda do usuário × percentual); sem receita, só os percentuais;
   - grava só `financial_balance` e `updated_at` em `users/{uid}`; a pontuação e a análise são recalculadas no app.
 - **Cache local dos meses passados** (`MonthlySummaryLocalDataSource`, `flutter_secure_storage`, vinculado ao uid):
-  - guarda só os totais de cada mês (receita, essenciais, não essenciais, investimentos e o `coin_acronym`); cada mês
-    passado é lido do Firestore uma vez (ex.: na virada do mês) — evita reler as categorias de 6 meses a cada abertura;
+  - guarda só os totais de cada mês (receita, essenciais, não essenciais, investimentos, quantidade de categorias, de
+    categorias com limite e dentro do limite, se houve lançamento no mês e o `coin_acronym`) dos **6 meses completos**
+    (a análise mostra os 5 últimos; a saúde financeira usa os 6); cada mês passado é lido do Firestore uma vez (ex.: na virada do mês) — evita reler as categorias de 6 meses a cada abertura;
     o cache tem versão (`schemaVersion`, aumentada a cada mudança do resumo): um cache de outra versão (ex.: gravado
     antes do campo `investments`) é descartado sem registrar erro no Crashlytics e os meses são relidos;
   - o mês corrente **nunca** é cacheado (vem do `CategoryMobx`); se o mês virou com o app aberto, as categorias são
@@ -341,14 +366,14 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 - Logout limpa todos os dados do usuário em memória (stores MobX e `Session.user`).
 - Cadastro em etapas (`step_missing`): `categories` → `categoriesSelected` → `accounts` → `creditCard` → concluído. Cada etapa grava o dado e o avanço da etapa no mesmo `WriteBatch`. Pular o cartão conclui o cadastro.
 - Rotas protegidas por `redirect` central no `go_router`: sem usuário → apresentação; cadastro incompleto → cadastro.
-- As telas da bottom bar (Início, Análise, Lançamento, Carteira e Categorias) são **abas**: abertas com `go`, sem botão de voltar
+- As telas da bottom bar (Início, Análise, Lançamento, Carteira e Planejamento) são **abas**: abertas com `go`, sem botão de voltar
   na AppBar, e o voltar do sistema pede confirmação para sair do app (`showExitAppDialog`).
 - Nenhum dado pessoal sai para serviços de terceiros (ex.: avatar é gerado localmente com as iniciais).
 
 ## 9. Infraestrutura
 
 - **Não há back-end próprio nem Cloud Functions.** Toda regra de negócio roda no app.
-- Firestore Rules existem para controle de acesso, mas ficam **só no console do Firebase** (não há arquivo no repositório). Regra sugerida para a exclusão de conta: permitir `delete` em `accounts/{uid}/{uid}/{id}` só quando `resource.data.amount == 0` (subcontas e cartões são validados só no app). Para a exclusão de cartão: permitir `delete` em `cards/{uid}/{uid}/{id}` só quando `resource.data.value_spent == 0`. Para a exclusão de categoria: permitir `delete` em `categories/{month}/{uid}/{id}` só quando `resource.data.value_spent == 0` (o nome único no mês é validado só no app). As regras de desativação de conta (desativação das subcontas, cartão com gasto) são validadas só no app. Para os lançamentos: `releases/{month}/{uid}/{id}` com `read` e `create` só para o próprio usuário e sem `update`/`delete` (não há edição nem exclusão); as validações de valor e de saldo ficam no app; se as regras de `releases` validarem a lista de campos, `category_amount`, `category_coin_*` e, nos investimentos, `operation`, `asset_account_id`, `asset_amount`, `asset_coin_*` e `quantity` precisam entrar (e `type` aceita `investment`). O lançamento de investimento atualiza `amount`, `qtd_stock` e `updated_at` da conta do ativo: se as regras de `accounts` limitarem os campos do `update`, `qtd_stock` precisa entrar. Contas de cripto gravam `crypto_ticker` (string, opcional, só no `create`): se as regras de `accounts` validarem a lista de campos, ele precisa entrar. Para a estratégia: o `update` de `users/{uid}` grava `financial_balance` (três números de 0 a 100 que somam 100) e `updated_at`; se as regras de `users` limitarem os campos ou validarem os valores, isso precisa entrar.
+- Firestore Rules existem para controle de acesso, mas ficam **só no console do Firebase** (não há arquivo no repositório). Regra sugerida para a exclusão de conta: permitir `delete` em `accounts/{uid}/{uid}/{id}` só quando `resource.data.amount == 0` (subcontas e cartões são validados só no app). Para a exclusão de cartão: permitir `delete` em `cards/{uid}/{uid}/{id}` só quando `resource.data.value_spent == 0`. Para a exclusão de categoria: permitir `delete` em `categories/{month}/{uid}/{id}` só quando `resource.data.value_spent == 0` (o nome único no mês é validado só no app). As regras de desativação de conta (desativação das subcontas, cartão com gasto) são validadas só no app. Para os lançamentos: `releases/{month}/{uid}/{id}` com `read` e `create` só para o próprio usuário e sem `update`/`delete` (não há edição nem exclusão); as validações de valor e de saldo ficam no app; se as regras de `releases` validarem a lista de campos, `category_amount`, `category_coin_*` e, nos investimentos, `operation`, `asset_account_id`, `asset_amount`, `asset_coin_*` e `quantity` precisam entrar (e `type` aceita `investment`). O lançamento de investimento atualiza `amount`, `qtd_stock` e `updated_at` da conta do ativo: se as regras de `accounts` limitarem os campos do `update`, `qtd_stock` precisa entrar. Contas de cripto gravam `crypto_ticker` (string, opcional, só no `create`): se as regras de `accounts` validarem a lista de campos, ele precisa entrar. Para a estratégia: o `update` de `users/{uid}` grava `financial_balance` (três números de 0 a 100 que somam 100) e `updated_at`; se as regras de `users` limitarem os campos ou validarem os valores, isso precisa entrar. Para os objetivos: `goals/{uid}/{uid}/{id}` com `read`, `create`, `update` e `delete` só para o próprio usuário (`target_amount` int > 0, `monthly_contribution` int ≥ 0, `importance` em `high`/`medium`/`low`, `name` string de 3 a 50 caracteres). Para o histórico da saúde financeira: `financial_health/{uid}/{uid}/{month}` com `read`, `create` e `update` só para o próprio usuário e **sem** `delete` (`matrix_version` int, `score` nulo ou int de 0 a 100, `data_confidence` int de 0 a 100).
 - Ícones de contas e categorias vêm do Firestore (código do ícone): o build de release precisa de `--no-tree-shake-icons`.
 - **iOS:** versão mínima **15.0** (exigida pelo SDK do Firebase). App Check com **App Attest** em release e o
   provider de debug em builds de debug (o token aparece no console do Xcode e é registrado no Firebase). O app roda só
@@ -359,8 +384,8 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 ## 10. Estado atual
 
 - Coleção padrão `payment_methods` é usada pela forma de pagamento das despesas (só leitura no app).
-- Nenhum módulo está pronto de fato. Módulos existentes: `auth`, `dashboard`, `wallet`, `categories` (listagem, criação, edição do limite e exclusão), `releases` (registro de despesa, receita, transferência e investimento; tela "Lançamentos" com a lista paginada do mês), `analysis` (score, distribuição do mês com investimentos, estratégia e evolução de 6 meses).
-- Ainda não implementados: edição/exclusão de lançamentos, parcelamento, recorrência, agendamento, cotação de ativos da B3 (ações/FIIs/ETFs), taxa sugerida na transferência entre moedas, login com Google, OneSignal e tela de detalhes da saúde financeira.
+- Nenhum módulo está pronto de fato. Módulos existentes: `auth`, `dashboard`, `wallet`, `categories` (listagem, criação, edição do limite e exclusão), `releases` (registro de despesa, receita, transferência e investimento; tela "Lançamentos" com a lista paginada do mês), `analysis` (score, distribuição do mês com investimentos, estratégia e evolução de 6 meses), `financial_health` (tela de saúde financeira, matriz v1); os objetivos financeiros ficam no módulo `categories` (aba Objetivos do Planejamento).
+- Ainda não implementados: edição/exclusão de lançamentos, parcelamento, recorrência, agendamento, cotação de ativos da B3 (ações/FIIs/ETFs), taxa sugerida na transferência entre moedas, login com Google, OneSignal e passivos/dívidas (V2; os indicadores de dívidas da saúde financeira ficam sem dados).
 - Testes: meta de **100% de cobertura** de linhas em `lib/` (exceto arquivos gerados, `firebase_options.dart` e `main.dart`), com testes unitários, de widget, golden (light e dark) e de integração (`integration_test/`, UseCases mockados). Pacotes: `mocktail`, `bloc_test`, `fake_cloud_firestore`, `firebase_auth_mocks`, `firebase_core_platform_interface` e `integration_test`.
 - Fluxo de branches: a branch padrão é a `dev`; cada desenvolvimento é feito numa branch nova a partir dela, com PR para a `dev`. A `master` recebe só os merges de release.
 - Pontos que ainda violam as regras (não propagar):

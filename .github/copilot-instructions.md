@@ -10,7 +10,7 @@ Funcionalidades principais (detalhes e regras de negócio em `docs/product-conte
 - **Carteira**: ativos (ações, FIIs, ETFs, renda fixa, cripto, internacionais), carteira nacional e internacional, multi-moeda com cotação via **AwesomeAPI**.
 - **Lançamentos**: despesa, receita, transferência (inclusive entre moedas) e investimento.
 - **Cartões de crédito** e **categorias de gasto** (essenciais e não essenciais, com limite mensal).
-- **Saúde financeira**: pontuação 0–100 em 3 níveis, calculada no app.
+- **Saúde financeira**: pontuação 0–100 em 4 níveis (5 pilares, 14 indicadores; `docs/financial-health-engine.md`), calculada no app, com histórico mensal e objetivos financeiros.
 - Passivos e bens móveis/imóveis ficam para a **V2** — não implemente sem pedido explícito.
 
 Por ser um app **financeiro**, segurança, precisão numérica e privacidade têm prioridade sobre conveniência.
@@ -180,7 +180,7 @@ lib/
 - Imutabilidade e igualdade com **`equatable`**.
 - Não use `freezed` nem `json_serializable` (não fazem parte da stack).
 - Entities **não** carregam tipos de UI (`Icon`, `Color`, `Widget`). Ícones vindos do Firestore são `IconEntity` (código, fonte e cor como `int`), lidos por `IconModel.tryFromJson` e desenhados na UI pelo `AppIconWidget` (`design_system/widgets`).
-- Regras puras de domínio já existentes: `AccountAggregator` (hierarquia, agregador, patrimônio por moeda, reserva de emergência) e `FinancialHealthUseCase` (pontuação). Reutilize-as.
+- Regras puras de domínio já existentes: `AccountAggregator` (hierarquia, agregador, patrimônio por moeda, reserva de emergência) e `FinancialHealthCalculator` / `FinancialHealthMatrix` (pontuação). Reutilize-as.
 
 ```dart
 class AssetEntity extends Equatable {
@@ -311,7 +311,7 @@ abstract class _QuoteMobx with Store {
 - Stores **não** acessam DataSource/Repo diretamente: chamam UseCases, recebidos **por construtor** (`AccountMobx( super.accountUseCase, ... )`), nunca com `UseCase(getIt())`.
 - O resultado de uma ação é exposto num `@observable StoreResult? result` (`StoreSuccess` / `StoreFailure`, em `mobx/store_result.dart`); falhas de carga de listas em `loadResult`. A UI usa o `StoreResultListener` (`design_system/widgets`) para mostrar o toast e navegar.
 - Listas carregadas uma vez por sessão (`getAccounts({ forceRefresh })`); toda store global tem `reset()`, chamado no logout pelo `UserMobx.logout`.
-- Valores **derivados** (agregador pai + filhas, total do patrimônio convertido, pontuação) devem ser `@computed` ou calculados em UseCase, **nunca persistidos**.
+- Valores **derivados** (agregador pai + filhas, total do patrimônio convertido, pontuação) devem ser `@computed` ou calculados em UseCase, **nunca persistidos** (exceção: o histórico mensal da avaliação em `financial_health`, só para comparação).
 
 ### 5.4 Consumo na UI
 
@@ -451,6 +451,8 @@ abstract class _QuoteMobx with Store {
 ## 11. Testes
 
 Regras completas em `.github/instructions/testing.instructions.md`. Resumo:
+
+> Os testes do motor de saúde financeira seguem também a seção 11 de `docs/financial-health-engine.md`.
 
 - **Estado atual:** `mocktail`, `bloc_test`, `fake_cloud_firestore`, `firebase_auth_mocks`, `firebase_core_platform_interface` e `integration_test` (SDK) estão nas `dev_dependencies`; `test/` espelha `lib/`, com helpers em `test/helpers/`; os fluxos ponta a ponta ficam em `integration_test/`.
 - **Os 4 tipos são obrigatórios** para o que for desenvolvido:

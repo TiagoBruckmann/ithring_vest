@@ -88,7 +88,8 @@ void main() {
       expect(find.byType(MonthlyEvolutionChartWidget), findsOneWidget);
       // 5 past months + the current one.
       expect(tester.widget<LineChart>(find.byType(LineChart)).data.lineBarsData.first.spots, hasLength(6));
-      verify(() => env.analysisUseCase.getPastMonths(coinAcronym: "BRL")).called(1);
+      // Read by the analysis and by the financial health (FinancialHealthMobx.load).
+      verify(() => env.analysisUseCase.getPastMonths(coinAcronym: "BRL")).called(2);
       verify(() => env.categoryUseCase.getUserCategories()).called(1);
     } );
 
@@ -123,7 +124,8 @@ void main() {
       await pumpAppDeferred(tester, const AnalysisPage());
 
       // Assert
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      // The analysis and the financial score wait for the past months.
+      expect(find.byType(CircularProgressIndicator), findsNWidgets(2));
       expect(find.byType(DistributionCardWidget), findsNothing);
 
       completer.complete(right(sampleAnalysisPastMonths()));
@@ -142,7 +144,8 @@ void main() {
 
       // Act
       stubPastMonths(right(sampleAnalysisPastMonths()));
-      await tapVisible(tester, find.text("Tentar novamente"));
+      // The financial score (first in the page) also failed and shows its own retry.
+      await tapVisible(tester, find.text("Tentar novamente").last);
 
       // Assert
       expect(find.byType(DistributionCardWidget), findsOneWidget);
@@ -185,7 +188,7 @@ void main() {
       expect(find.text("Não foi possível efetuar essa operação. Tente novamente mais tarde."), findsOneWidget);
       expect(find.byType(DistributionCardWidget), findsOneWidget);
       expect(find.text("Não foi possível carregar a sua análise."), findsNothing);
-      verify(() => env.analysisUseCase.getPastMonths(coinAcronym: "BRL")).called(2);
+      verify(() => env.analysisUseCase.getPastMonths(coinAcronym: "BRL")).called(4);
       await dismissToasts(tester);
     } );
 

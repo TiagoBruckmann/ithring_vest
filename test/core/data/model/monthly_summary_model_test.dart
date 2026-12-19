@@ -14,6 +14,10 @@ void main() {
     "coin_acronym": "BRL",
     "exchange_rates": <Map<String, dynamic>>[],
     "is_partial": false,
+    "categories_count": 6,
+    "categories_with_limit": 4,
+    "categories_within_limit": 3,
+    "has_releases": true,
   };
 
   group( 'MonthlySummaryModel', () {
@@ -28,6 +32,11 @@ void main() {
       expect(model.nonEssentialSpent, 250050);
       expect(model.investments, 120000);
       expect(model.coinAcronym, "BRL");
+      expect(model.categoriesCount, 6);
+      expect(model.categoriesWithLimit, 4);
+      expect(model.categoriesWithinLimit, 3);
+      expect(model.hasReleases, isTrue);
+      expect(model.hasData, isTrue);
     } );
 
     test( 'should write back the same json (round trip)', () {
@@ -47,6 +56,10 @@ void main() {
         nonEssentialSpent: 99999999999999,
         investments: 7500,
         coinAcronym: "JPY",
+        categoriesCount: 2,
+        categoriesWithLimit: 1,
+        categoriesWithinLimit: 1,
+        hasReleases: true,
       );
 
       // Act
@@ -67,6 +80,30 @@ void main() {
       // Act / Assert
       expect(() => MonthlySummaryModel.fromJson(withoutCoin), throwsA(isA<TypeError>()));
       expect(() => MonthlySummaryModel.fromJson(withoutInvestments), throwsA(isA<TypeError>()));
+    } );
+
+    test( 'should throw a TypeError when a financial health field is missing', () {
+      // Arrange: caches of an older version are discarded by version before reaching here.
+      for ( final field in ["categories_count", "categories_with_limit", "categories_within_limit", "has_releases"] ) {
+        final withoutField = Map<String, dynamic>.of(json)..remove(field);
+
+        // Act / Assert
+        expect(() => MonthlySummaryModel.fromJson(withoutField), throwsA(isA<TypeError>()), reason: field);
+      }
+    } );
+
+    test( 'should have no data for the financial health without categories', () {
+      // Arrange
+      final withoutCategories = Map<String, dynamic>.of(json)
+        ..["categories_count"] = 0
+        ..["has_releases"] = false;
+
+      // Act
+      final model = MonthlySummaryModel.fromJson(withoutCategories);
+
+      // Assert
+      expect(model.hasData, isFalse);
+      expect(model.hasReleases, isFalse);
     } );
 
     test( 'should throw a TypeError when an amount is not an int', () {

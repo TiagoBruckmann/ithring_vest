@@ -7,6 +7,9 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/entities/card_entity.dart';
 import 'package:ithring_vest/core/domain/entities/category_entity.dart';
+import 'package:ithring_vest/core/domain/entities/financial_health_evaluation_entity.dart';
+import 'package:ithring_vest/core/domain/entities/financial_health_record_entity.dart';
+import 'package:ithring_vest/core/domain/entities/goal_entity.dart';
 import 'package:ithring_vest/core/domain/entities/monthly_summary_entity.dart';
 import 'package:ithring_vest/core/domain/entities/payment_method_entity.dart';
 import 'package:ithring_vest/core/domain/entities/release_entity.dart';
@@ -18,11 +21,14 @@ import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx
 import 'package:ithring_vest/core/domain/source/local/mobx/card/card_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/categories/category_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/connection/connection_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/financial_health/financial_health_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/goals/goal_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/payment_methods/payment_method_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/quote/quote_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/releases/release_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/user/user_mobx.dart';
 import 'package:ithring_vest/core/domain/usecases/account_aggregator.dart';
+import 'package:ithring_vest/core/domain/usecases/analysis_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/card_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/category_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/financial_health_use_case.dart';
@@ -35,6 +41,7 @@ import 'package:ithring_vest/modules/auth/app/login/cubit/login_cubit.dart';
 import 'package:ithring_vest/modules/auth/app/register/cubit/register_cubit.dart';
 import 'package:ithring_vest/modules/auth/app/splash/cubit/splash_cubit.dart';
 import 'package:ithring_vest/modules/categories/app/cubit/category_form_cubit.dart';
+import 'package:ithring_vest/modules/categories/app/cubit/goal_form_cubit.dart';
 import 'package:ithring_vest/modules/releases/app/cubit/release_form_cubit.dart';
 import 'package:ithring_vest/modules/releases/app/cubit/release_form_data_loader.dart';
 import 'package:ithring_vest/modules/releases/app/cubit/release_list_cubit.dart';
@@ -43,6 +50,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:overlay_support/overlay_support.dart';
 
 import 'fixed_clock.dart';
+import 'fixtures/financial_health_fixtures.dart';
 import 'fixtures/modules_fixtures.dart';
 import 'fixtures/release_fixtures.dart';
 import 'fixtures/user_fixtures.dart';
@@ -76,6 +84,8 @@ class ModulesTestEnv {
   final releaseUseCase = MockReleaseUseCase();
   final paymentMethodUseCase = MockPaymentMethodUseCase();
   final analysisUseCase = MockAnalysisUseCase();
+  final goalUseCase = MockGoalUseCase();
+  final healthHistoryUseCase = MockFinancialHealthHistoryUseCase();
   final clock = FixedClock(releaseNow);
   final cubitUserMobx = MockUserMobx();
   final connectionMobx = TestConnectionMobx();
@@ -87,7 +97,9 @@ class ModulesTestEnv {
   late final CardMobx cardMobx = CardMobx(cardUseCase, accountMobx);
   late final ReleaseMobx releaseMobx = ReleaseMobx(releaseUseCase);
   late final PaymentMethodMobx paymentMethodMobx = PaymentMethodMobx(paymentMethodUseCase);
-  late final UserMobx userMobx = UserMobx(accountMobx, categoryMobx, cardMobx, releaseMobx, quoteMobx, paymentMethodMobx, const FinancialHealthUseCase(), authUseCase);
+  late final GoalMobx goalMobx = GoalMobx(goalUseCase);
+  late final FinancialHealthMobx financialHealthMobx = FinancialHealthMobx(accountMobx, cardMobx, categoryMobx, goalMobx, quoteMobx, analysisUseCase, healthHistoryUseCase);
+  late final UserMobx userMobx = UserMobx(accountMobx, categoryMobx, cardMobx, releaseMobx, quoteMobx, paymentMethodMobx, goalMobx, financialHealthMobx, authUseCase);
 
   /// Registers fallbacks, default (successful and empty) stubs and every dependency in `getIt`.
   Future<void> setUp({ UserEntity? user }) async {
@@ -98,6 +110,8 @@ class ModulesTestEnv {
     registerFallbackValue(DateTime(2000));
     registerFallbackValue(buildRelease());
     registerFallbackValue(const CategoryTotals());
+    registerFallbackValue(buildEvaluation());
+    registerFallbackValue(buildGoal());
 
     mockSecureStorage();
     await getIt.reset();
@@ -131,6 +145,10 @@ class ModulesTestEnv {
     });
     // Analysis: no past month by default; the current month comes from the category totals.
     when(() => analysisUseCase.currentMonthKey).thenReturn(ReleaseEntity.monthKeyOf(releaseNow));
+    when(() => analysisUseCase.analysisMonthKeys).thenReturn([
+      for ( int i = AnalysisUseCase.monthsCount - 1; i > 0; i-- )
+        ReleaseEntity.monthKeyOf(DateTime(releaseNow.year, releaseNow.month - i)),
+    ]);
     when(() => analysisUseCase.getPastMonths(coinAcronym: any(named: "coinAcronym"))).thenAnswer((_) async => right(<MonthlySummaryEntity>[]));
     when(analysisUseCase.getCurrentMonthInvestments).thenAnswer((_) async => right(<ReleaseEntity>[]));
     when(() => analysisUseCase.currentMonth(any(), coinAcronym: any(named: "coinAcronym"))).thenAnswer((invocation) {
@@ -142,6 +160,17 @@ class ModulesTestEnv {
         nonEssentialSpent: totals.nonEssentialSpent,
         coinAcronym: invocation.namedArguments[#coinAcronym] as String,
       );
+    });
+    // Goals and financial health history: none by default; saving the current month succeeds.
+    when(goalUseCase.getGoals).thenAnswer((_) async => right(<GoalEntity>[]));
+    when(() => healthHistoryUseCase.currentMonthKey).thenReturn(ReleaseEntity.monthKeyOf(releaseNow));
+    when(healthHistoryUseCase.now).thenReturn(releaseNow);
+    when(healthHistoryUseCase.getHistory).thenAnswer((_) async => right(<FinancialHealthRecordEntity>[]));
+    when(() => healthHistoryUseCase.saveCurrentMonth(any())).thenAnswer((invocation) async {
+      return right(FinancialHealthRecordEntity(
+        monthKey: ReleaseEntity.monthKeyOf(releaseNow),
+        evaluation: invocation.positionalArguments.first as FinancialHealthEvaluationEntity,
+      ));
     });
     when(() => cubitUserMobx.user).thenReturn(user ?? buildUser());
     when(() => cubitUserMobx.setUser(any())).thenAnswer((_) {});
@@ -156,6 +185,8 @@ class ModulesTestEnv {
       ..registerSingleton<AppClock>(clock)
       ..registerSingleton<ReleaseMobx>(releaseMobx)
       ..registerSingleton<PaymentMethodMobx>(paymentMethodMobx)
+      ..registerSingleton<GoalMobx>(goalMobx)
+      ..registerSingleton<FinancialHealthMobx>(financialHealthMobx)
       ..registerSingleton<UserMobx>(userMobx)
       ..registerFactory<LoginCubit>(() => LoginCubit(authUseCase, cubitUserMobx))
       ..registerFactory<SplashCubit>(() => SplashCubit(authUseCase, cubitUserMobx))
@@ -164,6 +195,7 @@ class ModulesTestEnv {
       ..registerFactory<ReleaseFormCubit>(() => ReleaseFormCubit(releaseUseCase, ReleaseFormDataLoader(accountMobx, cardMobx, categoryMobx, paymentMethodMobx), categoryUseCase, QuoteUseCase(quoteRepo), clock))
       ..registerFactory<ReleaseListCubit>(() => ReleaseListCubit(releaseUseCase, clock))
       ..registerFactory<AnalysisCubit>(() => AnalysisCubit(analysisUseCase))
+      ..registerFactory<GoalFormCubit>(() => GoalFormCubit(goalUseCase))
       ..registerFactory<FinancialStrategyCubit>(() => FinancialStrategyCubit(userUseCase, cubitUserMobx));
   }
 

@@ -20,7 +20,8 @@ class FieldsFormatter {
   MoneyMaskedTextController qtdStockController( double value, { String decimalSeparator = ".", int precision = 2 }) {
     return MoneyMaskedTextController(
       initialValue: value,
-      decimalSeparator: decimalSeparator,
+      // Without decimal places (decimal_places = 0) the mask would end with a dangling separator.
+      decimalSeparator: ( precision == 0 ) ? "" : decimalSeparator,
       precision: precision,
     );
   }
