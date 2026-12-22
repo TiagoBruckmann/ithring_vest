@@ -13,6 +13,7 @@ abstract class AuthRepo {
   Future<Either<Failure, UserEntity>> google();
   Future<Either<Failure, void>> forgotPassword( String email );
   Future<Either<Failure, void>> logout();
+  Future<Either<Failure, void>> deleteAccount( String password );
 }
 
 @Injectable(as: AuthRepo)
@@ -70,6 +71,16 @@ class AuthRepoImpl implements AuthRepo {
   Future<Either<Failure, void>> logout() async {
     try {
       await _dataSource.logout();
+      return right(null);
+    } catch (e) {
+      return left(ExceptionMapper.toFailure(e));
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> deleteAccount( String password ) async {
+    try {
+      await _dataSource.deleteAccount(password);
       return right(null);
     } catch (e) {
       return left(ExceptionMapper.toFailure(e));

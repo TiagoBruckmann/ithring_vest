@@ -72,6 +72,14 @@ mixin _$UserMobx on _UserMobx, Store {
     return _$logoutAsyncAction.run(() => super.logout());
   }
 
+  late final _$deleteAccountAsyncAction =
+      AsyncAction('_UserMobx.deleteAccount', context: context);
+
+  @override
+  Future<void> deleteAccount(String password) {
+    return _$deleteAccountAsyncAction.run(() => super.deleteAccount(password));
+  }
+
   late final _$_UserMobxActionController =
       ActionController(name: '_UserMobx', context: context);
 

@@ -10,6 +10,7 @@ class UserEntity extends Equatable {
   final num oldBalance;
   final bool isRegisterFinished;
   final int decimalPlaces;
+  final DateTime createdAt;
 
   const UserEntity({
     required this.id,
@@ -26,6 +27,7 @@ class UserEntity extends Equatable {
     required this.oldBalance,
     required this.isRegisterFinished,
     required this.decimalPlaces,
+    required this.createdAt,
   });
 
   factory UserEntity.empty() {
@@ -39,6 +41,7 @@ class UserEntity extends Equatable {
       thousandSeparator: "",
       decimalSeparator: "",
       decimalPlaces: 2,
+      createdAt: DateTime.utc(1970),
       stepMissing: "",
       financialBalance: UserFinancialBalanceEntity.default503020(),
       settings: UserSettingsEntity.defaultSettings(),
@@ -58,6 +61,7 @@ class UserEntity extends Equatable {
       thousandSeparator: coin.thousandSeparator,
       decimalSeparator: coin.decimalSeparator,
       decimalPlaces: coin.decimalPlaces,
+      createdAt: DateTime.now().toUtc(),
       stepMissing: StepMissingEnum.categories.name,
       financialBalance: UserFinancialBalanceEntity.default503020(),
       settings: UserSettingsEntity.defaultSettings(),
@@ -70,17 +74,19 @@ class UserEntity extends Equatable {
     UserFinancialBalanceEntity? financialBalance,
     String? stepMissing,
     bool? isRegisterFinished,
+    CoinEntity? coin,
   }) {
     return UserEntity(
       id: id,
       photoUrl: photoUrl,
       name: name,
       email: email,
-      coinAcronym: coinAcronym,
-      coinSymbol: coinSymbol,
-      thousandSeparator: thousandSeparator,
-      decimalSeparator: decimalSeparator,
-      decimalPlaces: decimalPlaces,
+      coinAcronym: coin?.acronym ?? coinAcronym,
+      coinSymbol: coin?.symbol ?? coinSymbol,
+      thousandSeparator: coin?.thousandSeparator ?? thousandSeparator,
+      decimalSeparator: coin?.decimalSeparator ?? decimalSeparator,
+      decimalPlaces: coin?.decimalPlaces ?? decimalPlaces,
+      createdAt: createdAt,
       stepMissing: stepMissing ?? this.stepMissing,
       financialBalance: financialBalance ?? this.financialBalance,
       settings: settings,
@@ -105,7 +111,7 @@ class UserEntity extends Equatable {
       "settings": settings.registerDefault(),
       "old_balance": oldBalance,
       "is_register_finished": isRegisterFinished,
-      "created_at": DateTime.now().toUtc().toIso8601String(),
+      "created_at": createdAt.toUtc().toIso8601String(),
       "updated_at": "",
     };
 
@@ -173,6 +179,33 @@ class UserEntity extends Equatable {
     };
   }
 
+  /// Replaces the main currency. Accounts, cards and categories keep their own currency; the
+  /// patrimony, the analysis and the financial health are converted to this one by the quotation.
+  Map<String, dynamic> updCoinJson( CoinEntity coin ) {
+    return {
+      "coin_acronym": coin.acronym,
+      "coin_symbol": coin.symbol,
+      "thousand_separator": coin.thousandSeparator,
+      "decimal_separator": coin.decimalSeparator,
+      "decimal_places": coin.decimalPlaces,
+      "updated_at": DateTime.now().toUtc().toIso8601String(),
+    };
+  }
+
+  /// Anonymizes the user document when the account is deleted: the data kept under the uid can no
+  /// longer be linked to a person once the Firebase Auth user is removed.
+  static Map<String, dynamic> deleteAccountJson() {
+    final now = DateTime.now().toUtc().toIso8601String();
+    return {
+      "name": "",
+      "email": "",
+      "photo_url": "",
+      "is_deleted": true,
+      "deleted_at": now,
+      "updated_at": now,
+    };
+  }
+
   /// Finishes the register regardless of the current step (e.g. skipping the credit card).
   Map<String, dynamic> finishRegisterJson() {
     return {
@@ -186,7 +219,7 @@ class UserEntity extends Equatable {
   String toString() => "UserEntity($id, $coinAcronym)";
 
   @override
-  List<Object?> get props => [id, name, photoUrl, email, coinAcronym, coinSymbol, thousandSeparator, decimalSeparator, financialBalance, settings, oldBalance, isRegisterFinished, stepMissing, decimalPlaces];
+  List<Object?> get props => [id, name, photoUrl, email, coinAcronym, coinSymbol, thousandSeparator, decimalSeparator, financialBalance, settings, oldBalance, isRegisterFinished, stepMissing, decimalPlaces, createdAt];
 
 }
 

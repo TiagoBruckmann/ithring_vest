@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
@@ -8,10 +10,9 @@ import 'package:ithring_vest/core/domain/source/local/mobx/categories/category_m
 import 'package:ithring_vest/core/domain/source/local/mobx/quote/quote_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/releases/release_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/user/user_mobx.dart';
-import 'package:ithring_vest/core/routes/paths/auth_path.dart';
 import 'package:ithring_vest/core/routes/paths/releases_path.dart';
+import 'package:ithring_vest/core/routes/paths/settings_path.dart';
 import 'package:ithring_vest/design_system/widgets/bottom_navigation_bar_widget.dart';
-import 'package:ithring_vest/design_system/widgets/dialog_widget.dart';
 import 'package:ithring_vest/design_system/widgets/exit_app_dialog.dart';
 import 'package:ithring_vest/design_system/widgets/financial_score_widget.dart';
 import 'package:ithring_vest/design_system/widgets/quote_status_widget.dart';
@@ -45,20 +46,6 @@ class _DashboardPageState extends State<DashboardPage> {
     _userMobx.loadUserData();
   }
 
-  Future<void> _logout( BuildContext context ) async {
-    await showCustomDialog(
-      showDefaultDialog(
-        title: "modal.logout.title",
-        body: Text(
-          FlutterI18n.translate(context, "modal.logout.subtitle"),
-          style: Theme.of(context).textTheme.titleMedium,
-          textAlign: TextAlign.start,
-        ),
-        confirmFunction: _userMobx.logout,
-      ),
-    );
-  }
-
   String _value( String value ) => _hideValues ? _hiddenValue : value;
 
   @override
@@ -67,10 +54,6 @@ class _DashboardPageState extends State<DashboardPage> {
     final theme = Theme.of(context);
 
     return StoreResultListener(
-      select: () => _userMobx.result,
-      showSuccessToast: false,
-      onSuccess: ( _ ) => Session.navigation.go(AuthPath.loginPath.presentation),
-      child: StoreResultListener(
       select: () => _accountMobx.loadResult,
         child: StoreResultListener(
           select: () => _categoryMobx.loadResult,
@@ -87,16 +70,8 @@ class _DashboardPageState extends State<DashboardPage> {
                 canPop: false,
                 keyAppBar: "pages.dashboard.greetings.${_userMobx.greeting}",
                 secondaryKeyAppBar: "${_userMobx.user.name}!",
+                onTitleTap: () => unawaited(Session.navigation.push(SettingsPath().settings)),
                 bottomNavigationBar: BottomNavigationBarWidget(),
-                actionWidgets: [
-
-                  IconButton(
-                    tooltip: FlutterI18n.translate(context, "modal.logout.title"),
-                    onPressed: () => _logout(context),
-                    icon: const Icon(Icons.logout),
-                  ),
-
-                ],
                 child: RefreshIndicator(
                   onRefresh: () => _userMobx.loadUserData(forceRefresh: true),
                   child: SingleChildScrollView(
@@ -283,7 +258,6 @@ class _DashboardPageState extends State<DashboardPage> {
             },
           ),
         ),
-      ),
     );
   }
 }

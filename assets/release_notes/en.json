@@ -1,0 +1,19 @@
+{
+  "versions": [
+    {
+      "version": "1.0.0",
+      "items": [
+        { "type": "new", "text": "Create your account and organize your money: pick your categories, add your accounts and, if you want, your credit card." },
+        { "type": "new", "text": "See your total net worth, income, expenses and latest transactions right on the home screen." },
+        { "type": "new", "text": "Record expenses, income, transfers between accounts and investment purchases or sales." },
+        { "type": "new", "text": "Group your accounts (main account and sub-accounts) and follow your investments in the Wallet." },
+        { "type": "new", "text": "Use accounts and categories in several currencies, with up-to-date exchange rates to see everything in your main currency." },
+        { "type": "new", "text": "Set monthly limits for your spending categories and track how much you have used." },
+        { "type": "new", "text": "Create financial goals and follow the progress of each one." },
+        { "type": "new", "text": "Discover your financial health score, with tips to improve it and your progress over the months." },
+        { "type": "new", "text": "See where your money goes in the Analysis and adjust your spending strategy (e.g. 50/30/20)." },
+        { "type": "new", "text": "Manage your profile in the settings: change the main currency, sign out or delete your account." }
+      ]
+    }
+  ]
+}

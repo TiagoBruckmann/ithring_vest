@@ -12,6 +12,7 @@
 
 import 'package:cloud_firestore/cloud_firestore.dart' as _i974;
 import 'package:firebase_auth/firebase_auth.dart' as _i59;
+import 'package:flutter/services.dart' as _i281;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart' as _i558;
 import 'package:get_it/get_it.dart' as _i174;
 import 'package:http/http.dart' as _i519;
@@ -38,6 +39,8 @@ import 'package:ithring_vest/core/data/datasource/quote_data_source.dart'
     as _i698;
 import 'package:ithring_vest/core/data/datasource/release_data_source.dart'
     as _i84;
+import 'package:ithring_vest/core/data/datasource/release_note_data_source.dart'
+    as _i306;
 import 'package:ithring_vest/core/data/datasource/type_account_data_source.dart'
     as _i53;
 import 'package:ithring_vest/core/data/datasource/user_data_source.dart'
@@ -58,11 +61,14 @@ import 'package:ithring_vest/core/data/repositories/monthly_summary_repo.dart'
 import 'package:ithring_vest/core/data/repositories/payment_method_repo.dart'
     as _i282;
 import 'package:ithring_vest/core/data/repositories/quote_repo.dart' as _i813;
+import 'package:ithring_vest/core/data/repositories/release_note_repo.dart'
+    as _i699;
 import 'package:ithring_vest/core/data/repositories/release_repo.dart' as _i966;
 import 'package:ithring_vest/core/data/repositories/type_account_repo.dart'
     as _i902;
 import 'package:ithring_vest/core/data/repositories/user_repo.dart' as _i788;
 import 'package:ithring_vest/core/domain/source/local/app_clock.dart' as _i729;
+import 'package:ithring_vest/core/domain/source/local/app_info.dart' as _i583;
 import 'package:ithring_vest/core/domain/source/local/injection/module/external_module.dart'
     as _i399;
 import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx.dart'
@@ -104,6 +110,8 @@ import 'package:ithring_vest/core/domain/usecases/goal_use_case.dart' as _i80;
 import 'package:ithring_vest/core/domain/usecases/payment_method_use_case.dart'
     as _i1043;
 import 'package:ithring_vest/core/domain/usecases/quote_use_case.dart' as _i809;
+import 'package:ithring_vest/core/domain/usecases/release_note_use_case.dart'
+    as _i468;
 import 'package:ithring_vest/core/domain/usecases/release_use_case.dart'
     as _i402;
 import 'package:ithring_vest/core/domain/usecases/type_account_use_case.dart'
@@ -129,6 +137,10 @@ import 'package:ithring_vest/modules/releases/app/cubit/release_form_data_loader
     as _i324;
 import 'package:ithring_vest/modules/releases/app/cubit/release_list_cubit.dart'
     as _i719;
+import 'package:ithring_vest/modules/settings/app/cubit/release_notes_cubit.dart'
+    as _i203;
+import 'package:ithring_vest/modules/settings/app/cubit/settings_cubit.dart'
+    as _i98;
 
 extension GetItInjectableX on _i174.GetIt {
 // initializes the registration of main-scope dependencies inside of GetIt
@@ -147,11 +159,13 @@ extension GetItInjectableX on _i174.GetIt {
         () => const _i726.FinancialHealthUseCase());
     gh.singleton<_i311.ConnectionMobx>(() => _i311.ConnectionMobx());
     gh.lazySingleton<_i729.AppClock>(() => const _i729.AppClock());
+    gh.lazySingleton<_i583.AppInfo>(() => const _i583.AppInfo());
     gh.lazySingleton<_i974.FirebaseFirestore>(() => externalModule.firestore);
     gh.lazySingleton<_i59.FirebaseAuth>(() => externalModule.firebaseAuth);
     gh.lazySingleton<_i519.Client>(() => externalModule.httpClient);
     gh.lazySingleton<_i558.FlutterSecureStorage>(
         () => externalModule.secureStorage);
+    gh.lazySingleton<_i281.AssetBundle>(() => externalModule.assetBundle);
     gh.factory<_i975.AuthDataSource>(() => _i975.AuthDataSourceImpl(
           gh<_i974.FirebaseFirestore>(),
           gh<_i59.FirebaseAuth>(),
@@ -184,6 +198,10 @@ extension GetItInjectableX on _i174.GetIt {
         ));
     gh.factory<_i698.QuoteDataSource>(
         () => _i698.QuoteDataSourceImpl(gh<_i519.Client>()));
+    gh.factory<_i306.ReleaseNoteDataSource>(
+        () => _i306.ReleaseNoteDataSourceImpl(gh<_i281.AssetBundle>()));
+    gh.factory<_i699.ReleaseNoteRepo>(
+        () => _i699.ReleaseNoteRepoImpl(gh<_i306.ReleaseNoteDataSource>()));
     gh.factory<_i192.FinancialHealthRepo>(() =>
         _i192.FinancialHealthRepoImpl(gh<_i815.FinancialHealthDataSource>()));
     gh.factory<_i471.AuthRepo>(
@@ -192,6 +210,8 @@ extension GetItInjectableX on _i174.GetIt {
         () => _i363.CoinDataSourceImpl(gh<_i974.FirebaseFirestore>()));
     gh.factory<_i466.PaymentMethodDataSource>(
         () => _i466.PaymentMethodDataSourceImpl(gh<_i974.FirebaseFirestore>()));
+    gh.factory<_i468.ReleaseNoteUseCase>(
+        () => _i468.ReleaseNoteUseCase(gh<_i699.ReleaseNoteRepo>()));
     gh.factory<_i966.ReleaseRepo>(
         () => _i966.ReleaseRepoImpl(gh<_i84.ReleaseDataSource>()));
     gh.factory<_i902.TypeAccountRepo>(
@@ -217,6 +237,10 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i459.AccountDataSource>(() => _i459.AccountDataSourceImpl(
           gh<_i974.FirebaseFirestore>(),
           gh<_i372.FirebaseUtils>(),
+        ));
+    gh.factory<_i203.ReleaseNotesCubit>(() => _i203.ReleaseNotesCubit(
+          gh<_i468.ReleaseNoteUseCase>(),
+          gh<_i583.AppInfo>(),
         ));
     gh.factory<_i527.TypeAccountUseCase>(
         () => _i527.TypeAccountUseCase(gh<_i902.TypeAccountRepo>()));
@@ -363,6 +387,12 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i276.FinancialStrategyCubit>(() => _i276.FinancialStrategyCubit(
           gh<_i25.UserUseCase>(),
           gh<_i477.UserMobx>(),
+        ));
+    gh.factory<_i98.SettingsCubit>(() => _i98.SettingsCubit(
+          gh<_i912.CoinUseCase>(),
+          gh<_i25.UserUseCase>(),
+          gh<_i477.UserMobx>(),
+          gh<_i583.AppInfo>(),
         ));
     return this;
   }

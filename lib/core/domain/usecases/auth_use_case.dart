@@ -59,4 +59,16 @@ class AuthUseCase {
     return _repo.logout();
   }
 
+  /// Deletes the account after confirming the [password]. Nothing of the user stays on the device.
+  Future<Either<Failure, void>> deleteAccount( String password ) async {
+    final response = await _repo.deleteAccount(password);
+    if ( response.isLeft() ) {
+      return response;
+    }
+
+    await _summaryRepo.clear();
+    await Session.localStorage.clearLoginData();
+    return response;
+  }
+
 }

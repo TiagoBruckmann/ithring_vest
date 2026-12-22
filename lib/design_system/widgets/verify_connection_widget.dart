@@ -24,7 +24,33 @@ class VerifyConnectionWidget extends StatelessWidget {
   final String loadingMessage;
   final Widget? bottomNavigationBar;
   final VoidCallback? fabFunction;
-  const VerifyConnectionWidget({ super.key, this.keyAppBar = "", this.secondaryKeyAppBar, this.appBarParams, this.actionWidgets, this.bodyPadding = 16, this.titleColor, required this.child, this.drawer, this.canPop = true, this.popFunction, this.isLoading = false, this.loadingMessage = "", this.bottomNavigationBar, this.fabFunction });
+
+  /// Makes the title a button (e.g. the user's name in the dashboard opens the settings).
+  final VoidCallback? onTitleTap;
+  const VerifyConnectionWidget({ super.key, this.keyAppBar = "", this.secondaryKeyAppBar, this.appBarParams, this.actionWidgets, this.bodyPadding = 16, this.titleColor, required this.child, this.drawer, this.canPop = true, this.popFunction, this.isLoading = false, this.loadingMessage = "", this.bottomNavigationBar, this.fabFunction, this.onTitleTap });
+
+  Widget _tappableTitle( Widget title ) {
+    final onTap = onTitleTap;
+    if ( onTap == null ) {
+      return title;
+    }
+
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            widthFactor: 1,
+            child: title,
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +84,7 @@ class VerifyConnectionWidget extends StatelessWidget {
               message: loadingMessage,
               child: Scaffold(
                 appBar: AppBar(
-                  title: Text.rich(
+                  title: _tappableTitle(Text.rich(
                     style: ( secondaryKeyAppBar != null )
                     ? theme.textTheme.bodyMedium!.copyWith(
                       fontSize: 15,
@@ -82,7 +108,7 @@ class VerifyConnectionWidget extends StatelessWidget {
 
                       ]
                     ),
-                  ),
+                  )),
                   actions: actionWidgets ?? [],
                 ),
                 drawer: drawer,
