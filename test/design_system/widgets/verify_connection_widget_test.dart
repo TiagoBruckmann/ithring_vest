@@ -264,4 +264,44 @@ void main() {
       expect( find.text( 'content' ), findsOneWidget );
     } );
   } );
+
+  group( 'VerifyConnectionWidget title tap', () {
+    testWidgets( 'should call onTitleTap when the title is tapped, as a button for accessibility', ( tester ) async {
+      // Arrange
+      var taps = 0;
+      await pumpApp(
+        tester,
+        VerifyConnectionWidget(
+          keyAppBar: 'pages.dashboard.greetings.morning',
+          secondaryKeyAppBar: 'Murtagh!',
+          onTitleTap: () => taps++,
+          child: const SizedBox.shrink(),
+        ),
+      );
+
+      // Act
+      await tester.tap( find.textContaining( 'Murtagh!', findRichText: true ) );
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect( taps, 1 );
+      expect( find.byType( InkWell ), findsOneWidget );
+      expect( tester.getSize( find.byType( InkWell ) ).height, greaterThanOrEqualTo( 48 ) );
+      expect( find.byWidgetPredicate( ( widget ) => widget is Semantics && widget.properties.button == true ), findsOneWidget );
+    } );
+
+    testWidgets( 'should keep a plain title without onTitleTap', ( tester ) async {
+      // Act
+      await pumpApp(
+        tester,
+        const VerifyConnectionWidget(
+          keyAppBar: 'pages.dashboard.greetings.morning',
+          child: SizedBox.shrink(),
+        ),
+      );
+
+      // Assert
+      expect( find.byType( InkWell ), findsNothing );
+    } );
+  } );
 }

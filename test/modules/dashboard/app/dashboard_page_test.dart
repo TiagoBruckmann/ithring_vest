@@ -5,6 +5,7 @@ import 'package:ithring_vest/core/domain/failures/failure.dart';
 import 'package:ithring_vest/core/domain/usecases/account_aggregator.dart';
 import 'package:ithring_vest/core/routes/paths/auth_path.dart';
 import 'package:ithring_vest/core/routes/paths/dash_path.dart';
+import 'package:ithring_vest/core/routes/paths/settings_path.dart';
 import 'package:ithring_vest/design_system/widgets/financial_score_widget.dart';
 import 'package:ithring_vest/modules/dashboard/app/dashboard_page.dart';
 import 'package:ithring_vest/modules/dashboard/routes/dash_route.dart';
@@ -35,7 +36,7 @@ void main() {
     await pumpApp(
       tester,
       const DashboardPage(),
-      routes: [AuthPath.loginPath.presentation],
+      routes: [AuthPath.loginPath.presentation, SettingsPath().settings],
     );
   }
 
@@ -162,39 +163,25 @@ void main() {
       verify(() => env.categoryUseCase.getUserCategories()).called(2);
     } );
 
-    testWidgets( 'should logout and go to the presentation when the logout is confirmed', ( tester ) async {
-      // Arrange
-      when(() => env.authUseCase.logout()).thenAnswer((_) async => right(null));
+    testWidgets( 'should not offer the logout (it is in the settings)', ( tester ) async {
+      // Act
       await pumpDashboard(tester);
 
-      // Act
-      await tester.tap(find.byIcon(Icons.logout));
-      await tester.pumpAndSettle();
-      expect(find.byType(AlertDialog), findsOneWidget);
-      await tester.tap(find.byType(TextButton).last);
-      await tester.pumpAndSettle();
-
       // Assert
-      verify(() => env.authUseCase.logout()).called(1);
-      expect(find.text(routePlaceholder(AuthPath.loginPath.presentation)), findsOneWidget);
-      expect(env.userMobx.user.id, isEmpty);
+      expect(find.byIcon(Icons.logout), findsNothing);
+      expect(find.byTooltip("Sair da conta"), findsNothing);
     } );
 
-    testWidgets( 'should keep the user on the dashboard and show the error when the logout fails', ( tester ) async {
+    testWidgets( 'should open the settings when the user name is tapped', ( tester ) async {
       // Arrange
-      when(() => env.authUseCase.logout()).thenAnswer((_) async => left(ServerFailure("toast.error.server")));
       await pumpDashboard(tester);
 
       // Act
-      await tester.tap(find.byIcon(Icons.logout));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byType(TextButton).last);
+      await tester.tap(find.textContaining("Murtagh!", findRichText: true));
       await tester.pumpAndSettle();
 
       // Assert
-      expect(find.byType(DashboardPage), findsOneWidget);
-      expect(find.byIcon(Icons.error_outline), findsOneWidget);
-      await dismissToasts(tester);
+      expect(find.text(routePlaceholder(SettingsPath().settings)), findsOneWidget);
     } );
 
     testWidgets( 'should show a single patrimony in BRL and the quotation time when the USD rate is available', ( tester ) async {

@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
-import 'package:ithring_vest/session.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'helpers/app_harness.dart';
@@ -68,58 +67,6 @@ void main() {
       // Assert
       expect(find.text(formatCoin(200000)), findsOneWidget);
       expect(hideValuesButton(), findsOneWidget);
-
-      await finishFlow(tester);
-    } );
-
-    testWidgets( 'should clear the user data and go to the presentation when the logout is confirmed', ( tester ) async {
-      // Arrange
-      await pumpIthringVestApp(tester);
-
-      // Act
-      await tapVisible(tester, find.byTooltip(tr("modal.logout.title")));
-      expect(find.text(tr("modal.logout.subtitle")), findsOneWidget);
-      await tapVisible(tester, find.text(tr("shared.btn_confirm")));
-
-      // Assert
-      expect(find.text(tr("pages.login.presentation.have_account")), findsOneWidget);
-      expect(Session.user.id, isEmpty);
-      expect(app.accountMobx.accountList, isEmpty);
-      expect(app.accountMobx.isLoaded, isFalse);
-      expect(app.categoryMobx.isLoaded, isFalse);
-      verify(app.authUseCase.logout).called(1);
-
-      await finishFlow(tester);
-    } );
-
-    testWidgets( 'should keep the dashboard when the logout is canceled', ( tester ) async {
-      // Arrange
-      await pumpIthringVestApp(tester);
-
-      // Act
-      await tapVisible(tester, find.byTooltip(tr("modal.logout.title")));
-      await tapVisible(tester, find.text(tr("shared.btn_cancel")));
-
-      // Assert
-      expect(find.text(tr("pages.dashboard.total_patrimony")), findsOneWidget);
-      verifyNever(app.authUseCase.logout);
-
-      await finishFlow(tester);
-    } );
-
-    testWidgets( 'should show the error and keep the session when the logout fails', ( tester ) async {
-      // Arrange
-      when(app.authUseCase.logout).thenAnswer((_) async => left(GeneralFailure("toast.error.general")));
-      await pumpIthringVestApp(tester);
-
-      // Act
-      await tapVisible(tester, find.byTooltip(tr("modal.logout.title")));
-      await tapVisible(tester, find.text(tr("shared.btn_confirm")));
-
-      // Assert
-      expect(find.text(tr("toast.error.general")), findsOneWidget);
-      expect(find.text(tr("pages.dashboard.total_patrimony")), findsOneWidget);
-      expect(Session.user.id, "uid");
 
       await finishFlow(tester);
     } );

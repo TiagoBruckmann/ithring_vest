@@ -129,6 +129,42 @@ void main() {
     } );
   } );
 
+  group( 'UserMobx.deleteAccount', () {
+    test( 'should clear every store and the session user after deleting the account', () async {
+      // Arrange
+      stubData(categories: [], accounts: [buildAccount()]);
+      when(() => authUseCase.deleteAccount(any())).thenAnswer((_) async => right(null));
+      await store.loadUserData();
+
+      // Act
+      await store.deleteAccount("secret123");
+
+      // Assert
+      expect(( store.result as StoreSuccess ).message, "toast.success.user_account_deleted");
+      expect(accountMobx.accountList, isEmpty);
+      expect(Session.user.id, isEmpty);
+      expect(store.user, UserEntity.empty());
+      verify(() => authUseCase.deleteAccount("secret123")).called(1);
+      verify(() => healthMobx.reset()).called(1);
+    } );
+
+    test( 'should keep the user data when the deletion fails', () async {
+      // Arrange
+      stubData(categories: [], accounts: [buildAccount()]);
+      when(() => authUseCase.deleteAccount(any())).thenAnswer((_) async => left(UserPwdNotFoundFailure("validations.invalid.current_password")));
+      await store.loadUserData();
+
+      // Act
+      await store.deleteAccount("wrong");
+
+      // Assert
+      expect(( store.result as StoreFailure ).message, "validations.invalid.current_password");
+      expect(accountMobx.accountList, hasLength(1));
+      expect(Session.user.id, "uid");
+      verifyNever(() => healthMobx.reset());
+    } );
+  } );
+
   group( 'UserMobx.setUser', () {
     test( 'should update the store and the session user and set a greeting', () {
       // Arrange

@@ -137,7 +137,7 @@ void main() {
 
     test( 'should update the user with the current balance and settings', () {
       // Arrange
-      const user = UserEntity(
+      final user = UserEntity(
         id: "uid",
         photoUrl: "photo",
         name: "Murtagh",
@@ -147,11 +147,12 @@ void main() {
         thousandSeparator: ".",
         decimalSeparator: ",",
         stepMissing: "",
-        financialBalance: UserFinancialBalanceEntity(60, 25, 15),
-        settings: UserSettingsEntity(12),
+        financialBalance: const UserFinancialBalanceEntity(60, 25, 15),
+        settings: const UserSettingsEntity(12),
         oldBalance: 1999,
         isRegisterFinished: true,
         decimalPlaces: 2,
+        createdAt: DateTime.utc(2024, 5, 10),
       );
 
       // Act
@@ -252,6 +253,89 @@ void main() {
 
       expect(user.financialBalance, const UserFinancialBalanceEntity(60, 25, 15));
       expect(user.copyWith().financialBalance, const UserFinancialBalanceEntity(60, 25, 15));
+    } );
+  } );
+
+  group( 'UserEntity main currency', () {
+    test( 'should build the update with every field of the currency and the UTC update date', () {
+      // Act
+      final json = buildUser().updCoinJson(usd);
+
+      // Assert
+      expect(json["coin_acronym"], "USD");
+      expect(json["coin_symbol"], "\$");
+      expect(json["thousand_separator"], ",");
+      expect(json["decimal_separator"], ".");
+      expect(json["decimal_places"], 2);
+      expect(DateTime.parse(json["updated_at"] as String).isUtc, isTrue);
+      expect(json.keys, unorderedEquals(["coin_acronym", "coin_symbol", "thousand_separator", "decimal_separator", "decimal_places", "updated_at"]));
+    } );
+
+    test( 'should copy the user with another currency and keep the rest', () {
+      // Arrange
+      final user = buildUser();
+
+      // Act
+      final updated = user.copyWith(coin: jpy);
+
+      // Assert
+      expect(updated.coinAcronym, "JPY");
+      expect(updated.coinSymbol, "¥");
+      expect(updated.thousandSeparator, ",");
+      expect(updated.decimalSeparator, ".");
+      expect(updated.decimalPlaces, 0);
+      expect(updated.id, user.id);
+      expect(updated.name, user.name);
+      expect(updated.createdAt, user.createdAt);
+      expect(updated.financialBalance, user.financialBalance);
+    } );
+
+    test( 'should keep the currency when no other is given', () {
+      // Act
+      final user = buildUser().copyWith(stepMissing: "");
+
+      // Assert
+      expect(user.coinAcronym, "BRL");
+      expect(user.decimalPlaces, 2);
+    } );
+  } );
+
+  group( 'UserEntity creation date', () {
+    test( 'should save the creation date of the register in UTC', () {
+      // Arrange
+      final user = UserEntity.register("Murtagh", "murtagh@example.com", brl);
+
+      // Act
+      final json = user.registerUserToJson("uid");
+
+      // Assert
+      expect(user.createdAt.isUtc, isTrue);
+      expect(DateTime.parse(json["created_at"] as String), user.createdAt);
+    } );
+
+    test( 'should compare users by the creation date', () {
+      // Arrange
+      final user = buildUser();
+
+      // Assert
+      expect(user, buildUser());
+      expect(UserEntity.empty().createdAt, DateTime.utc(1970));
+    } );
+  } );
+
+  group( 'UserEntity account deletion', () {
+    test( 'should clear the personal data and mark the document as deleted', () {
+      // Act
+      final json = UserEntity.deleteAccountJson();
+
+      // Assert
+      expect(json["name"], isEmpty);
+      expect(json["email"], isEmpty);
+      expect(json["photo_url"], isEmpty);
+      expect(json["is_deleted"], isTrue);
+      expect(DateTime.parse(json["deleted_at"] as String).isUtc, isTrue);
+      expect(json["updated_at"], json["deleted_at"]);
+      expect(json.keys, unorderedEquals(["name", "email", "photo_url", "is_deleted", "deleted_at", "updated_at"]));
     } );
   } );
 }

@@ -312,4 +312,137 @@ void main() {
       await expectLater(AuthDataSourceImpl(db, auth).logout(), throwsA(isA<GeneralException>()));
     } );
   } );
+
+  group( 'AuthDataSourceImpl.deleteAccount', () {
+    setUpAll( () {
+      registerFallbackValue(EmailAuthProvider.credential(email: "fallback@example.com", password: "fallback"));
+    } );
+
+    void stubSignedIn( { Object? reauthError, Object? deleteError } ) {
+      when(() => auth.currentUser).thenReturn(firebaseUser);
+      when(() => firebaseUser.email).thenReturn("murtagh@example.com");
+
+      final reauth = when(() => firebaseUser.reauthenticateWithCredential(any()));
+      if ( reauthError != null ) {
+        reauth.thenThrow(reauthError);
+      } else {
+        reauth.thenAnswer((_) async => credential);
+      }
+
+      final delete = when(() => firebaseUser.delete());
+      if ( deleteError != null ) {
+        delete.thenThrow(deleteError);
+      } else {
+        delete.thenAnswer((_) async {});
+      }
+    }
+
+    test( 'should confirm the password, anonymize the user document and delete the Auth user', () async {
+      // Arrange
+      await db.collection("users").doc("uid").set(userJson());
+      stubSignedIn();
+
+      // Act
+      await AuthDataSourceImpl(db, auth).deleteAccount("secret123");
+
+      // Assert
+      final credentialUsed = verify(() => firebaseUser.reauthenticateWithCredential(captureAny())).captured.single as AuthCredential;
+      expect(credentialUsed.providerId, "password");
+      verify(() => firebaseUser.delete()).called(1);
+
+      final data = ( await db.collection("users").doc("uid").get() ).data();
+      expect(data?["name"], isEmpty);
+      expect(data?["email"], isEmpty);
+      expect(data?["photo_url"], isEmpty);
+      expect(data?["is_deleted"], isTrue);
+      expect(data?["coin_acronym"], "BRL");
+    } );
+
+    test( 'should throw UnauthorizedException when there is no signed in user', () async {
+      // Arrange
+      when(() => auth.currentUser).thenReturn(null);
+
+      // Act / Assert
+      await expectLater(AuthDataSourceImpl(db, auth).deleteAccount("secret123"), throwsA(isA<UnauthorizedException>()));
+    } );
+
+    test( 'should throw UnauthorizedException when the user has no e-mail', () async {
+      // Arrange
+      when(() => auth.currentUser).thenReturn(firebaseUser);
+      when(() => firebaseUser.email).thenReturn(null);
+
+      // Act / Assert
+      await expectLater(AuthDataSourceImpl(db, auth).deleteAccount("secret123"), throwsA(isA<UnauthorizedException>()));
+    } );
+
+    for ( final code in ["wrong-password", "invalid-credential"] ) {
+      test( 'should map $code to the wrong password message without touching the data', () async {
+        // Arrange
+        await db.collection("users").doc("uid").set(userJson());
+        stubSignedIn(reauthError: FirebaseAuthException(code: code));
+
+        // Act / Assert
+        await expectLater(
+          AuthDataSourceImpl(db, auth).deleteAccount("wrong"),
+          throwsA(isA<UserPwdNotFoundException>().having((e) => e.message, "message", "validations.invalid.current_password")),
+        );
+        verifyNever(() => firebaseUser.delete());
+        expect(( await db.collection("users").doc("uid").get() ).data()?["name"], "Murtagh");
+      } );
+    }
+
+    test( 'should map the other auth errors', () async {
+      // Arrange
+      await db.collection("users").doc("uid").set(userJson());
+      stubSignedIn(reauthError: FirebaseAuthException(code: "too-many-requests"));
+
+      // Act / Assert
+      await expectLater(AuthDataSourceImpl(db, auth).deleteAccount("secret123"), throwsA(isA<ServerExceptions>()));
+    } );
+
+    test( 'should throw ServerExceptions when the user document cannot be written, keeping the Auth user', () async {
+      // Arrange: the document does not exist, so the update fails.
+      stubSignedIn();
+
+      // Act / Assert
+      await expectLater(AuthDataSourceImpl(db, auth).deleteAccount("secret123"), throwsA(isA<ServerExceptions>()));
+      verifyNever(() => firebaseUser.delete());
+    } );
+
+    test( 'should throw GeneralException on an unexpected error', () async {
+      // Arrange
+      await db.collection("users").doc("uid").set(userJson());
+      stubSignedIn(deleteError: StateError("boom"));
+
+      // Act / Assert
+      await expectLater(AuthDataSourceImpl(db, auth).deleteAccount("secret123"), throwsA(isA<GeneralException>()));
+    } );
+  } );
+
+  group( 'AuthDataSourceImpl anonymized user', () {
+    test( 'should finish the deletion and never sign in a deleted user', () async {
+      // Arrange
+      await db.collection("users").doc("uid").set({...userJson(), "is_deleted": true});
+      when(() => auth.currentUser).thenReturn(firebaseUser);
+      when(() => firebaseUser.delete()).thenAnswer((_) async {});
+      when(() => auth.signOut()).thenAnswer((_) async {});
+      stubSignIn();
+
+      // Act / Assert
+      await expectLater(AuthDataSourceImpl(db, auth).loginWithEmail("murtagh@example.com", "secret123"), throwsA(isA<UnauthorizedException>()));
+      verify(() => firebaseUser.delete()).called(1);
+      verify(() => auth.signOut()).called(1);
+    } );
+
+    test( 'should still refuse the user when the deletion and the sign out fail', () async {
+      // Arrange
+      await db.collection("users").doc("uid").set({...userJson(), "is_deleted": true});
+      when(() => auth.currentUser).thenReturn(firebaseUser);
+      when(() => firebaseUser.delete()).thenThrow(StateError("boom"));
+      when(() => auth.signOut()).thenThrow(StateError("boom"));
+
+      // Act / Assert
+      await expectLater(AuthDataSourceImpl(db, auth).verifyConnection(), throwsA(isA<UnauthorizedException>()));
+    } );
+  } );
 }

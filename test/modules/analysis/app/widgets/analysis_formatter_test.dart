@@ -32,6 +32,7 @@ void main() {
         thousandSeparator: ",",
         decimalSeparator: ".",
         decimalPlaces: 2,
+        createdAt: DateTime.utc(2024, 5, 10),
         stepMissing: "",
         financialBalance: UserFinancialBalanceEntity.default503020(),
         settings: UserSettingsEntity.defaultSettings(),

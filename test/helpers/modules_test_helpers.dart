@@ -45,6 +45,8 @@ import 'package:ithring_vest/modules/categories/app/cubit/goal_form_cubit.dart';
 import 'package:ithring_vest/modules/releases/app/cubit/release_form_cubit.dart';
 import 'package:ithring_vest/modules/releases/app/cubit/release_form_data_loader.dart';
 import 'package:ithring_vest/modules/releases/app/cubit/release_list_cubit.dart';
+import 'package:ithring_vest/modules/settings/app/cubit/release_notes_cubit.dart';
+import 'package:ithring_vest/modules/settings/app/cubit/settings_cubit.dart';
 import 'package:ithring_vest/session.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:overlay_support/overlay_support.dart';
@@ -53,6 +55,7 @@ import 'fixed_clock.dart';
 import 'fixtures/financial_health_fixtures.dart';
 import 'fixtures/modules_fixtures.dart';
 import 'fixtures/release_fixtures.dart';
+import 'fixtures/release_note_fixtures.dart';
 import 'fixtures/user_fixtures.dart';
 import 'mocks.dart';
 import 'pump_app.dart';
@@ -86,6 +89,8 @@ class ModulesTestEnv {
   final analysisUseCase = MockAnalysisUseCase();
   final goalUseCase = MockGoalUseCase();
   final healthHistoryUseCase = MockFinancialHealthHistoryUseCase();
+  final appInfo = MockAppInfo();
+  final releaseNoteUseCase = MockReleaseNoteUseCase();
   final clock = FixedClock(releaseNow);
   final cubitUserMobx = MockUserMobx();
   final connectionMobx = TestConnectionMobx();
@@ -175,6 +180,8 @@ class ModulesTestEnv {
     when(() => cubitUserMobx.user).thenReturn(user ?? buildUser());
     when(() => cubitUserMobx.setUser(any())).thenAnswer((_) {});
     when(cubitUserMobx.advanceRegisterStep).thenAnswer((_) {});
+    when(appInfo.version).thenAnswer((_) async => "1.0.0");
+    when(() => releaseNoteUseCase.getReleaseNotes(any())).thenAnswer((_) async => right(releaseNotes));
 
     getIt
       ..registerSingleton<ConnectionMobx>(connectionMobx)
@@ -196,7 +203,9 @@ class ModulesTestEnv {
       ..registerFactory<ReleaseListCubit>(() => ReleaseListCubit(releaseUseCase, clock))
       ..registerFactory<AnalysisCubit>(() => AnalysisCubit(analysisUseCase))
       ..registerFactory<GoalFormCubit>(() => GoalFormCubit(goalUseCase))
-      ..registerFactory<FinancialStrategyCubit>(() => FinancialStrategyCubit(userUseCase, cubitUserMobx));
+      ..registerFactory<FinancialStrategyCubit>(() => FinancialStrategyCubit(userUseCase, cubitUserMobx))
+      ..registerFactory<SettingsCubit>(() => SettingsCubit(coinUseCase, userUseCase, userMobx, appInfo))
+      ..registerFactory<ReleaseNotesCubit>(() => ReleaseNotesCubit(releaseNoteUseCase, appInfo));
   }
 
   Future<void> tearDown() async {

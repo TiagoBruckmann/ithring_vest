@@ -55,6 +55,7 @@ UserEntity buildUserWithStrategy( UserFinancialBalanceEntity strategy ) {
     thousandSeparator: user.thousandSeparator,
     decimalSeparator: user.decimalSeparator,
     decimalPlaces: user.decimalPlaces,
+    createdAt: user.createdAt,
     stepMissing: user.stepMissing,
     financialBalance: strategy,
     settings: user.settings,
