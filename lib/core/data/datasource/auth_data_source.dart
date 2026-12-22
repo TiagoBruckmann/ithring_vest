@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:injectable/injectable.dart';
 import 'package:ithring_vest/core/data/exceptions/exception.dart';
 import 'package:ithring_vest/core/data/model/user_model.dart';
+import 'package:ithring_vest/core/domain/entities/user_entity.dart';
 import 'package:ithring_vest/session.dart';
 
 abstract class AuthDataSource {
@@ -11,6 +12,7 @@ abstract class AuthDataSource {
   Future<UserModel> loginWithEmail( String email, String password );
   Future<void> forgotPassword( String email );
   Future<void> logout();
+  Future<void> deleteAccount( String password );
 }
 
 @Injectable(as: AuthDataSource)
@@ -122,6 +124,39 @@ class AuthDataSourceImpl implements AuthDataSource {
     }
   }
 
+  /// Deletes the account: the user document is anonymized (the data kept under the uid can no
+  /// longer be linked to a person) and then the Firebase Auth user is removed. The document is
+  /// written first because the Security Rules no longer authorize it after the Auth deletion.
+  @override
+  Future<void> deleteAccount( String password ) async {
+    try {
+      final user = auth.currentUser;
+      final email = user?.email;
+      if ( user == null || email == null ) {
+        throw UnauthorizedException("toast.error.user_unauthorized");
+      }
+
+      // Firebase Auth only deletes a user that signed in recently.
+      await user.reauthenticateWithCredential(EmailAuthProvider.credential(email: email, password: password));
+      await db.collection("users").doc(user.uid).update(UserEntity.deleteAccountJson());
+      await user.delete();
+    } on UnauthorizedException {
+      rethrow;
+    } on FirebaseAuthException catch (e, st) {
+      if ( e.code == "wrong-password" || e.code == "invalid-credential" ) {
+        throw UserPwdNotFoundException("validations.invalid.current_password");
+      }
+
+      throw _mapAuthException(e, st);
+    } on FirebaseException catch (e, st) {
+      Session.crash.onError("deleteAccount_FirebaseException", error: e, stackTrace: st);
+      throw ServerExceptions("toast.error.server");
+    } catch (e, st) {
+      Session.crash.onError("deleteAccount_error", error: e, stackTrace: st);
+      throw GeneralException("toast.error.general");
+    }
+  }
+
   Future<UserModel> _getUserData( String userId ) async {
     final response = await db.collection("users").doc(userId).get();
     final data = response.data();
@@ -130,7 +165,28 @@ class AuthDataSourceImpl implements AuthDataSource {
       throw UnauthorizedException("toast.error.user_unauthorized");
     }
 
+    if ( data["is_deleted"] == true ) {
+      await _finishDeletion();
+      throw UnauthorizedException("toast.error.user_unauthorized");
+    }
+
     return UserModel.fromJson(data);
+  }
+
+  /// The document was anonymized but the Auth user was not removed (e.g. the connection dropped):
+  /// tries the removal again (the user has just signed in) and never lets the session continue.
+  Future<void> _finishDeletion() async {
+    try {
+      await auth.currentUser?.delete();
+    } catch (e, st) {
+      Session.crash.onError("finishDeletion_error", error: e, stackTrace: st);
+    }
+
+    try {
+      await auth.signOut();
+    } catch (e, st) {
+      Session.crash.onError("finishDeletion_signOut_error", error: e, stackTrace: st);
+    }
   }
 
   /// The display name is cosmetic; failing to set it must not undo the register.

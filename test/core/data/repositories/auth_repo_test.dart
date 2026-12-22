@@ -87,4 +87,29 @@ void main() {
       expect(result.getLeft().toNullable(), GeneralFailure("toast.error.general"));
     } );
   } );
+
+  group( 'AuthRepoImpl.deleteAccount', () {
+    test( 'should delete the account with the password', () async {
+      // Arrange
+      when(() => dataSource.deleteAccount(any())).thenAnswer((_) async {});
+
+      // Act
+      final result = await repo.deleteAccount("secret123");
+
+      // Assert
+      expect(result.isRight(), isTrue);
+      verify(() => dataSource.deleteAccount("secret123")).called(1);
+    } );
+
+    test( 'should return the wrong password failure', () async {
+      // Arrange
+      when(() => dataSource.deleteAccount(any())).thenThrow(UserPwdNotFoundException("validations.invalid.current_password"));
+
+      // Act
+      final result = await repo.deleteAccount("wrong");
+
+      // Assert
+      expect(result.getLeft().toNullable(), UserPwdNotFoundFailure("validations.invalid.current_password"));
+    } );
+  } );
 }

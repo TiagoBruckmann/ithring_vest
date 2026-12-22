@@ -84,7 +84,7 @@ lib/
 │   ├── formatters/          # CoinFormatter, FieldsFormatter
 │   └── widgets/             # widgets compartilhados (inclui widgets/pages/ de conta e cartão)
 ├── modules/
-│   └── <feature>/           # hoje: auth, dashboard, wallet
+│   └── <feature>/           # hoje: auth, dashboard, wallet, categories, releases, analysis, financial_health, settings
 │       ├── routes/
 │       └── app/             # pages, cubit/, widgets/
 ├── session.dart

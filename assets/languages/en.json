@@ -646,6 +646,68 @@
         "categories": "Categories",
         "goals": "Goals"
       }
+    },
+    "settings": {
+      "app_bar": "Settings",
+      "title": "My profile",
+      "subtitle": "Manage your account and preferences",
+      "load_error": "Could not load the settings.",
+      "coming_soon": "Coming soon",
+      "profile": {
+        "member_since": "Member since",
+        "member_since_date": "{month} {year}"
+      },
+      "preferences": {
+        "title": "Preferences",
+        "main_coin": "Main currency",
+        "main_coin_subtitle": "Currency of the net worth, the analysis and the financial health",
+        "confirm_title": "Change main currency",
+        "confirm_body": "Your accounts, cards and categories keep their own currency. The net worth, the analysis and the financial health will be shown in {coin}, converted by the exchange rate."
+      },
+      "support": {
+        "title": "Support and help",
+        "help_center": "Help center",
+        "help_center_subtitle": "Frequently asked questions",
+        "contact": "Contact us",
+        "contact_subtitle": "Talk to our team",
+        "feedback": "Send feedback",
+        "feedback_subtitle": "Help us improve",
+        "report_problem": "Report a problem",
+        "report_problem_subtitle": "Found an error?"
+      },
+      "about": {
+        "title": "About the app",
+        "version": "Current version",
+        "news": "What's new",
+        "news_subtitle": "See what is new",
+        "privacy_policy": "Privacy policy",
+        "terms_of_use": "Terms of use"
+      },
+      "delete_account": {
+        "title": "Delete my account",
+        "subtitle": "Your data is no longer linked to you and your access is removed",
+        "warning": "Your access will be removed and your data will no longer be linked to you. This cannot be undone. Enter your password to confirm.",
+        "password": "Current password",
+        "confirm": "Delete account"
+      },
+      "logout": {
+        "title": "Sign out",
+        "subtitle": "Sign out of your account on this device"
+      }
+    },
+    "release_notes": {
+      "app_bar": "What's new",
+      "title": "What's new",
+      "subtitle": "See what changed in each version of the app",
+      "version": "Version {version}",
+      "current": "Your version",
+      "empty": "There is nothing new here yet.",
+      "load_error": "Could not load what's new.",
+      "types": {
+        "new": "New",
+        "improvement": "Improvement",
+        "fix": "Fix"
+      }
     }
   },
   "modal": {
@@ -712,7 +774,8 @@
       "release_card_not_found": "The card of the release was not found. Refresh the screen and try again.",
       "release_category_not_found": "The category does not exist in the month of the chosen date. Choose another date or category.",
       "release_category_coin_mismatch": "The currency of the category changed. Refresh the screen and try again.",
-      "release_not_found": "Could not load more releases. Refresh the list and try again."
+      "release_not_found": "Could not load more releases. Refresh the list and try again.",
+      "same_main_coin": "This is already your main currency."
     },
     "success": {
       "financial_strategy_updated": "Strategy updated successfully!",
@@ -737,7 +800,9 @@
       "release_created_investment": "Investment registered successfully!",
       "goal_created": "Goal created successfully!",
       "goal_updated": "Goal updated successfully!",
-      "goal_deleted": "Goal deleted successfully!"
+      "goal_deleted": "Goal deleted successfully!",
+      "main_coin_updated": "Main currency updated.",
+      "user_account_deleted": "Your account was deleted."
     }
   },
   "fields": {
@@ -838,7 +903,8 @@
       "goal_target": "Enter a target amount greater than zero.",
       "goal_contribution": "The monthly contribution cannot be negative.",
       "goal_account": "Choose an active account for the goal.",
-      "goal_deadline": "The deadline must be a future date."
+      "goal_deadline": "The deadline must be a future date.",
+      "current_password": "Wrong password."
     }
   },
   "quotes": {

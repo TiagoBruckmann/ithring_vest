@@ -17,6 +17,7 @@ void main() {
     "settings": {"qtd_months_emergency_reserve": 6},
     "old_balance": 0,
     "is_register_finished": false,
+    "created_at": "2024-05-10T12:00:00.000Z",
   };
 
   group( 'UserModel.fromJson', () {
@@ -39,6 +40,35 @@ void main() {
 
       expect(model.id, "uid");
       expect(model.photoUrl, isEmpty);
+      expect(model.createdAt, DateTime.utc(2024, 5, 10, 12));
+    } );
+
+    test( 'should read the creation date as UTC', () {
+      // Act
+      final model = UserModel.fromJson(userJson());
+
+      // Assert
+      expect(model.createdAt, DateTime.utc(2024, 5, 10, 12));
+      expect(model.createdAt.isUtc, isTrue);
+    } );
+
+    test( 'should fail on a document without the creation date', () {
+      // Arrange
+      final json = userJson()..remove("created_at");
+
+      // Act / Assert
+      expect(() => UserModel.fromJson(json), throwsA(isA<TypeError>()));
+    } );
+
+    test( 'should keep the creation date when built from an entity', () {
+      // Arrange
+      final entity = UserModel.fromJson(userJson());
+
+      // Act
+      final model = UserModel.fromEntity(entity);
+
+      // Assert
+      expect(model.createdAt, entity.createdAt);
     } );
   } );
 }

@@ -110,5 +110,6 @@ Map<String, dynamic> userJson( { String id = "uid" } ) {
     },
     "old_balance": 0,
     "is_register_finished": true,
+    "created_at": "2024-05-10T12:00:00.000Z",
   };
 }

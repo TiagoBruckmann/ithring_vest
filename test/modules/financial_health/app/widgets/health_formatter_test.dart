@@ -89,6 +89,7 @@ void main() {
         oldBalance: 0,
         isRegisterFinished: true,
         decimalPlaces: 2,
+        createdAt: user.createdAt,
       );
       final context = await pumpContext(tester);
 

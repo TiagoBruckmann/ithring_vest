@@ -8,6 +8,7 @@ import 'package:ithring_vest/core/data/datasource/monthly_summary_local_data_sou
 import 'package:ithring_vest/core/data/datasource/payment_method_data_source.dart';
 import 'package:ithring_vest/core/data/datasource/quote_data_source.dart';
 import 'package:ithring_vest/core/data/datasource/release_data_source.dart';
+import 'package:ithring_vest/core/data/datasource/release_note_data_source.dart';
 import 'package:ithring_vest/core/data/repositories/account_repo.dart';
 import 'package:ithring_vest/core/data/repositories/auth_repo.dart';
 import 'package:ithring_vest/core/data/repositories/card_repo.dart';
@@ -17,8 +18,10 @@ import 'package:ithring_vest/core/data/repositories/goal_repo.dart';
 import 'package:ithring_vest/core/data/repositories/monthly_summary_repo.dart';
 import 'package:ithring_vest/core/data/repositories/payment_method_repo.dart';
 import 'package:ithring_vest/core/data/repositories/quote_repo.dart';
+import 'package:ithring_vest/core/data/repositories/release_note_repo.dart';
 import 'package:ithring_vest/core/data/repositories/release_repo.dart';
 import 'package:ithring_vest/core/data/repositories/user_repo.dart';
+import 'package:ithring_vest/core/domain/source/local/app_info.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/card/card_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/financial_health/financial_health_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/goals/goal_mobx.dart';
@@ -33,6 +36,7 @@ import 'package:ithring_vest/core/domain/usecases/financial_health_history_use_c
 import 'package:ithring_vest/core/domain/usecases/goal_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/payment_method_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/quote_use_case.dart';
+import 'package:ithring_vest/core/domain/usecases/release_note_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/release_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/type_account_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/user_use_case.dart';
@@ -116,3 +120,11 @@ class MockFinancialHealthRepo extends Mock implements FinancialHealthRepo {}
 class MockFinancialHealthHistoryUseCase extends Mock implements FinancialHealthHistoryUseCase {}
 
 class MockFinancialHealthMobx extends Mock implements FinancialHealthMobx {}
+
+class MockAppInfo extends Mock implements AppInfo {}
+
+class MockReleaseNoteUseCase extends Mock implements ReleaseNoteUseCase {}
+
+class MockReleaseNoteRepo extends Mock implements ReleaseNoteRepo {}
+
+class MockReleaseNoteDataSource extends Mock implements ReleaseNoteDataSource {}

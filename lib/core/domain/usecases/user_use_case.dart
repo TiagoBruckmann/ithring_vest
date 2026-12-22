@@ -1,6 +1,7 @@
 import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
 import 'package:ithring_vest/core/data/repositories/user_repo.dart';
+import 'package:ithring_vest/core/domain/entities/coin_entity.dart';
 import 'package:ithring_vest/core/domain/entities/user_entity.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
 
@@ -24,6 +25,17 @@ class UserUseCase {
 
     final response = await _repo.updateUser(user.updFinancialBalanceJson(balance));
     return response.map((_) => user.copyWith(financialBalance: balance));
+  }
+
+  /// Replaces the main currency of [user] (identified by the ISO code). Only the user document
+  /// changes: accounts, cards and categories keep their own currency.
+  Future<Either<Failure, UserEntity>> updateMainCoin( UserEntity user, CoinEntity coin ) async {
+    if ( coin.acronym == user.coinAcronym ) {
+      return left(BusinessRuleFailure("toast.error.same_main_coin"));
+    }
+
+    final response = await _repo.updateUser(user.updCoinJson(coin));
+    return response.map((_) => user.copyWith(coin: coin));
   }
 
 }

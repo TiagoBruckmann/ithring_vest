@@ -1,0 +1,19 @@
+{
+  "versions": [
+    {
+      "version": "1.0.0",
+      "items": [
+        { "type": "new", "text": "Crie sua conta e organize seu dinheiro: escolha suas categorias, cadastre suas contas e, se quiser, seu cartão de crédito." },
+        { "type": "new", "text": "Veja seu patrimônio total, receitas, despesas e as últimas transações logo na tela inicial." },
+        { "type": "new", "text": "Registre despesas, receitas, transferências entre contas e compras ou vendas de investimentos." },
+        { "type": "new", "text": "Organize suas contas em grupos (conta principal e subcontas) e acompanhe seus investimentos na Carteira." },
+        { "type": "new", "text": "Use contas e categorias em várias moedas, com a cotação atualizada para ver tudo na sua moeda principal." },
+        { "type": "new", "text": "Defina limites mensais para suas categorias de gastos e acompanhe quanto já usou." },
+        { "type": "new", "text": "Crie objetivos financeiros e acompanhe o progresso de cada um." },
+        { "type": "new", "text": "Descubra sua nota de saúde financeira, com dicas para melhorar e o seu progresso ao longo dos meses." },
+        { "type": "new", "text": "Acompanhe para onde vai seu dinheiro na Análise e ajuste a sua estratégia de gastos (ex.: 50/30/20)." },
+        { "type": "new", "text": "Gerencie seu perfil nas configurações: troque a moeda principal, saia da conta ou exclua sua conta." }
+      ]
+    }
+  ]
+}

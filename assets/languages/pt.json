@@ -646,6 +646,68 @@
         "categories": "Categorias",
         "goals": "Objetivos"
       }
+    },
+    "settings": {
+      "app_bar": "Configurações",
+      "title": "Meu perfil",
+      "subtitle": "Gerencie sua conta e preferências",
+      "load_error": "Não foi possível carregar as configurações.",
+      "coming_soon": "Em breve",
+      "profile": {
+        "member_since": "Membro desde",
+        "member_since_date": "{month} de {year}"
+      },
+      "preferences": {
+        "title": "Preferências",
+        "main_coin": "Moeda principal",
+        "main_coin_subtitle": "Moeda do patrimônio, da análise e da saúde financeira",
+        "confirm_title": "Trocar moeda principal",
+        "confirm_body": "Suas contas, cartões e categorias continuam na moeda delas. O patrimônio, a análise e a saúde financeira passam a ser exibidos em {coin}, convertidos pela cotação."
+      },
+      "support": {
+        "title": "Suporte e ajuda",
+        "help_center": "Central de ajuda",
+        "help_center_subtitle": "Dúvidas frequentes",
+        "contact": "Entre em contato",
+        "contact_subtitle": "Fale com nosso time",
+        "feedback": "Enviar feedback",
+        "feedback_subtitle": "Ajude-nos a melhorar",
+        "report_problem": "Reportar problema",
+        "report_problem_subtitle": "Encontrou algum erro?"
+      },
+      "about": {
+        "title": "Sobre o aplicativo",
+        "version": "Versão atual",
+        "news": "Novidades",
+        "news_subtitle": "Veja o que há de novo",
+        "privacy_policy": "Política de privacidade",
+        "terms_of_use": "Termos de uso"
+      },
+      "delete_account": {
+        "title": "Excluir minha conta",
+        "subtitle": "Seus dados deixam de ser vinculados a você e o acesso é removido",
+        "warning": "Seu acesso será removido e seus dados deixarão de ser vinculados a você. Essa ação não pode ser desfeita. Digite sua senha para confirmar.",
+        "password": "Senha atual",
+        "confirm": "Excluir conta"
+      },
+      "logout": {
+        "title": "Desconectar conta",
+        "subtitle": "Saia da sua conta neste dispositivo"
+      }
+    },
+    "release_notes": {
+      "app_bar": "Novidades",
+      "title": "Novidades",
+      "subtitle": "Veja o que mudou em cada versão do app",
+      "version": "Versão {version}",
+      "current": "Sua versão",
+      "empty": "Ainda não há novidades por aqui.",
+      "load_error": "Não foi possível carregar as novidades.",
+      "types": {
+        "new": "Novidade",
+        "improvement": "Melhoria",
+        "fix": "Correção"
+      }
     }
   },
   "modal": {
@@ -712,7 +774,8 @@
       "release_card_not_found": "O cartão do lançamento não foi encontrado. Atualize a tela e tente novamente.",
       "release_category_not_found": "A categoria não existe no mês da data escolhida. Escolha outra data ou categoria.",
       "release_category_coin_mismatch": "A moeda da categoria mudou. Atualize a tela e tente novamente.",
-      "release_not_found": "Não foi possível carregar mais lançamentos. Atualize a lista e tente novamente."
+      "release_not_found": "Não foi possível carregar mais lançamentos. Atualize a lista e tente novamente.",
+      "same_main_coin": "Essa já é a sua moeda principal."
     },
     "success": {
       "financial_strategy_updated": "Estratégia atualizada com sucesso!",
@@ -737,7 +800,9 @@
       "release_created_investment": "Investimento registrado com sucesso!",
       "goal_created": "Objetivo criado com sucesso!",
       "goal_updated": "Objetivo atualizado com sucesso!",
-      "goal_deleted": "Objetivo excluído com sucesso!"
+      "goal_deleted": "Objetivo excluído com sucesso!",
+      "main_coin_updated": "Moeda principal atualizada.",
+      "user_account_deleted": "Sua conta foi excluída."
     }
   },
   "fields": {
@@ -838,7 +903,8 @@
       "goal_target": "Informe um valor-alvo maior que zero.",
       "goal_contribution": "O aporte mensal não pode ser negativo.",
       "goal_account": "Escolha uma conta ativa para o objetivo.",
-      "goal_deadline": "O prazo precisa ser uma data futura."
+      "goal_deadline": "O prazo precisa ser uma data futura.",
+      "current_password": "Senha incorreta."
     }
   },
   "quotes": {

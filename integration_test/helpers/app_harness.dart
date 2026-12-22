@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
+import 'package:ithring_vest/core/data/datasource/release_note_data_source.dart';
+import 'package:ithring_vest/core/data/repositories/release_note_repo.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/entities/card_entity.dart';
 import 'package:ithring_vest/core/domain/entities/category_entity.dart';
@@ -14,6 +17,7 @@ import 'package:ithring_vest/core/domain/entities/user_entity.dart';
 import 'package:ithring_vest/core/domain/enums/release_type_enum.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
 import 'package:ithring_vest/core/domain/source/local/app_clock.dart';
+import 'package:ithring_vest/core/domain/source/local/app_info.dart';
 import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/card/card_mobx.dart';
@@ -37,6 +41,7 @@ import 'package:ithring_vest/core/domain/usecases/financial_health_use_case.dart
 import 'package:ithring_vest/core/domain/usecases/goal_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/payment_method_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/quote_use_case.dart';
+import 'package:ithring_vest/core/domain/usecases/release_note_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/release_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/type_account_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/user_use_case.dart';
@@ -54,6 +59,8 @@ import 'package:ithring_vest/modules/categories/app/cubit/goal_form_cubit.dart';
 import 'package:ithring_vest/modules/releases/app/cubit/release_form_cubit.dart';
 import 'package:ithring_vest/modules/releases/app/cubit/release_form_data_loader.dart';
 import 'package:ithring_vest/modules/releases/app/cubit/release_list_cubit.dart';
+import 'package:ithring_vest/modules/settings/app/cubit/release_notes_cubit.dart';
+import 'package:ithring_vest/modules/settings/app/cubit/settings_cubit.dart';
 import 'package:ithring_vest/session.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:overlay_support/overlay_support.dart';
@@ -193,7 +200,11 @@ class AppHarness {
       ..registerFactory<ReleaseListCubit>(() => ReleaseListCubit(getIt(), getIt()))
       ..registerFactory<AnalysisCubit>(() => AnalysisCubit(getIt()))
       ..registerFactory<GoalFormCubit>(() => GoalFormCubit(getIt()))
-      ..registerFactory<FinancialStrategyCubit>(() => FinancialStrategyCubit(getIt(), getIt()));
+      ..registerFactory<FinancialStrategyCubit>(() => FinancialStrategyCubit(getIt(), getIt()))
+      ..registerLazySingleton<AppInfo>(() => const AppInfo())
+      ..registerFactory<SettingsCubit>(() => SettingsCubit(getIt(), getIt(), getIt(), getIt()))
+      // Real release notes: reads the files shipped in assets/release_notes.
+      ..registerFactory<ReleaseNotesCubit>(() => ReleaseNotesCubit(ReleaseNoteUseCase(ReleaseNoteRepoImpl(ReleaseNoteDataSourceImpl(rootBundle))), getIt()));
   }
 
   /// Same paging as the data source: releases of the budget month, most recent first, 15 per page

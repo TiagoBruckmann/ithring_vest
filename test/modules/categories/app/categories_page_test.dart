@@ -202,6 +202,7 @@ void main() {
         thousandSeparator: user.thousandSeparator,
         decimalSeparator: user.decimalSeparator,
         decimalPlaces: user.decimalPlaces,
+        createdAt: user.createdAt,
         stepMissing: user.stepMissing,
         financialBalance: const UserFinancialBalanceEntity(60, 25.5, 14.5),
         settings: user.settings,

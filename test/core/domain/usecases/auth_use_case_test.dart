@@ -124,6 +124,40 @@ void main() {
     } );
   } );
 
+  group( 'AuthUseCase.deleteAccount', () {
+    test( 'should delete the account and clear the analysis cache and the remembered login', () async {
+      // Arrange
+      final storage = mockSecureStorage({"remember_login": "true", "login_email": "murtagh@example.com"});
+      when(() => repo.deleteAccount(any())).thenAnswer((_) async => right(null));
+
+      // Act
+      final result = await useCase.deleteAccount("secret123");
+
+      // Assert
+      expect(result.isRight(), isTrue);
+      expect(storage.containsKey("login_email"), isFalse);
+      expect(storage.containsKey("remember_login"), isFalse);
+      verifyInOrder([
+        () => repo.deleteAccount("secret123"),
+        () => summaryRepo.clear(),
+      ]);
+    } );
+
+    test( 'should keep everything on the device when the deletion fails', () async {
+      // Arrange
+      final storage = mockSecureStorage({"remember_login": "true", "login_email": "murtagh@example.com"});
+      when(() => repo.deleteAccount(any())).thenAnswer((_) async => left(UserPwdNotFoundFailure("validations.invalid.current_password")));
+
+      // Act
+      final result = await useCase.deleteAccount("wrong");
+
+      // Assert
+      expect(result.getLeft().toNullable(), UserPwdNotFoundFailure("validations.invalid.current_password"));
+      expect(storage["login_email"], "murtagh@example.com");
+      verifyNever(() => summaryRepo.clear());
+    } );
+  } );
+
   group( 'AuthUseCase pass-through', () {
     test( 'should register the user with the informed password', () async {
       // Arrange

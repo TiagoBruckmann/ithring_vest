@@ -6,6 +6,7 @@ import 'package:ithring_vest/core/domain/failures/failure.dart';
 import 'package:ithring_vest/core/domain/usecases/user_use_case.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../../helpers/fixtures/coin_fixtures.dart';
 import '../../../helpers/fixtures/user_fixtures.dart';
 import '../../../helpers/mocks.dart';
 
@@ -78,6 +79,43 @@ void main() {
 
       // Act
       final result = await useCase.updateFinancialBalance(buildUser(), UserFinancialBalanceEntity.default503020());
+
+      // Assert
+      expect(result.getLeft().toNullable(), isA<ServerFailure>());
+    } );
+  } );
+
+  group( 'UserUseCase.updateMainCoin', () {
+    test( 'should save only the currency of the user and return the user with it', () async {
+      // Arrange
+      when(() => repo.updateUser(any())).thenAnswer((_) async => right(null));
+
+      // Act
+      final result = await useCase.updateMainCoin(buildUser(), usd);
+
+      // Assert
+      final json = verify(() => repo.updateUser(captureAny())).captured.single as Map<String, dynamic>;
+      expect(json["coin_acronym"], "USD");
+      expect(json["decimal_separator"], ".");
+      expect(result.getRight().toNullable()?.coinAcronym, "USD");
+      expect(result.getRight().toNullable()?.coinSymbol, "\$");
+    } );
+
+    test( 'should refuse the current currency (by the ISO code) without saving', () async {
+      // Act
+      final result = await useCase.updateMainCoin(buildUser(), brl);
+
+      // Assert
+      expect(result.getLeft().toNullable(), BusinessRuleFailure("toast.error.same_main_coin"));
+      verifyNever(() => repo.updateUser(any()));
+    } );
+
+    test( 'should return the failure of the repo', () async {
+      // Arrange
+      when(() => repo.updateUser(any())).thenAnswer((_) async => left(ServerFailure("toast.error.server")));
+
+      // Act
+      final result = await useCase.updateMainCoin(buildUser(), usd);
 
       // Assert
       expect(result.getLeft().toNullable(), isA<ServerFailure>());

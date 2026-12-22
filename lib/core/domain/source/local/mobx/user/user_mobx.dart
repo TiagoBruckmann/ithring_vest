@@ -110,6 +110,21 @@ abstract class _UserMobx with Store {
     );
   }
 
+  /// Deletes the account after confirming the [password] and clears every user data in memory.
+  @action
+  Future<void> deleteAccount( String password ) async {
+    final response = await _authUseCase.deleteAccount(password);
+    response.fold(
+      ( failure ) {
+        result = StoreFailure(failure.message);
+      },
+      ( _ ) {
+        reset();
+        result = const StoreSuccess("toast.success.user_account_deleted");
+      },
+    );
+  }
+
   @action
   void reset() {
     _accountMobx.reset();

@@ -11,6 +11,7 @@ import 'package:ithring_vest/modules/categories/routes/categories_route.dart';
 import 'package:ithring_vest/modules/dashboard/routes/dash_route.dart';
 import 'package:ithring_vest/modules/financial_health/routes/financial_health_route.dart';
 import 'package:ithring_vest/modules/releases/routes/releases_route.dart';
+import 'package:ithring_vest/modules/settings/routes/settings_route.dart';
 import 'package:ithring_vest/modules/wallet/routes/wallet_route.dart';
 import 'package:ithring_vest/session.dart';
 
@@ -29,7 +30,7 @@ class RouterRegister {
       ...ReleasesRoute.getInstance().routes,
       ...AnalysisRoute.getInstance().routes,
       ...FinancialHealthRoute.getInstance().routes,
-      // ...SettingsRoute.getInstance().routes,
+      ...SettingsRoute.getInstance().routes,
       // ...NewSaleRoute.getInstance().routes,
     ],
   );
