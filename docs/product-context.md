@@ -363,17 +363,61 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 - "Lembrar de mim":
   - guarda **só o e-mail** no `flutter_secure_storage` — a senha **nunca** é armazenada;
   - a sessão é a do Firebase Auth; com "lembrar de mim" desmarcado, o app faz logout ao abrir de novo.
-- Logout limpa todos os dados do usuário em memória (stores MobX e `Session.user`).
+- Logout limpa todos os dados do usuário em memória (stores MobX e `Session.user`). Fica **só nas configurações**
+  ("Desconectar conta", §8.1); o dashboard não tem botão de logout.
 - Cadastro em etapas (`step_missing`): `categories` → `categoriesSelected` → `accounts` → `creditCard` → concluído. Cada etapa grava o dado e o avanço da etapa no mesmo `WriteBatch`. Pular o cartão conclui o cadastro.
 - Rotas protegidas por `redirect` central no `go_router`: sem usuário → apresentação; cadastro incompleto → cadastro.
 - As telas da bottom bar (Início, Análise, Lançamento, Carteira e Planejamento) são **abas**: abertas com `go`, sem botão de voltar
   na AppBar, e o voltar do sistema pede confirmação para sair do app (`showExitAppDialog`).
 - Nenhum dado pessoal sai para serviços de terceiros (ex.: avatar é gerado localmente com as iniciais).
 
+### 8.1. Configurações (módulo `settings`)
+
+- Aberta ao tocar no **nome do usuário** na AppBar do dashboard, por cima dele (com voltar e sem bottom bar).
+- Mostra o perfil (avatar com as iniciais, nome, e-mail e "Membro desde", pelo `created_at` de `users/{uid}`) e as
+  seções, nesta ordem: **Preferências**, **Suporte e ajuda** e **Sobre o aplicativo**; no fim, "Excluir minha conta"
+  e "Desconectar conta". Foto com câmera e selo de plano (do mockup) não existem.
+- **Preferências → Moeda principal:** lista as moedas da coleção `coins`; escolher outra pede confirmação.
+  - Grava **só** os `coin_*` (`coin_acronym`, `coin_symbol`, separadores e `decimal_places`) e `updated_at` em
+    `users/{uid}` (`UserUseCase.updateMainCoin`, que recusa a moeda atual, comparada pelo código ISO).
+  - Contas, cartões e categorias **continuam na moeda deles**; patrimônio, análise, saúde financeira e objetivos
+    passam a ser exibidos na nova moeda, convertidos pela cotação (sem cotação, valem as regras da §3).
+  - Depois de salvar, os dados do usuário são recarregados (`loadUserData(forceRefresh: true)`): cotações dos pares
+    da nova moeda, resumos dos meses passados (o cache em outra moeda é ignorado e relido) e a avaliação do mês
+    corrente, gravada no histórico com a nova moeda. Registros antigos do histórico guardam a própria
+    `coin_acronym` e não entram na evolução patrimonial de outra moeda.
+  - Novas contas e categorias passam a sugerir a nova moeda.
+- **Suporte e ajuda** (Central de ajuda, Entre em contato, Enviar feedback, Reportar problema) e **Sobre o
+  aplicativo** (Política de privacidade, Termos de uso) aparecem como "Em breve", sem ação. "Versão
+  atual" mostra a versão instalada (`package_info_plus`, via `AppInfo`).
+- **Novidades** (Sobre o aplicativo): uma tela, aberta por cima das configurações, com um card por versão (da mais
+  nova para a mais antiga) e a versão instalada destacada ("Sua versão").
+  - Os textos vêm de `assets/release_notes/{idioma}.json` (`pt.json` e `en.json`; outro idioma usa o inglês),
+    empacotados com o app: sem rede, sem Firebase. Cada versão tem `version` e `items` (`type`: `new`, `improvement`
+    ou `fix`; `text`).
+  - Linguagem simples e sem detalhes técnicos. Toda mudança que o usuário perceba entra nos **dois** arquivos, na
+    versão do `pubspec.yaml` (um teste falha se a versão do `pubspec.yaml` não tiver notas ou se os idiomas
+    divergirem nas versões ou nos tipos).
+- **Excluir minha conta:** pede a senha atual (o Firebase Auth só exclui com login recente) e:
+  1. reautentica com e-mail e senha (senha errada → "Senha incorreta.", nada muda);
+  2. **anonimiza** `users/{uid}`: `name`, `email` e `photo_url` vazios, `is_deleted: true` e `deleted_at`;
+  3. apaga o usuário do Firebase Auth;
+  4. limpa o cache local da análise, o "lembrar de mim" e as stores, e volta à apresentação.
+
+  Os demais documentos (contas, cartões, categorias, lançamentos, objetivos e histórico) **continuam** sob o uid,
+  que deixa de estar ligado a uma identidade. Se o passo 3 falhar, o documento já está anonimizado: num novo login,
+  o app tenta excluir o usuário do Auth de novo, faz logout e nunca abre a sessão de uma conta com `is_deleted`.
+  **Risco aceito:** textos digitados pelo usuário (ex.: nome de conta "Conta do João", descrições de lançamentos)
+  continuam nos documentos.
+
 ## 9. Infraestrutura
 
 - **Não há back-end próprio nem Cloud Functions.** Toda regra de negócio roda no app.
-- Firestore Rules existem para controle de acesso, mas ficam **só no console do Firebase** (não há arquivo no repositório). Regra sugerida para a exclusão de conta: permitir `delete` em `accounts/{uid}/{uid}/{id}` só quando `resource.data.amount == 0` (subcontas e cartões são validados só no app). Para a exclusão de cartão: permitir `delete` em `cards/{uid}/{uid}/{id}` só quando `resource.data.value_spent == 0`. Para a exclusão de categoria: permitir `delete` em `categories/{month}/{uid}/{id}` só quando `resource.data.value_spent == 0` (o nome único no mês é validado só no app). As regras de desativação de conta (desativação das subcontas, cartão com gasto) são validadas só no app. Para os lançamentos: `releases/{month}/{uid}/{id}` com `read` e `create` só para o próprio usuário e sem `update`/`delete` (não há edição nem exclusão); as validações de valor e de saldo ficam no app; se as regras de `releases` validarem a lista de campos, `category_amount`, `category_coin_*` e, nos investimentos, `operation`, `asset_account_id`, `asset_amount`, `asset_coin_*` e `quantity` precisam entrar (e `type` aceita `investment`). O lançamento de investimento atualiza `amount`, `qtd_stock` e `updated_at` da conta do ativo: se as regras de `accounts` limitarem os campos do `update`, `qtd_stock` precisa entrar. Contas de cripto gravam `crypto_ticker` (string, opcional, só no `create`): se as regras de `accounts` validarem a lista de campos, ele precisa entrar. Para a estratégia: o `update` de `users/{uid}` grava `financial_balance` (três números de 0 a 100 que somam 100) e `updated_at`; se as regras de `users` limitarem os campos ou validarem os valores, isso precisa entrar. Para os objetivos: `goals/{uid}/{uid}/{id}` com `read`, `create`, `update` e `delete` só para o próprio usuário (`target_amount` int > 0, `monthly_contribution` int ≥ 0, `importance` em `high`/`medium`/`low`, `name` string de 3 a 50 caracteres). Para o histórico da saúde financeira: `financial_health/{uid}/{uid}/{month}` com `read`, `create` e `update` só para o próprio usuário e **sem** `delete` (`matrix_version` int, `score` nulo ou int de 0 a 100, `data_confidence` int de 0 a 100).
+- Firestore Rules existem para controle de acesso, mas ficam **só no console do Firebase** (não há arquivo no repositório). Regra sugerida para a exclusão de conta: permitir `delete` em `accounts/{uid}/{uid}/{id}` só quando `resource.data.amount == 0` (subcontas e cartões são validados só no app). Para a exclusão de cartão: permitir `delete` em `cards/{uid}/{uid}/{id}` só quando `resource.data.value_spent == 0`. Para a exclusão de categoria: permitir `delete` em `categories/{month}/{uid}/{id}` só quando `resource.data.value_spent == 0` (o nome único no mês é validado só no app). As regras de desativação de conta (desativação das subcontas, cartão com gasto) são validadas só no app. Para os lançamentos: `releases/{month}/{uid}/{id}` com `read` e `create` só para o próprio usuário e sem `update`/`delete` (não há edição nem exclusão); as validações de valor e de saldo ficam no app; se as regras de `releases` validarem a lista de campos, `category_amount`, `category_coin_*` e, nos investimentos, `operation`, `asset_account_id`, `asset_amount`, `asset_coin_*` e `quantity` precisam entrar (e `type` aceita `investment`). O lançamento de investimento atualiza `amount`, `qtd_stock` e `updated_at` da conta do ativo: se as regras de `accounts` limitarem os campos do `update`, `qtd_stock` precisa entrar. Contas de cripto gravam `crypto_ticker` (string, opcional, só no `create`): se as regras de `accounts` validarem a lista de campos, ele precisa entrar. Para a estratégia: o `update` de `users/{uid}` grava `financial_balance` (três números de 0 a 100 que somam 100) e `updated_at`; se as regras de `users` limitarem os campos ou validarem os valores, isso precisa entrar. Para os objetivos: `goals/{uid}/{uid}/{id}` com `read`, `create`, `update` e `delete` só para o próprio usuário (`target_amount` int > 0, `monthly_contribution` int ≥ 0, `importance` em `high`/`medium`/`low`, `name` string de 3 a 50 caracteres). Para o histórico da saúde financeira: `financial_health/{uid}/{uid}/{month}` com `read`, `create` e `update` só para o próprio usuário e **sem** `delete` (`matrix_version` int, `score` nulo ou int de 0 a 100, `data_confidence` int de 0 a 100). Para as configurações: o `update` de `users/{uid}` grava a moeda principal
+(`coin_acronym`, `coin_symbol`, `thousand_separator`, `decimal_separator`, `decimal_places` e `updated_at`) e, na
+exclusão da conta, `name`, `email` e `photo_url` vazios, `is_deleted == true`, `deleted_at` e `updated_at`; se as
+regras de `users` limitarem os campos, isso precisa entrar. Sugestão: negar qualquer `update` em `users/{uid}`
+quando `resource.data.is_deleted == true`.
 - Ícones de contas e categorias vêm do Firestore (código do ícone): o build de release precisa de `--no-tree-shake-icons`.
 - **iOS:** versão mínima **15.0** (exigida pelo SDK do Firebase). App Check com **App Attest** em release e o
   provider de debug em builds de debug (o token aparece no console do Xcode e é registrado no Firebase). O app roda só
@@ -384,7 +428,8 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 ## 10. Estado atual
 
 - Coleção padrão `payment_methods` é usada pela forma de pagamento das despesas (só leitura no app).
-- Nenhum módulo está pronto de fato. Módulos existentes: `auth`, `dashboard`, `wallet`, `categories` (listagem, criação, edição do limite e exclusão), `releases` (registro de despesa, receita, transferência e investimento; tela "Lançamentos" com a lista paginada do mês), `analysis` (score, distribuição do mês com investimentos, estratégia e evolução de 6 meses), `financial_health` (tela de saúde financeira, matriz v1); os objetivos financeiros ficam no módulo `categories` (aba Objetivos do Planejamento).
+- Nenhum módulo está pronto de fato. Módulos existentes: `auth`, `dashboard`, `wallet`, `categories` (listagem, criação, edição do limite e exclusão), `releases` (registro de despesa, receita, transferência e investimento; tela "Lançamentos" com a lista paginada do mês), `analysis` (score, distribuição do mês com investimentos, estratégia e evolução de 6 meses), `financial_health` (tela de saúde financeira, matriz v1), `settings` (perfil, moeda principal, novidades, exclusão da conta e
+logout; suporte, política de privacidade e termos de uso em breve); os objetivos financeiros ficam no módulo `categories` (aba Objetivos do Planejamento).
 - Ainda não implementados: edição/exclusão de lançamentos, parcelamento, recorrência, agendamento, cotação de ativos da B3 (ações/FIIs/ETFs), taxa sugerida na transferência entre moedas, login com Google, OneSignal e passivos/dívidas (V2; os indicadores de dívidas da saúde financeira ficam sem dados).
 - Testes: meta de **100% de cobertura** de linhas em `lib/` (exceto arquivos gerados, `firebase_options.dart` e `main.dart`), com testes unitários, de widget, golden (light e dark) e de integração (`integration_test/`, UseCases mockados). Pacotes: `mocktail`, `bloc_test`, `fake_cloud_firestore`, `firebase_auth_mocks`, `firebase_core_platform_interface` e `integration_test`.
 - Fluxo de branches: a branch padrão é a `dev`; cada desenvolvimento é feito numa branch nova a partir dela, com PR para a `dev`. A `master` recebe só os merges de release.

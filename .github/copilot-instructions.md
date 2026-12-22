@@ -143,7 +143,7 @@ lib/
 │   ├── formatters/         # CoinFormatter, FieldsFormatter
 │   └── widgets/            # widgets compartilhados; widgets/pages/ = formulários reutilizáveis (conta, cartão)
 ├── modules/
-│   └── <feature>/          # hoje: auth, dashboard, wallet
+│   └── <feature>/          # hoje: auth, dashboard, wallet, categories, releases, analysis, financial_health, settings
 │       ├── routes/         # <feature>_route.dart (os paths ficam em core/routes/paths)
 │       └── app/            # pages; cubit/ (cubit + state); widgets/
 ├── session.dart            # singletons de sessão (usuário atual, formatters, serviços)
