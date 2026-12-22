@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:ithring_vest/core/routes/paths/analysis_path.dart';
 import 'package:ithring_vest/core/routes/paths/categories_path.dart';
 import 'package:ithring_vest/core/routes/paths/dash_path.dart';
@@ -15,6 +16,12 @@ void main() {
   final categories = CategoriesPath().categories;
   final createRelease = ReleasesPath().createRelease;
   final analysis = AnalysisPath().analysis;
+
+  // The planning icon is built as a plain IconData, so it does not match FontAwesomeIcons.bullseye by type.
+  final planningIcon = find.byWidgetPredicate(
+    ( widget ) => widget is Icon && widget.icon?.codePoint == FontAwesomeIcons.bullseye.codePoint
+      && widget.icon?.fontFamily == FontAwesomeIcons.bullseye.fontFamily,
+  );
 
   Future<void> pumpBar( WidgetTester tester, { int selectedIndex = 0 } ) {
     return pumpApp(
@@ -75,7 +82,7 @@ void main() {
       await pumpBar( tester );
 
       // Act
-      await tester.tap( find.byIcon( Icons.event_note_outlined ) );
+      await tester.tap( planningIcon );
       await tester.pumpAndSettle();
 
       // Assert
@@ -99,8 +106,7 @@ void main() {
       await pumpBar( tester, selectedIndex: 4 );
 
       // Assert
-      expect( find.byIcon( Icons.event_note ), findsOneWidget );
-      expect( find.byIcon( Icons.event_note_outlined ), findsNothing );
+      expect( planningIcon, findsOneWidget );
       expect( find.text( 'Planejamento' ), findsOneWidget );
     } );
 
