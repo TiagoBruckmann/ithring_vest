@@ -78,7 +78,7 @@ class GoalCardWidget extends StatelessWidget {
                   borderRadius: BorderRadius.circular(4),
                   child: LinearProgressIndicator(
                     value: progress / 10000,
-                    minHeight: 8,
+                    minHeight: 5,
                     color: colors.pillarPlanning,
                     backgroundColor: theme.colorScheme.surfaceContainerHighest,
                   ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:ithring_vest/core/routes/paths/analysis_path.dart';
 import 'package:ithring_vest/core/routes/paths/categories_path.dart';
 import 'package:ithring_vest/core/routes/paths/dash_path.dart';
@@ -87,6 +88,13 @@ class BottomNavigationBarWidget extends StatelessWidget {
         ),
       );
     }
+    
+    IconData planningIcon() {
+      return IconData(
+        // ignore: non_const_argument_for_const_parameter
+        FontAwesomeIcons.bullseye.codePoint, fontFamily: FontAwesomeIcons.bullseye.fontFamily, fontPackage: FontAwesomeIcons.bullseye.fontPackage,
+      );
+    }
 
     return Container(
       decoration: BoxDecoration(
@@ -134,8 +142,8 @@ class BottomNavigationBarWidget extends StatelessWidget {
 
               buildNavItem(
                 index: 4,
-                icon: Icons.event_note_outlined,
-                activeIcon: Icons.event_note,
+                icon: planningIcon(),
+                activeIcon: planningIcon(),
                 label: "planning",
               ),
 
