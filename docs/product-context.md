@@ -207,9 +207,13 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
   - quantidade > 0 com até **8 casas** (`QuoteConverter.scale`), aceita `,` ou `.`, somada/subtraída como inteiro
     escalado (sem erro de `double`); venda acima da quantidade (ou do valor aplicado, sem quantidade) é recusada no use
     case **e** de novo dentro da Transaction, com os valores atuais (`InvestmentCalculator`);
+  - ativo que controla quantidade, com **quantidade 0 e valor aplicado > 0** (ex.: cadastrado sem a quantidade): a venda é
+    recusada (não há preço médio) e a mensagem pede para informar a quantidade na edição do ativo, na Carteira;
   - **moedas diferentes** (conta × ativo, pelo código ISO): campo "Valor na moeda do ativo", com o mesmo
     comportamento do "Valor na moeda da categoria" (cotação do momento, editável, busca avulsa do par, sem cotação o
-    usuário informa); a Transaction recusa se a moeda do ativo não for a `asset_coin_*`;
+    usuário informa); a Transaction recusa se a moeda do ativo não for a `asset_coin_*`. O campo é obrigatório também na
+    **venda** de ativo com quantidade, mesmo sem mudar a posição: é o valor da venda na moeda do ativo, necessário para o
+    futuro resultado realizado;
   - **preço médio** = valor aplicado ÷ quantidade, calculado em tempo de execução (nunca persistido), mostrado na
     prévia do lançamento e nos ativos da Carteira;
   - prévia: saldo da conta após o lançamento + valor aplicado, quantidade e preço médio do ativo após o lançamento;
@@ -395,7 +399,13 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
   - A saúde financeira usa os investimentos dos meses completos na taxa de investimento (veja a seção 7).
 - Percentuais = **% da receita do mês**, com aritmética inteira na escala ×100 do `CoinFormatter.intToPercentage`
   (`SpendingDistribution`). Sem receita, os valores aparecem sem percentual.
-- Limite de cada grupo no card da estratégia = receita do mês × percentual planejado.
+- Card "Sua estratégia atual": cada grupo mostra o percentual planejado e o **realizado sobre o planejado do mês**
+  ("R$ 800,00 de R$ 1.000,00"; planejado = receita do mês × percentual). Sem receita no mês, só o realizado. O banner
+  continua comparando só os gastos.
+- **Falha só nos investimentos do mês corrente:** na primeira carga, a tela abre com um aviso e "Tentar novamente" (que
+  recarrega só a análise). Os investimentos são desconhecidos, não zero: a distribuição junta "Sobra e investimentos", o
+  card da estratégia mostra "Indisponível" e a evolução fica com lacuna nessas duas linhas. Com dados já na tela, eles são
+  mantidos e a falha vira um toast. A falha dos meses passados continua mostrando o erro da tela.
 - Banner (a primeira regra que se aplicar), comparando em **pontos percentuais inteiros** (truncados):
   1. sem receita → mensagem neutra;
   2. essenciais acima da meta → alerta com a diferença;
