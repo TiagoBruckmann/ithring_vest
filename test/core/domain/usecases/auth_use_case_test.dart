@@ -11,13 +11,16 @@ import '../../../helpers/secure_storage_mock.dart';
 void main() {
   late MockAuthRepo repo;
   late MockMonthlySummaryRepo summaryRepo;
+  late MockBrokerageNoteRepo brokerageRepo;
   late AuthUseCase useCase;
 
   setUp( () {
     repo = MockAuthRepo();
     summaryRepo = MockMonthlySummaryRepo();
-    useCase = AuthUseCase(repo, summaryRepo);
+    brokerageRepo = MockBrokerageNoteRepo();
+    useCase = AuthUseCase(repo, summaryRepo, brokerageRepo);
     when(() => summaryRepo.clear()).thenAnswer((_) async => right(null));
+    when(() => brokerageRepo.clearTickers()).thenAnswer((_) async {});
     when(() => repo.logout()).thenAnswer((_) async => right(null));
   } );
 
@@ -71,6 +74,7 @@ void main() {
 
       verifyInOrder([
         () => summaryRepo.clear(),
+        () => brokerageRepo.clearTickers(),
         () => repo.logout(),
       ]);
     } );
@@ -82,6 +86,7 @@ void main() {
       await useCase.verifyConnection();
 
       verifyNever(() => summaryRepo.clear());
+      verifyNever(() => brokerageRepo.clearTickers());
     } );
   } );
 
@@ -106,6 +111,7 @@ void main() {
       expect(storage["login_email"], "murtagh@example.com");
       verifyInOrder([
         () => summaryRepo.clear(),
+        () => brokerageRepo.clearTickers(),
         () => repo.logout(),
       ]);
     } );
@@ -140,6 +146,7 @@ void main() {
       verifyInOrder([
         () => repo.deleteAccount("secret123"),
         () => summaryRepo.clear(),
+        () => brokerageRepo.clearTickers(),
       ]);
     } );
 

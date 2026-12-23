@@ -67,6 +67,8 @@ ReleaseEntity buildInvestment({
   int? assetAmount,
   CoinEntity? assetCoin,
   double quantity = 5,
+  String brokerageNoteId = "",
+  bool isDayTrade = false,
 } ) {
   return ReleaseEntity(
     id: id,
@@ -81,5 +83,7 @@ ReleaseEntity buildInvestment({
     assetAmount: assetAmount ?? amount,
     assetCoin: assetCoin ?? coin,
     quantity: quantity,
+    brokerageNoteId: brokerageNoteId,
+    isDayTrade: isDayTrade,
   );
 }

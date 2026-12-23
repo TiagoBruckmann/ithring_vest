@@ -161,4 +161,18 @@ void main() {
       expect(buildInvestment() == buildInvestment(assetAccountId: "fii"), isFalse);
     } );
   } );
+
+  group( 'ReleaseEntity brokerage note', () {
+    test( 'should be a release registered by hand by default and compare the note fields', () {
+      // Arrange
+      final manual = buildInvestment();
+      final imported = buildInvestment(brokerageNoteId: "note", isDayTrade: true);
+
+      // Assert
+      expect(manual.brokerageNoteId, isEmpty);
+      expect(manual.isDayTrade, isFalse);
+      expect(imported, isNot(manual));
+      expect(imported, buildInvestment(brokerageNoteId: "note", isDayTrade: true));
+    } );
+  } );
 }
