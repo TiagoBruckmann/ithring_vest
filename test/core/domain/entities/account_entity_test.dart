@@ -257,6 +257,15 @@ void main() {
       expect(json["amount"], 500);
       expect(DateTime.parse(json["updated_at"] as String).isUtc, isTrue);
     } );
+
+    test( 'should only send what changed since the account was loaded', () {
+      // Arrange
+      final original = buildAccount(id: "main", amount: 500);
+
+      // Act / Assert
+      expect(buildAccount(id: "main", amount: 500, isBlocked: true).updateJson(original: original).keys, ["id", "is_blocked", "updated_at"]);
+      expect(buildAccount(id: "main", amount: 700).updateJson(original: original).keys, ["id", "amount", "updated_at"]);
+    } );
   } );
 
   group( 'AccountEntity equality', () {

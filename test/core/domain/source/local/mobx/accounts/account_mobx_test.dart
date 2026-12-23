@@ -126,7 +126,7 @@ void main() {
     } );
 
     test( 'should update with the value parsed in the account currency', () async {
-      when(() => accountUseCase.updateUserAccount(any())).thenAnswer((_) async => right(null));
+      when(() => accountUseCase.updateUserAccount(any(), original: any(named: "original"))).thenAnswer((_) async => right(null));
       when(() => accountUseCase.getUserAccounts()).thenAnswer((_) async => right([]));
       store.account = buildAccount(id: "usd", coin: usd);
       store.isUpdating = true;
@@ -135,7 +135,7 @@ void main() {
 
       await store.validateAndRegisterAccount(false);
 
-      final updated = verify(() => accountUseCase.updateUserAccount(captureAny())).captured.single as AccountEntity;
+      final updated = verify(() => accountUseCase.updateUserAccount(captureAny(), original: any(named: "original"))).captured.single as AccountEntity;
       expect(updated.amountInCents, 100050);
       expect(store.result, isA<StoreSuccess>());
     } );
@@ -438,7 +438,7 @@ void main() {
   group( 'AccountMobx.validateAndRegisterAccount update', () {
     test( 'should expose the update failure and keep the form', () async {
       // Arrange
-      when(() => accountUseCase.updateUserAccount(any())).thenAnswer((_) async => left(BusinessRuleFailure("toast.error.account_father_itself")));
+      when(() => accountUseCase.updateUserAccount(any(), original: any(named: "original"))).thenAnswer((_) async => left(BusinessRuleFailure("toast.error.account_father_itself")));
       store.account = buildAccount(id: "main");
       store.isUpdating = true;
 
@@ -510,7 +510,7 @@ void main() {
       // Arrange
       when(() => accountUseCase.getUserAccounts()).thenAnswer((_) async => right([]));
       when(() => accountUseCase.getUserAccounts(isBlockedFilter: true)).thenAnswer((_) async => right(inactive()));
-      when(() => accountUseCase.updateUserAccount(any())).thenAnswer((_) async => right(null));
+      when(() => accountUseCase.updateUserAccount(any(), original: any(named: "original"))).thenAnswer((_) async => right(null));
       await store.getInactiveAccounts();
       store.account = buildAccount(id: "main");
       store.isUpdating = true;
@@ -520,7 +520,7 @@ void main() {
       await store.validateAndRegisterAccount(false);
 
       // Assert
-      final updated = verify(() => accountUseCase.updateUserAccount(captureAny())).captured.single as AccountEntity;
+      final updated = verify(() => accountUseCase.updateUserAccount(captureAny(), original: any(named: "original"))).captured.single as AccountEntity;
       expect(updated.isBlocked, isTrue);
       verify(() => accountUseCase.getUserAccounts()).called(1);
       verify(() => accountUseCase.getUserAccounts(isBlockedFilter: true)).called(2);

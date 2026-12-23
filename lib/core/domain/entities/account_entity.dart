@@ -251,13 +251,15 @@ class AccountEntity extends Equatable {
     };
   }
 
-  Map<String, dynamic> updateJson() {
+  /// Fields of the edition. With the account as it was loaded ([original]), only what the user
+  /// changed is written, so a balance moved meanwhile (e.g. the payment of a card invoice) is kept.
+  Map<String, dynamic> updateJson({ AccountEntity? original }) {
     return {
       "id": id,
-      "amount": amountInCents,
-      "is_blocked": isBlocked,
-      "qtd_stock": qtdStock,
-      "rate": rate,
+      if ( original == null || original.amountInCents != amountInCents ) "amount": amountInCents,
+      if ( original == null || original.isBlocked != isBlocked ) "is_blocked": isBlocked,
+      if ( original == null || original.qtdStock != qtdStock ) "qtd_stock": qtdStock,
+      if ( original == null || original.rate != rate ) "rate": rate,
       "updated_at": DateTime.now().toUtc().toIso8601String(),
     };
   }

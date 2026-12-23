@@ -3,12 +3,13 @@ import 'package:injectable/injectable.dart';
 import 'package:ithring_vest/core/data/datasource/utils/firebase_utils.dart';
 import 'package:ithring_vest/core/data/exceptions/exception.dart';
 import 'package:ithring_vest/core/data/model/account_model.dart';
+import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/session.dart';
 
 abstract class AccountDataSource {
   Future<List<AccountModel>> getUserAccounts( bool isBlockedFilter );
   Future<void> createUserAccount( AccountModel model, { Map<String, dynamic>? userStatus } );
-  Future<void> updateUserAccount( AccountModel model, { List<Map<String, dynamic>> childrenToBlock = const [], List<Map<String, dynamic>> cardsToBlock = const [] } );
+  Future<void> updateUserAccount( AccountModel model, { AccountEntity? original, List<Map<String, dynamic>> childrenToBlock = const [], List<Map<String, dynamic>> cardsToBlock = const [] } );
   Future<void> deleteUserAccount( String accountId );
 }
 
@@ -73,15 +74,16 @@ class AccountDataSourceImpl implements AccountDataSource {
     }
   }
 
+  /// Only what changed since [original] is written (everything when it is not informed).
   /// [childrenToBlock] (children of an account being deactivated) and [cardsToBlock] (cards linked
   /// to the deactivated accounts) are updated in the same batch.
   @override
-  Future<void> updateUserAccount( AccountModel model, { List<Map<String, dynamic>> childrenToBlock = const [], List<Map<String, dynamic>> cardsToBlock = const [] } ) async {
+  Future<void> updateUserAccount( AccountModel model, { AccountEntity? original, List<Map<String, dynamic>> childrenToBlock = const [], List<Map<String, dynamic>> cardsToBlock = const [] } ) async {
     try {
       final userId = utils.validateUser(moduleName);
 
       final WriteBatch batch = db.batch();
-      batch.update(_accounts(userId).doc(model.id), model.updateJson());
+      batch.update(_accounts(userId).doc(model.id), model.updateJson(original: original));
 
       for ( final child in childrenToBlock ) {
         batch.update(_accounts(userId).doc(child["id"] as String), child);

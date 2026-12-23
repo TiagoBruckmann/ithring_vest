@@ -120,6 +120,27 @@ void main() {
       expect(doc.data()?["value_limit"], 100000);
     } );
 
+    test( 'should recalculate the percentage from the stored spent value', () async {
+      // Arrange
+      final cards = db.collection("cards").doc("uid").collection("uid");
+      await cards.doc("visa").set(cardJson(id: "visa"));
+
+      // Act
+      await dataSource.updateCard({"id": "visa", "value_limit": 50000});
+
+      // Assert: 250,00 of 500,00 = 50%.
+      final doc = await cards.doc("visa").get();
+      expect(doc.data()?["value_spent"], 25000);
+      expect(doc.data()?["percentage"], 5000);
+    } );
+
+    test( 'should refuse a card that does not exist', () async {
+      await expectLater(
+        dataSource.updateCard({"id": "gone"}),
+        throwsA(isA<GeneralException>().having((error) => error.message, "message", CardDataSourceImpl.notFoundKey)),
+      );
+    } );
+
     test( 'should rethrow UnauthorizedException when there is no signed in user', () async {
       await expectLater(unauthorized().updateCard({"id": "visa"}), throwsA(isA<UnauthorizedException>()));
     } );

@@ -121,7 +121,7 @@ void main() {
 
     testWidgets( 'should close the page after the account is updated', ( tester ) async {
       // Arrange
-      when(() => env.accountUseCase.updateUserAccount(any())).thenAnswer((_) async => right(null));
+      when(() => env.accountUseCase.updateUserAccount(any(), original: any(named: "original"))).thenAnswer((_) async => right(null));
       await openPage(tester, account: sampleWalletAccounts().first);
 
       // Act
@@ -131,14 +131,14 @@ void main() {
       await tester.pumpAndSettle();
 
       // Assert
-      verify(() => env.accountUseCase.updateUserAccount(any())).called(1);
+      verify(() => env.accountUseCase.updateUserAccount(any(), original: any(named: "original"))).called(1);
       expect(find.text("home"), findsOneWidget);
       await dismissToasts(tester);
     } );
 
     testWidgets( 'should deactivate the account and reload the cards, which may have been blocked', ( tester ) async {
       // Arrange
-      when(() => env.accountUseCase.updateUserAccount(any())).thenAnswer((_) async => right(null));
+      when(() => env.accountUseCase.updateUserAccount(any(), original: any(named: "original"))).thenAnswer((_) async => right(null));
       await openPage(tester, account: sampleAccount(id: "inter", name: "Inter", amount: 0));
       clearInteractions(env.cardUseCase);
 
@@ -153,7 +153,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Assert
-      final updated = verify(() => env.accountUseCase.updateUserAccount(captureAny())).captured.single as AccountEntity;
+      final updated = verify(() => env.accountUseCase.updateUserAccount(captureAny(), original: any(named: "original"))).captured.single as AccountEntity;
       expect(updated.isBlocked, isTrue);
       verify(() => env.cardUseCase.getCards()).called(1);
       expect(find.text("home"), findsOneWidget);
@@ -162,7 +162,7 @@ void main() {
 
     testWidgets( 'should keep the page and show the reason when the account cannot be deactivated', ( tester ) async {
       // Arrange
-      when(() => env.accountUseCase.updateUserAccount(any())).thenAnswer((_) async => left(BusinessRuleFailure("toast.error.account_with_card_expense")));
+      when(() => env.accountUseCase.updateUserAccount(any(), original: any(named: "original"))).thenAnswer((_) async => left(BusinessRuleFailure("toast.error.account_with_card_expense")));
       await openPage(tester, account: sampleWalletAccounts().first);
 
       // Act

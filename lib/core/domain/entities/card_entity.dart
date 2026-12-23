@@ -83,6 +83,8 @@ class CardEntity extends Equatable {
     };
   }
 
+  /// Fields of the edition. The spent value is not one of them (it may have changed since the card
+  /// was loaded); the percentage is recalculated by the data source from the stored one.
   Map<String, dynamic> updateAmountJson() {
     return {
       "id": id,
@@ -93,10 +95,7 @@ class CardEntity extends Equatable {
       "thousand_separator": thousandSeparator,
       "decimal_separator": decimalSeparator,
       "decimal_places": decimalPlaces,
-      "installment_amount": instatementAmountInCents,
       "value_limit": valueLimitInCents,
-      "value_spent": valueSpentInCents,
-      "percentage": usedPercentage,
       "closed_date": closedDate,
       "due_date": dueDate,
       "is_active": isActive,

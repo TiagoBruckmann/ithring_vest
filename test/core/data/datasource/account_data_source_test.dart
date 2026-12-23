@@ -127,6 +127,23 @@ void main() {
       expect(doc.data()?["updated_at"], isA<String>());
     } );
 
+    test( 'should keep a balance moved meanwhile when only the status changed', () async {
+      // Arrange: loaded with 1.500,50; the invoice payment left 1.000,00.
+      final accounts = db.collection("accounts").doc("uid").collection("uid");
+      await accounts.doc("checking").set(accountJson(id: "checking", amount: 100000));
+
+      // Act
+      await dataSource.updateUserAccount(
+        AccountModel.fromJson(accountJson(id: "checking", isBlocked: true)),
+        original: AccountModel.fromJson(accountJson(id: "checking")),
+      );
+
+      // Assert
+      final doc = await accounts.doc("checking").get();
+      expect(doc.data()?["amount"], 100000);
+      expect(doc.data()?["is_blocked"], isTrue);
+    } );
+
     test( 'should block the informed children and cards in the same batch', () async {
       // Arrange
       final accounts = db.collection("accounts").doc("uid").collection("uid");

@@ -130,7 +130,7 @@ void main() {
       expect(DateTime.parse(json["created_at"] as String).isUtc, isTrue);
     } );
 
-    test( 'should recalculate the percentage on update', () {
+    test( 'should leave the spent value and the percentage to the data source on update', () {
       // Arrange
       final card = buildCard(valueLimit: 200000, valueSpent: 50000);
 
@@ -146,10 +146,10 @@ void main() {
       expect(json["thousand_separator"], ".");
       expect(json["decimal_separator"], ",");
       expect(json["decimal_places"], 2);
-      expect(json["installment_amount"], 0);
       expect(json["value_limit"], 200000);
-      expect(json["value_spent"], 50000);
-      expect(json["percentage"], 2500);
+      expect(json.containsKey("installment_amount"), isFalse);
+      expect(json.containsKey("value_spent"), isFalse);
+      expect(json.containsKey("percentage"), isFalse);
       expect(json["closed_date"], 3);
       expect(json["due_date"], 10);
       expect(json["is_active"], isTrue);

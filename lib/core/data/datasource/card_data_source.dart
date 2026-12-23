@@ -3,6 +3,7 @@ import 'package:injectable/injectable.dart';
 import 'package:ithring_vest/core/data/datasource/utils/firebase_utils.dart';
 import 'package:ithring_vest/core/data/exceptions/exception.dart';
 import 'package:ithring_vest/core/data/model/card_model.dart';
+import 'package:ithring_vest/core/domain/usecases/release_balance_calculator.dart';
 import 'package:ithring_vest/session.dart';
 
 abstract class CardDataSource {
@@ -19,6 +20,8 @@ class CardDataSourceImpl extends CardDataSource {
   CardDataSourceImpl( this.db, this.utils );
 
   static const moduleName = "Card";
+
+  static const String notFoundKey = "toast.error.release_card_not_found";
 
   CollectionReference<Map<String, dynamic>> _cards( String userId ) => db.collection("cards").doc(userId).collection(userId);
 
@@ -70,13 +73,30 @@ class CardDataSourceImpl extends CardDataSource {
     }
   }
 
+  /// The percentage is recalculated from the spent value stored at this moment (product rule),
+  /// never from the one in memory.
   @override
   Future<void> updateCard( Map<String, dynamic> card ) async {
     try {
       final userId = utils.validateUser(moduleName);
-      await _cards(userId).doc(card["id"] as String).update(card);
+      final ref = _cards(userId).doc(card["id"] as String);
+
+      await db.runTransaction<void>(( transaction ) async {
+        final data = ( await transaction.get(ref) ).data();
+        if ( data == null ) {
+          throw GeneralException(notFoundKey);
+        }
+
+        final limit = ( card["value_limit"] ?? data["value_limit"] ) as int;
+        transaction.update(ref, {
+          ...card,
+          "percentage": ReleaseBalanceCalculator.usedPercentage(data["value_spent"] as int, limit),
+        });
+      });
 
     } on UnauthorizedException {
+      rethrow;
+    } on GeneralException {
       rethrow;
     } on FirebaseException catch (e, st) {
       Session.crash.onError("updateCard_FirebaseException", error: e, stackTrace: st);
