@@ -235,6 +235,32 @@
       "releases_not_loaded": "Não foi possível carregar os últimos lançamentos."
     },
     "releases": {
+      "detail": {
+        "app_bar": "Lançamento",
+        "edit": "Editar lançamento",
+        "delete": "Excluir lançamento",
+        "unavailable": "Indisponível",
+        "load_error": "Não foi possível carregar o lançamento.",
+        "invoice_closed": "Esta compra está em uma fatura fechada ou paga: só a descrição e a categoria podem ser alteradas.",
+        "inactive": "A conta ou o cartão deste lançamento está inativo. Ative-o na Carteira para editar ou excluir.",
+        "investment": "Investimentos ainda não podem ser editados nem excluídos.",
+        "card_payment": "Pagamento registrado automaticamente no vencimento da fatura. Ele não pode ser alterado.",
+        "fields": {
+          "type": "Tipo",
+          "account": "Conta",
+          "card": "Cartão",
+          "origin": "De",
+          "destination": "Para",
+          "asset": "Ativo",
+          "category": "Categoria",
+          "payment": "Pagamento"
+        }
+      },
+      "edit_titles": {
+        "expense": "Editar despesa",
+        "revenue": "Editar receita",
+        "transfer": "Editar transferência"
+      },
       "list": {
         "app_bar": "Lançamentos",
         "month": "{month} de {year}",
@@ -255,7 +281,8 @@
         "expense": "Despesa",
         "revenue": "Receita",
         "transfer": "Transferência",
-        "investment": "Investimento"
+        "investment": "Investimento",
+        "card_payment": "Pagamento de fatura"
       },
       "amount": "Valor",
       "add_installments": "Adicionar parcelamento",
@@ -332,7 +359,8 @@
         "expense": "Registrar despesa",
         "revenue": "Registrar receita",
         "transfer": "Transferir valor",
-        "investment": "Registrar investimento"
+        "investment": "Registrar investimento",
+        "update": "Salvar alterações"
       }
     },
     "financial_score": {
@@ -785,6 +813,10 @@
       "title": "Sair da conta",
       "subtitle": "Deseja realmente sair da sua conta?"
     },
+    "delete_release": {
+      "title": "Excluir lançamento",
+      "subtitle": "Os valores voltam para a conta, o cartão e a categoria. Essa ação não pode ser desfeita."
+    },
     "delete_goal": {
       "title": "Excluir objetivo",
       "subtitle": "Deseja realmente excluir este objetivo? Essa ação não pode ser desfeita."
@@ -819,6 +851,12 @@
       "account_with_card_expense": "Não é possível desativar uma conta quando ela ou uma subconta tem cartão ativo com gasto. Quite o gasto do cartão antes.",
       "card_with_expense": "Não é possível excluir um cartão com gasto. Quite o valor gasto antes de excluir.",
       "card_inactive_account": "Não é possível ativar um cartão vinculado a uma conta inativa. Ative a conta primeiro.",
+      "release_changed": "Este lançamento foi alterado ou excluído. Atualize a tela e tente novamente.",
+      "release_not_editable": "Este lançamento não pode ser alterado.",
+      "release_inactive": "A conta ou o cartão do lançamento está inativo. Ative-o na Carteira e tente novamente.",
+      "release_invoice_closed": "A fatura desta compra já fechou: só a descrição e a categoria podem ser alteradas.",
+      "release_invoice_unavailable": "Não foi possível encontrar uma fatura aberta para este cartão.",
+      "release_edit_unavailable": "A conta, o cartão ou a categoria deste lançamento não está mais disponível.",
       "release_asset_not_found": "O ativo não foi encontrado. Atualize a tela e tente novamente.",
       "release_asset_coin_mismatch": "A moeda do ativo mudou. Atualize a tela e tente novamente.",
       "release_asset_position": "A venda é maior do que a posição atual do ativo. Atualize a tela e tente novamente.",
@@ -857,6 +895,8 @@
       "category_created": "Categoria criada com sucesso!",
       "category_updated": "Categoria atualizada com sucesso!",
       "category_deleted": "Categoria excluída com sucesso!",
+      "release_updated": "Lançamento alterado com sucesso!",
+      "release_deleted": "Lançamento excluído com sucesso!",
       "release_created_expense": "Despesa registrada com sucesso!",
       "release_created_revenue": "Receita registrada com sucesso!",
       "release_created_transfer": "Transferência registrada com sucesso!",

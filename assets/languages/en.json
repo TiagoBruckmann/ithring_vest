@@ -235,6 +235,32 @@
       "releases_not_loaded": "Could not load the last releases."
     },
     "releases": {
+      "detail": {
+        "app_bar": "Transaction",
+        "edit": "Edit transaction",
+        "delete": "Delete transaction",
+        "unavailable": "Unavailable",
+        "load_error": "The transaction could not be loaded.",
+        "invoice_closed": "This purchase is in a closed or paid invoice: only the description and the category can be changed.",
+        "inactive": "The account or card of this transaction is inactive. Activate it in the Wallet to edit or delete.",
+        "investment": "Investments cannot be edited or deleted yet.",
+        "card_payment": "Payment registered automatically on the due date of the invoice. It cannot be changed.",
+        "fields": {
+          "type": "Type",
+          "account": "Account",
+          "card": "Card",
+          "origin": "From",
+          "destination": "To",
+          "asset": "Asset",
+          "category": "Category",
+          "payment": "Payment"
+        }
+      },
+      "edit_titles": {
+        "expense": "Edit expense",
+        "revenue": "Edit revenue",
+        "transfer": "Edit transfer"
+      },
       "list": {
         "app_bar": "Releases",
         "month": "{month} {year}",
@@ -255,7 +281,8 @@
         "expense": "Expense",
         "revenue": "Revenue",
         "transfer": "Transfer",
-        "investment": "Investment"
+        "investment": "Investment",
+        "card_payment": "Invoice payment"
       },
       "amount": "Amount",
       "add_installments": "Add installments",
@@ -332,7 +359,8 @@
         "expense": "Register expense",
         "revenue": "Register revenue",
         "transfer": "Transfer amount",
-        "investment": "Register investment"
+        "investment": "Register investment",
+        "update": "Save changes"
       }
     },
     "financial_score": {
@@ -785,6 +813,10 @@
       "title": "Sign out",
       "subtitle": "Do you really want to sign out of your account?"
     },
+    "delete_release": {
+      "title": "Delete transaction",
+      "subtitle": "The amounts go back to the account, card and category. This action cannot be undone."
+    },
     "delete_goal": {
       "title": "Delete goal",
       "subtitle": "Do you really want to delete this goal? This action cannot be undone."
@@ -819,6 +851,12 @@
       "account_with_card_expense": "An account cannot be deactivated while it or one of its sub-accounts has an active card with spending. Pay off the card spending first.",
       "card_with_expense": "A card with spending cannot be deleted. Pay off the spent amount first.",
       "card_inactive_account": "A card linked to an inactive account cannot be activated. Activate the account first.",
+      "release_changed": "This transaction was changed or deleted. Refresh the screen and try again.",
+      "release_not_editable": "This transaction cannot be changed.",
+      "release_inactive": "The account or card of the transaction is inactive. Activate it in the Wallet and try again.",
+      "release_invoice_closed": "The invoice of this purchase is already closed: only the description and the category can be changed.",
+      "release_invoice_unavailable": "No open invoice was found for this card.",
+      "release_edit_unavailable": "The account, card or category of this transaction is no longer available.",
       "release_asset_not_found": "The asset was not found. Refresh the screen and try again.",
       "release_asset_coin_mismatch": "The currency of the asset changed. Refresh the screen and try again.",
       "release_asset_position": "The sale is greater than the current asset position. Refresh the screen and try again.",
@@ -857,6 +895,8 @@
       "category_created": "Category created successfully!",
       "category_updated": "Category updated successfully!",
       "category_deleted": "Category deleted successfully!",
+      "release_updated": "Transaction updated successfully!",
+      "release_deleted": "Transaction deleted successfully!",
       "release_created_expense": "Expense registered successfully!",
       "release_created_revenue": "Revenue registered successfully!",
       "release_created_transfer": "Transfer registered successfully!",

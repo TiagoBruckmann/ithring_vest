@@ -19,26 +19,29 @@ abstract final class ReleaseBalanceCalculator {
   /// Balance shown in "balance after the release": the available limit of the card for an expense
   /// paid with credit, otherwise the balance of the account. It may be negative (allowed, with a
   /// visual warning). Without the account or card, there is nothing to show (null). An investment
-  /// purchase leaves the account and a sale enters it ([operation]).
+  /// purchase leaves the account and a sale enters it ([operation]). When a release is being edited,
+  /// [restoredAmount] is what undoing it gives back to that account or limit.
   static int? balanceAfter({
     required ReleaseTypeEnum type,
     required int amount,
     AccountEntity? account,
     CardEntity? card,
     InvestmentOperationEnum operation = InvestmentOperationEnum.buy,
+    int restoredAmount = 0,
   }) {
     if ( type.isExpense && card != null ) {
-      return card.valueLimitInCents - card.valueSpentInCents - amount;
+      return card.valueLimitInCents - card.valueSpentInCents + restoredAmount - amount;
     }
 
     if ( account == null ) {
       return null;
     }
 
+    final balance = account.amountInCents + restoredAmount;
     return switch ( type ) {
-      ReleaseTypeEnum.revenue => account.amountInCents + amount,
-      ReleaseTypeEnum.expense || ReleaseTypeEnum.transfer => account.amountInCents - amount,
-      ReleaseTypeEnum.investment => operation.isBuy ? account.amountInCents - amount : account.amountInCents + amount,
+      ReleaseTypeEnum.revenue => balance + amount,
+      ReleaseTypeEnum.expense || ReleaseTypeEnum.transfer || ReleaseTypeEnum.cardPayment => balance - amount,
+      ReleaseTypeEnum.investment => operation.isBuy ? balance - amount : balance + amount,
     };
   }
 }

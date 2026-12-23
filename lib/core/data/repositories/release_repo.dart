@@ -8,6 +8,8 @@ import 'package:ithring_vest/core/domain/failures/failure.dart';
 
 abstract class ReleaseRepo {
   Future<Either<Failure, ReleaseEntity>> createRelease( ReleaseEntity release );
+  Future<Either<Failure, void>> updateRelease( ReleaseEntity previous, ReleaseEntity release );
+  Future<Either<Failure, void>> deleteRelease( ReleaseEntity release );
   Future<Either<Failure, List<ReleaseEntity>>> getLastReleases( int limit );
   Future<Either<Failure, List<ReleaseEntity>>> getMonthReleases({ required String monthKey, required int limit, ReleaseEntity? startAfter });
   Future<Either<Failure, List<ReleaseEntity>>> getMonthInvestments( String monthKey );
@@ -24,6 +26,26 @@ class ReleaseRepoImpl implements ReleaseRepo {
       final model = ReleaseModel.fromEntity(release);
       await _dataSource.createRelease(model);
       return right(model);
+    } catch (e) {
+      return left(ExceptionMapper.toFailure(e));
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> updateRelease( ReleaseEntity previous, ReleaseEntity release ) async {
+    try {
+      await _dataSource.updateRelease(ReleaseModel.fromEntity(previous), ReleaseModel.fromEntity(release));
+      return right(null);
+    } catch (e) {
+      return left(ExceptionMapper.toFailure(e));
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> deleteRelease( ReleaseEntity release ) async {
+    try {
+      await _dataSource.deleteRelease(ReleaseModel.fromEntity(release));
+      return right(null);
     } catch (e) {
       return left(ExceptionMapper.toFailure(e));
     }

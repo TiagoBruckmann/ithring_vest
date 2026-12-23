@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/releases/release_mobx.dart';
+import 'package:ithring_vest/core/routes/paths/releases_path.dart';
 import 'package:ithring_vest/design_system/widgets/release_tile_widget.dart';
+import 'package:ithring_vest/session.dart';
 
 /// "Last transactions" of the dashboard: loading, empty, failure and the list.
 class LastReleasesWidget extends StatelessWidget {
@@ -44,7 +46,11 @@ class LastReleasesWidget extends StatelessWidget {
           children: [
 
             for ( final release in releases )
-              ReleaseTileWidget(release: release, isHidden: isHidden),
+              ReleaseTileWidget(
+                release: release,
+                isHidden: isHidden,
+                onTap: () => Session.navigation.push(ReleasesPath().releaseDetail, object: release),
+              ),
 
           ],
         );

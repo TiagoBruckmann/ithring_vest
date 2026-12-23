@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
+import 'package:ithring_vest/core/domain/entities/release_entity.dart';
 import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
+import 'package:ithring_vest/core/routes/paths/releases_path.dart';
 import 'package:ithring_vest/design_system/widgets/toast_widget.dart';
 import 'package:ithring_vest/design_system/widgets/verify_connection_widget.dart';
 import 'package:ithring_vest/modules/releases/app/cubit/release_list_cubit.dart';
 import 'package:ithring_vest/modules/releases/app/widgets/release_day_list_widget.dart';
 import 'package:ithring_vest/modules/releases/app/widgets/release_month_selector_widget.dart';
+import 'package:ithring_vest/session.dart';
 
 /// Every release of a budget month, grouped by day and loaded 15 at a time ("see all" of the
 /// dashboard). Opens with the values hidden when they were hidden in the dashboard.
@@ -83,6 +86,14 @@ class _ReleasesBody extends StatelessWidget {
   final bool isHidden;
   const _ReleasesBody({ required this.state, required this.cubit, required this.isHidden });
 
+  /// The detail returns true when the release was changed or deleted.
+  Future<void> _open( ReleaseEntity release ) async {
+    final hasChanged = await Session.navigation.push(ReleasesPath().releaseDetail, object: release);
+    if ( hasChanged == true ) {
+      await cubit.refresh();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
 
@@ -145,6 +156,7 @@ class _ReleasesBody extends StatelessWidget {
       loadMoreFailed: state.loadMoreFailed,
       onLoadMore: cubit.loadMore,
       onRetry: cubit.retryLoadMore,
+      onOpen: _open,
       onRefresh: cubit.refresh,
     );
   }

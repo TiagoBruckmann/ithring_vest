@@ -20,6 +20,9 @@ class ReleaseBalancePreviewWidget extends StatelessWidget {
   final Color color;
   final AccountEntity? account;
   final CardEntity? card;
+
+  /// What undoing the release being edited gives back (zero for a new release).
+  final int restoredAmount;
   const ReleaseBalancePreviewWidget({
     super.key,
     required this.type,
@@ -29,6 +32,7 @@ class ReleaseBalancePreviewWidget extends StatelessWidget {
     required this.color,
     this.account,
     this.card,
+    this.restoredAmount = 0,
   });
 
   @override
@@ -44,7 +48,7 @@ class ReleaseBalancePreviewWidget extends StatelessWidget {
           decimalSeparator: coin.decimalSeparator,
         );
 
-        final balance = ReleaseBalanceCalculator.balanceAfter(type: type, amount: amount, account: account, card: card, operation: operation);
+        final balance = ReleaseBalanceCalculator.balanceAfter(type: type, amount: amount, account: account, card: card, operation: operation, restoredAmount: restoredAmount);
         if ( balance == null ) {
           return const SizedBox.shrink();
         }

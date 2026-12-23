@@ -18,7 +18,7 @@ class ReleaseTypeTabsWidget extends StatelessWidget {
       spacing: 8,
       children: [
 
-        for ( final type in ReleaseTypeEnum.values )
+        for ( final type in ReleaseTypeEnum.formTypes )
           Expanded(
             child: _TypeTab(
               type: type,

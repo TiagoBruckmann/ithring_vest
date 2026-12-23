@@ -35,6 +35,8 @@ import 'package:ithring_vest/core/data/datasource/financial_health_data_source.d
     as _i815;
 import 'package:ithring_vest/core/data/datasource/goal_data_source.dart'
     as _i388;
+import 'package:ithring_vest/core/data/datasource/invoice_data_source.dart'
+    as _i927;
 import 'package:ithring_vest/core/data/datasource/monthly_summary_local_data_source.dart'
     as _i991;
 import 'package:ithring_vest/core/data/datasource/payment_method_data_source.dart'
@@ -62,6 +64,7 @@ import 'package:ithring_vest/core/data/repositories/coin_repo.dart' as _i812;
 import 'package:ithring_vest/core/data/repositories/financial_health_repo.dart'
     as _i192;
 import 'package:ithring_vest/core/data/repositories/goal_repo.dart' as _i893;
+import 'package:ithring_vest/core/data/repositories/invoice_repo.dart' as _i162;
 import 'package:ithring_vest/core/data/repositories/monthly_summary_repo.dart'
     as _i539;
 import 'package:ithring_vest/core/data/repositories/payment_method_repo.dart'
@@ -119,6 +122,8 @@ import 'package:ithring_vest/core/domain/usecases/financial_health_history_use_c
 import 'package:ithring_vest/core/domain/usecases/financial_health_use_case.dart'
     as _i726;
 import 'package:ithring_vest/core/domain/usecases/goal_use_case.dart' as _i80;
+import 'package:ithring_vest/core/domain/usecases/invoice_use_case.dart'
+    as _i591;
 import 'package:ithring_vest/core/domain/usecases/payment_method_use_case.dart'
     as _i1043;
 import 'package:ithring_vest/core/domain/usecases/quote_use_case.dart' as _i809;
@@ -147,6 +152,8 @@ import 'package:ithring_vest/modules/releases/app/cubit/brokerage_import_cubit.d
     as _i487;
 import 'package:ithring_vest/modules/releases/app/cubit/brokerage_import_data_loader.dart'
     as _i464;
+import 'package:ithring_vest/modules/releases/app/cubit/release_detail_cubit.dart'
+    as _i511;
 import 'package:ithring_vest/modules/releases/app/cubit/release_form_cubit.dart'
     as _i528;
 import 'package:ithring_vest/modules/releases/app/cubit/release_form_data_loader.dart'
@@ -190,6 +197,10 @@ extension GetItInjectableX on _i174.GetIt {
         ));
     gh.factory<_i372.FirebaseUtils>(
         () => _i372.FirebaseUtilsImpl(gh<_i59.FirebaseAuth>()));
+    gh.factory<_i927.InvoiceDataSource>(() => _i927.InvoiceDataSourceImpl(
+          gh<_i974.FirebaseFirestore>(),
+          gh<_i372.FirebaseUtils>(),
+        ));
     gh.factory<_i417.BrokerageNoteDataSource>(
         () => _i417.BrokerageNoteDataSourceImpl(
               gh<_i974.FirebaseFirestore>(),
@@ -269,6 +280,8 @@ extension GetItInjectableX on _i174.GetIt {
         ));
     gh.factory<_i527.TypeAccountUseCase>(
         () => _i527.TypeAccountUseCase(gh<_i902.TypeAccountRepo>()));
+    gh.factory<_i162.InvoiceRepo>(
+        () => _i162.InvoiceRepoImpl(gh<_i927.InvoiceDataSource>()));
     gh.factory<_i390.CardDataSource>(() => _i390.CardDataSourceImpl(
           gh<_i974.FirebaseFirestore>(),
           gh<_i372.FirebaseUtils>(),
@@ -302,6 +315,10 @@ extension GetItInjectableX on _i174.GetIt {
         ));
     gh.factory<_i719.ReleaseListCubit>(() => _i719.ReleaseListCubit(
           gh<_i402.ReleaseUseCase>(),
+          gh<_i729.AppClock>(),
+        ));
+    gh.factory<_i591.InvoiceUseCase>(() => _i591.InvoiceUseCase(
+          gh<_i162.InvoiceRepo>(),
           gh<_i729.AppClock>(),
         ));
     gh.factory<_i1043.PaymentMethodUseCase>(
@@ -400,6 +417,12 @@ extension GetItInjectableX on _i174.GetIt {
           gh<_i464.BrokerageImportDataLoader>(),
           gh<_i836.DocumentPicker>(),
         ));
+    gh.factory<_i511.ReleaseDetailCubit>(() => _i511.ReleaseDetailCubit(
+          gh<_i402.ReleaseUseCase>(),
+          gh<_i591.InvoiceUseCase>(),
+          gh<_i999.CategoryUseCase>(),
+          gh<_i324.ReleaseFormDataLoader>(),
+        ));
     gh.lazySingleton<_i477.UserMobx>(() => _i477.UserMobx(
           gh<_i33.AccountMobx>(),
           gh<_i992.CategoryMobx>(),
@@ -411,19 +434,20 @@ extension GetItInjectableX on _i174.GetIt {
           gh<_i712.FinancialHealthMobx>(),
           gh<_i618.AuthUseCase>(),
         ));
-    gh.factory<_i528.ReleaseFormCubit>(() => _i528.ReleaseFormCubit(
-          gh<_i402.ReleaseUseCase>(),
-          gh<_i324.ReleaseFormDataLoader>(),
-          gh<_i999.CategoryUseCase>(),
-          gh<_i809.QuoteUseCase>(),
-          gh<_i729.AppClock>(),
-        ));
     gh.factory<_i706.RegisterCubit>(() => _i706.RegisterCubit(
           gh<_i999.CategoryUseCase>(),
           gh<_i618.AuthUseCase>(),
           gh<_i912.CoinUseCase>(),
           gh<_i25.UserUseCase>(),
           gh<_i477.UserMobx>(),
+        ));
+    gh.factory<_i528.ReleaseFormCubit>(() => _i528.ReleaseFormCubit(
+          gh<_i402.ReleaseUseCase>(),
+          gh<_i324.ReleaseFormDataLoader>(),
+          gh<_i999.CategoryUseCase>(),
+          gh<_i809.QuoteUseCase>(),
+          gh<_i591.InvoiceUseCase>(),
+          gh<_i729.AppClock>(),
         ));
     gh.factory<_i1023.LoginCubit>(() => _i1023.LoginCubit(
           gh<_i618.AuthUseCase>(),

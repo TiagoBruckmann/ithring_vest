@@ -77,6 +77,13 @@ class ReleaseFormReadyState extends ReleaseFormState {
   /// asset or the currency changes.
   final bool isAssetAmountEdited;
 
+  /// Release being edited; null for a new one.
+  final ReleaseEntity? editing;
+
+  /// The purchase being edited is in an invoice closed or paid: only the description and the
+  /// category can change.
+  final bool isInvoiceClosed;
+
   const ReleaseFormReadyState({
     required this.type,
     required this.date,
@@ -101,7 +108,23 @@ class ReleaseFormReadyState extends ReleaseFormState {
     this.isLoadingRate = false,
     this.isCategoryAmountEdited = false,
     this.isAssetAmountEdited = false,
+    this.editing,
+    this.isInvoiceClosed = false,
   });
+
+  /// What undoing the release being edited gives back to the selected account or card limit.
+  int get restoredAmount {
+    final editing = this.editing;
+    if ( editing == null ) {
+      return 0;
+    }
+
+    if ( isCredit ) {
+      return ( editing.cardId == card?.id ) ? editing.cardDelta : 0;
+    }
+
+    return -( editing.accountDeltas[account?.id] ?? 0 );
+  }
 
   /// An expense paid with credit charges a card instead of an account.
   bool get isCredit => type.isExpense && ( paymentMethod?.isCredit ?? false );
@@ -228,6 +251,8 @@ class ReleaseFormReadyState extends ReleaseFormState {
       isLoadingRate: isLoadingRate ?? this.isLoadingRate,
       isCategoryAmountEdited: isCategoryAmountEdited ?? this.isCategoryAmountEdited,
       isAssetAmountEdited: isAssetAmountEdited ?? this.isAssetAmountEdited,
+      editing: editing,
+      isInvoiceClosed: isInvoiceClosed,
     );
   }
 
@@ -317,6 +342,8 @@ class ReleaseFormReadyState extends ReleaseFormState {
     isLoadingRate,
     isCategoryAmountEdited,
     isAssetAmountEdited,
+    editing,
+    isInvoiceClosed,
   ];
 }
 
@@ -324,6 +351,15 @@ class ReleaseFormReadyState extends ReleaseFormState {
 class ReleaseFormSuccessState extends ReleaseFormState {
   final String message;
   const ReleaseFormSuccessState( this.message );
+
+  @override
+  List<Object?> get props => [message];
+}
+
+/// The release cannot be edited (e.g. its account is inactive): the page shows the message and closes.
+class ReleaseFormUnavailableState extends ReleaseFormState {
+  final String message;
+  const ReleaseFormUnavailableState( this.message );
 
   @override
   List<Object?> get props => [message];

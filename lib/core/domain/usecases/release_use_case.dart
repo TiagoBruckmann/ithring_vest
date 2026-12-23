@@ -58,6 +58,36 @@ class ReleaseUseCase {
     return _repo.createRelease(release);
   }
 
+  /// Replaces [previous] by [release]: the old effects are undone and the new ones applied together.
+  /// The kind is fixed; investments and imported notes are not edited (product rule).
+  Future<Either<Failure, void>> updateRelease( ReleaseEntity previous, ReleaseEntity release ) async {
+    if ( !previous.type.isEditable || release.type != previous.type || release.id != previous.id ) {
+      return left(BusinessRuleFailure("toast.error.release_not_editable"));
+    }
+
+    final error = _validate(release, null);
+    if ( error != null ) {
+      return left(BusinessRuleFailure(error));
+    }
+
+    await _invalidatePastMonth(previous);
+    if ( release.monthKey != previous.monthKey ) {
+      await _invalidatePastMonth(release);
+    }
+
+    return _repo.updateRelease(previous, release);
+  }
+
+  /// Deletes the release and undoes its effects on the balances.
+  Future<Either<Failure, void>> deleteRelease( ReleaseEntity release ) async {
+    if ( !release.type.isEditable ) {
+      return left(BusinessRuleFailure("toast.error.release_not_editable"));
+    }
+
+    await _invalidatePastMonth(release);
+    return _repo.deleteRelease(release);
+  }
+
   /// An expense, revenue or investment dated in a past month changes the analysis of that month,
   /// so its cached summary is discarded and read again. Transfers are not in the analysis.
   /// Done before saving: if the release fails, the worst case is reading the month again; the
@@ -90,6 +120,8 @@ class ReleaseUseCase {
       ReleaseTypeEnum.revenue => _validateRevenue(release),
       ReleaseTypeEnum.transfer => _validateTransfer(release),
       ReleaseTypeEnum.investment => _validateInvestment(release, asset),
+      // Registered on the due date of the invoice, outside the app.
+      ReleaseTypeEnum.cardPayment => "toast.error.release_not_editable",
     };
   }
 

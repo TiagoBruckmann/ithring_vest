@@ -14,6 +14,7 @@ class ReleaseDayListWidget extends StatefulWidget {
   final bool loadMoreFailed;
   final VoidCallback onLoadMore;
   final VoidCallback onRetry;
+  final ValueChanged<ReleaseEntity> onOpen;
   final Future<void> Function() onRefresh;
   const ReleaseDayListWidget({
     super.key,
@@ -23,6 +24,7 @@ class ReleaseDayListWidget extends StatefulWidget {
     required this.loadMoreFailed,
     required this.onLoadMore,
     required this.onRetry,
+    required this.onOpen,
     required this.onRefresh,
   });
 
@@ -109,7 +111,12 @@ class _ReleaseDayListWidgetState extends State<ReleaseDayListWidget> {
             _DayHeader(day: day),
 
             for ( final release in releases )
-              ReleaseTileWidget(release: release, isHidden: widget.isHidden, showDate: false),
+              ReleaseTileWidget(
+                release: release,
+                isHidden: widget.isHidden,
+                showDate: false,
+                onTap: () => widget.onOpen(release),
+              ),
 
           ],
 
