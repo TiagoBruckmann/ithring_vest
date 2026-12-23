@@ -29,8 +29,9 @@ Para telas geradas a partir de prints, siga a seção 9 do `AGENTS.md` e use os 
   esquema de dados do Firestore, coleções padrão populadas pelo `ithring_vest_liquibase`,
   cálculo/arredondamento/conversão de moeda, cotação (AwesomeAPI), pontuação de saúde financeira,
   hierarquia de contas, autenticação, App Check, `android/` e `ios/`.
-- **Firestore Security Rules não estão no repositório** (ficam só no console do Firebase). Se uma mudança exigir
-  ajuste de regra, **escreva a regra sugerida na resposta** e avise que o usuário precisa aplicá-la no console.
+- **Firestore Security Rules não são versionadas** (valem as do console do Firebase); a cópia local é o `firestore.rules`
+  (ignorado pelo git). Se uma mudança exigir ajuste de regra, **atualize o `firestore.rules`** e **mencione na resposta
+  final** o que mudou, para o usuário publicar no console.
 - **Coleções padrão** (`coins`, `default_type_accounts`, `default_categories`, `payment_methods` e afins) são mantidas pelo
   repositório `ithring_vest_liquibase`. O app só lê. Se uma tarefa precisar de dado novo nelas, descreva a
   migration necessária e avise que ela deve ser feita no outro repositório.

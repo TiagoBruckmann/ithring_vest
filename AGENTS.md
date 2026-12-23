@@ -20,7 +20,7 @@ Fica na **raiz** do projeto.
 
 - **Stack:** Flutter 3.47.5 / Dart 3.13.4 (DevTools 2.60.0) · MobX (estado global) + Cubit (estado local) · Firebase (Firestore, Auth, Performance, Crashlytics, Analytics, App Check, Storage) · OneSignal · `go_router` · `get_it` + `injectable` · `http` · `fpdart` · `file_picker` + `pdfrx` (leitura das notas de corretagem).
 - **Repositórios:** `ithring_vest` (este app) e `ithring_vest_liquibase` (dados padrão e migrations, rodado manualmente pelo dono do projeto).
-- **Sem back-end próprio e sem Cloud Functions.** Toda regra de negócio roda no app; Security Rules ficam no console do Firebase.
+- **Sem API própria e sem Cloud Functions.** As regras das ações do usuário rodam no app; rotinas agendadas (categorias na virada do mês, débito da fatura) ficarão em Lambdas planejadas, fora deste repositório; Security Rules ficam no console do Firebase.
 - **Domínio sensível:** dados financeiros. Segurança e precisão numérica vêm antes de velocidade.
 
 ---
@@ -128,6 +128,7 @@ Em caso de ambiguidade que afete regra de negócio, segurança ou dados financei
 - Tratar loading, sucesso, vazio e erro; verificar `context.mounted` e `isClosed` após `await`.
 - Criar ou atualizar testes junto com o código (veja `testing.instructions.md`).
 - Lembrar de rodar `build_runner` quando alterar código anotado.
+- Quando uma mudança exigir ajuste nas Firestore Security Rules, atualizar o `firestore.rules` (cópia local, ignorada pelo git) e mencionar na resposta final o que mudou, para o usuário publicar no console.
 
 ### ⚠️ Pergunte antes
 

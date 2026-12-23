@@ -16,7 +16,7 @@ Funcionalidades principais (detalhes e regras de negócio em `docs/product-conte
 Por ser um app **financeiro**, segurança, precisão numérica e privacidade têm prioridade sobre conveniência.
 
 **Stack:** Flutter 3.47.5 / Dart 3.13.4 (DevTools 2.60.0) · MobX + Cubit · Firebase (Firestore, Authentication, Performance, Crashlytics, Analytics, App Check, Storage) · OneSignal · `fpdart` · `file_picker` + `pdfrx` (notas de corretagem, lidas só no aparelho) · GitHub Actions.
-**Não há back-end próprio nem Cloud Functions.** Dados padrão e migrations vêm do repositório `ithring_vest_liquibase`.
+**Não há API própria nem Cloud Functions** (rotinas agendadas ficarão em Lambdas planejadas, fora deste repositório; veja `product-context.md` §9). Dados padrão e migrations vêm do repositório `ithring_vest_liquibase`.
 
 ---
 
@@ -332,7 +332,7 @@ abstract class _QuoteMobx with Store {
   - URL e chave (opcional) da AwesomeAPI via `--dart-define` (`AWESOME_API_URL`, `AWESOME_API_KEY`) em `EnvSettings`; nunca hardcoded. O DataSource é o `QuoteDataSource` (`core/data/datasource/quote_data_source.dart`).
   - Cotações ficam só em memória no `QuoteMobx` (TTL de 1h, veja `product-context.md`); **não** busque cotação a cada abertura de tela. Telas leem `QuoteMobx.snapshot`; a busca acontece no `UserMobx.loadUserData`.
   - Toda conversão passa pelo `QuoteSnapshot.convert` / `QuoteConverter` (inteiro escalado, `BigInt`, half-even). Não converta na UI nem com `double`.
-- **Sem back-end e sem Cloud Functions:** toda regra roda no app. Por isso regras críticas (saldo, transferência, exclusão de conta com saldo) precisam de validação no app **e** de regra correspondente no Firestore Security Rules sempre que possível.
+- **Sem API própria e sem Cloud Functions:** as regras das ações do usuário rodam no app (rotinas agendadas ficarão em Lambdas). Por isso regras críticas (saldo, transferência, exclusão de conta com saldo) precisam de validação no app **e** de regra correspondente no Firestore Security Rules sempre que possível.
 
 ---
 
@@ -344,11 +344,12 @@ abstract class _QuoteMobx with Store {
   - dados do usuário: `<coleção>/{uid}/{uid}/{docId}` (ex.: `accounts`, `cards`);
   - categorias por período: `categories/{date}/{uid}/{docId}`;
   - lançamentos por período: `releases/{yyyy-MM}/{uid}/{docId}` (mês local da data do lançamento);
+  - faturas dos cartões: `invoices/{uid}/{uid}/{cardId}_{yyyy-MM}` (mês do vencimento; contrato com a Lambda em `product-context.md` §6.1);
   - perfil: `users/{uid}`;
   - notas de corretagem importadas: `brokerage_notes/{uid}/{uid}/{id}` (id determinístico, sem edição nem exclusão);
   - coleções padrão (somente leitura no app, mantidas pelo `ithring_vest_liquibase`): `coins`, `default_type_accounts`, `default_categories`, `payment_methods` (forma de pagamento das despesas).
 - Nova coleção, campo ou mudança de forma de documento = **mudança de esquema**: pergunte antes e diga se exige migration no liquibase. O app **ainda não foi lançado** (não há dados reais), então hoje não é preciso compatibilidade retroativa; depois do lançamento, passa a ser obrigatória.
-- **Security Rules não estão no repositório.** Quando uma mudança precisar de regra nova, escreva a regra sugerida na resposta para o usuário aplicar no console.
+- **Security Rules não estão no repositório.** Quando uma mudança precisar de regra nova, atualize o `firestore.rules` (cópia local, ignorada pelo git) e mencione na resposta final o que mudou, para o usuário publicar no console.
 - Acesso ao Firestore **somente** em `core/data/datasource`.
 - **Online-only**: não dependa de cache offline; trate indisponibilidade de rede com `Failure` e UI adequada (retry, mensagem clara; veja `ConnectionMobx` e `verify_connection_widget`).
 - Use **`Future`** (`get()`) sempre. **Não** use `snapshots()` / `Stream` de Firestore.

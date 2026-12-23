@@ -128,13 +128,14 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 - Tela de registro (módulo `releases`, item "Lançamento" da bottom bar) com as abas **Despesa, Receita,
   Transferência e Investimento**.
 - Documentos em `releases/{yyyy-MM}/{uid}/{id}`, no **mês local da data do lançamento** (mesma regra das categorias).
-  Campos: `type` (`expense`/`revenue`/`transfer`/`investment`), `description`, `amount` (int ×100, moeda da origem), `date` (ISO
+  Campos: `type` (`expense`/`revenue`/`transfer`/`investment`/`card_payment`), `description`, `amount` (int ×100, moeda da origem), `date` (ISO
   UTC), `account_id`, `card_id`, `category_id`, `payment_method_id`, `destination_account_id`,
   `destination_amount`, moeda da origem (`coin_*`) e do destino (`destination_coin_*`), `category_amount` (int ×100,
   valor somado na categoria, na moeda dela; 0 na transferência) e moeda da categoria (`category_coin_*`, vazia na
   transferência).
 - Efeitos, gravados numa **Transaction** junto com o lançamento:
-  - despesa no **crédito**: soma no `value_spent` do cartão (a conta não muda);
+  - despesa no **crédito**: soma no `value_spent` do cartão e no `amount` da fatura aberta (`invoice_id`, §6.1); a conta
+    não muda;
   - demais despesas: subtrai do saldo da conta;
   - receita: soma no saldo da conta;
   - despesa e receita somam o `category_amount` no `value_spent` da **categoria do mês da data** (e recalculam o
@@ -160,8 +161,17 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
   - O saldo da conta / gasto do cartão continua na moeda do lançamento.
 - **Forma de pagamento** só na despesa, vinda da coleção `payment_methods`; receita e transferência não têm forma de
   pagamento.
-- Parcelamento, recorrência e agendamento aparecem como "em breve". Não há edição nem exclusão de lançamentos
-  _(em aberto: desfazer os efeitos nos saldos)_.
+- Parcelamento, recorrência e agendamento aparecem como "em breve".
+- **Detalhe, edição e exclusão** (toque no lançamento, no dashboard ou na tela "Lançamentos"): só **despesa, receita e
+  transferência**. Investimentos (manuais ou de nota importada) e pagamento de fatura só são exibidos.
+  - A edição usa o mesmo formulário; o **tipo é fixo**. A exclusão pede confirmação.
+  - Uma única **Transaction** lê o lançamento gravado (nunca a cópia em memória), desfaz o efeito antigo e aplica o novo
+    em conta, cartão, fatura e categoria (`ReleaseEffects`); se ele não existir mais, a alteração é recusada.
+  - Data em outro mês: o documento muda de pasta (mesmo id) e as categorias dos dois meses são ajustadas.
+  - **Compra no crédito em fatura fechada ou paga** (ou sem fatura conhecida): só a **descrição e a categoria** mudam; não
+    pode ser excluída.
+  - **Conta ou cartão inativo:** edição e exclusão bloqueadas, com mensagem pedindo para ativar.
+  - O `created_at` é mantido e `updated_at` é gravado; o resumo dos meses passados afetados sai do cache da análise.
 - O dashboard mostra os **5 lançamentos mais recentes do mês** ("Últimas transações"). Uma transferência entre
   moedas diferentes (comparadas pelo código ISO) mostra o **valor recebido** no destino e, abaixo, o valor enviado na
   moeda de origem; com os valores ocultos, aparece só o valor mascarado.
@@ -179,7 +189,8 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
     mostra "Tentar novamente" no fim e **não** repete o pedido sozinha.
   - **Seletor de mês** (‹ mês ›): abre no mês corrente; volta livremente; não avança além do mês corrente.
   - Abre com os valores **ocultos se estiverem ocultos no dashboard**, e tem o próprio botão de mostrar/ocultar.
-  - É aberta por cima do dashboard (com voltar e sem bottom bar); toque no lançamento ainda não faz nada (não há edição).
+  - É aberta por cima do dashboard (com voltar e sem bottom bar); o toque abre o detalhe, e a lista é recarregada se o
+    lançamento foi alterado ou excluído.
 - **Aba Investimento** (compra e venda de um ativo já cadastrado; criar o ativo continua na Carteira):
   - o **ativo** é uma conta de investimento ativa (`is_investment_account`), com `amount` = **valor aplicado** (custo,
     moeda do ativo) e `qtd_stock` = quantidade; o dinheiro sai/entra numa **conta comum obrigatória** (nunca outra
@@ -260,6 +271,8 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 ## 6. Cartões e categorias
 
 - Cartão de crédito com fatura, fechamento/vencimento e limite **já existe** neste repositório — reutilize.
+- **Pagamento da fatura** (planejado, fora do app): uma Lambda verifica todo dia os cartões que vencem na data e debita
+  a fatura da conta vinculada automaticamente. O app não faz esse débito. Veja o contrato na §6.1.
 - O **dia de fechamento precisa ser sempre antes do dia de vencimento** (fechamento < vencimento; dias de 1 a 28).
 - O cartão é vinculado a uma conta **pai ou independente** (o seletor não exibe as contas filhas) e usa a moeda dela.
   Na edição, um cartão já vinculado a uma conta filha mantém o vínculo (nunca é re-vinculado sem ação do usuário).
@@ -271,6 +284,8 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 - Bloquear/desbloquear cartão é **controle interno** do app. **Não há integração com bancos.**
 - **Não é permitido excluir** um cartão com gasto (`value_spent != 0`); o usuário vê uma mensagem com o motivo.
   A exclusão fica na edição do cartão, com confirmação.
+- A edição de conta e de cartão grava **só o que o usuário alterou** (conta) e nunca o `value_spent` (cartão, cujo
+  `percentage` é recalculado do gasto gravado no banco), para não desfazer um débito feito pela Lambda.
 - O nome do cartão fica fixo depois da criação (campo desabilitado na edição).
 - Ao editar um cartão de conta inativa, a conta vinculada é buscada entre as inativas; o cartão **nunca** é
   re-vinculado a outra conta sem ação do usuário.
@@ -278,6 +293,8 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
   o usuário vê uma mensagem pedindo para ativar a conta primeiro. O cartão bloqueado continua editável.
 - Limite de categoria é **mensal**; **não gera alertas**, mas altera as mensagens da saúde financeira.
 - Categorias de gasto: essenciais e não essenciais. Os documentos ficam por mês (`categories/{yyyy-MM}`), usando o mês **local** do usuário.
+- **Virada do mês** (planejado, fora do app): uma Lambda verifica e cadastra as categorias do novo mês. O app só lê; não
+  copia categorias de um mês para o outro.
 - **Planejamento** (item "Planejamento" da bottom bar, módulo `categories`): abas **Categorias** e **Objetivos** (§7.1).
   Abre na aba Categorias; `/categories?tab=goals` abre na aba Objetivos. A busca da AppBar só aparece na aba Categorias.
 - **Listagem de categorias** (aba "Categorias" do Planejamento): filtros Todas / Essenciais / Não essenciais / Receitas e
@@ -298,6 +315,24 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
   ícone ficam fixos depois da criação (a moeda não muda porque já pode haver gasto).
 - **Não é permitido excluir** uma categoria com gasto no mês (`value_spent != 0`); o usuário vê uma mensagem com o
   motivo. A exclusão fica na edição da categoria, com confirmação, e remove só o documento do mês corrente.
+
+### 6.1. Fatura do cartão (contrato entre o app e a Lambda)
+
+- Documento `invoices/{uid}/{uid}/{cardId}_{yyyy-MM}` (mês do **vencimento**): `id`, `card_id`, `month_key`,
+  `closing_date`, `due_date` (ISO UTC), `amount` (int ×100), moeda (`coin_*`), `status` (`open`/`paid`), `paid_at`,
+  `created_at` e `updated_at`.
+- "Fechada" não é gravado: vale a partir do dia de fechamento. Compra **no dia do fechamento** já entra na próxima fatura.
+- Toda compra no crédito entra na fatura **aberta no momento do registro**, mesmo com data antiga (o total de uma fatura
+  fechada nunca muda). O lançamento guarda o `invoice_id`; a fatura é criada na primeira compra.
+- O `value_spent` do cartão é a soma das faturas ainda não pagas (limite em uso). Mudar os dias do cartão só vale para as
+  faturas ainda não criadas.
+- **Lambda, no dia do vencimento, numa única transação** (e só se `status == open`): subtrai o `amount` do saldo da conta
+  vinculada (**mesmo sem saldo**, pode ficar negativo), subtrai do `value_spent` do cartão e recalcula o
+  `percentage`, marca `paid` e `paid_at` e cria em `releases/{yyyy-MM}/{uid}/{id da fatura}` um lançamento
+  `type: card_payment` com os mesmos campos obrigatórios da despesa (`account_id` = conta debitada, `card_id`,
+  `invoice_id`; `category_id` e `payment_method_id` vazios; `category_amount` 0). O id fixo impede o débito em dobro.
+- O app mostra o `card_payment` como "Pagamento de fatura", sem categoria, fora da análise e sem edição (as compras já
+  contaram nas categorias).
 
 ## 7. Saúde financeira
 
@@ -458,8 +493,9 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 
 ## 9. Infraestrutura
 
-- **Não há back-end próprio nem Cloud Functions.** Toda regra de negócio roda no app.
-- Firestore Rules existem para controle de acesso, mas ficam **só no console do Firebase** (não há arquivo no repositório). Regra sugerida para a exclusão de conta: permitir `delete` em `accounts/{uid}/{uid}/{id}` só quando `resource.data.amount == 0` (subcontas e cartões são validados só no app). Para a exclusão de cartão: permitir `delete` em `cards/{uid}/{uid}/{id}` só quando `resource.data.value_spent == 0`. Para a exclusão de categoria: permitir `delete` em `categories/{month}/{uid}/{id}` só quando `resource.data.value_spent == 0` (o nome único no mês é validado só no app). As regras de desativação de conta (desativação das subcontas, cartão com gasto) são validadas só no app. Para os lançamentos: `releases/{month}/{uid}/{id}` com `read` e `create` só para o próprio usuário e sem `update`/`delete` (não há edição nem exclusão); as validações de valor e de saldo ficam no app; se as regras de `releases` validarem a lista de campos, `category_amount`, `category_coin_*` e, nos investimentos, `operation`, `asset_account_id`, `asset_amount`, `asset_coin_*` e `quantity` precisam entrar (e `type` aceita `investment`). O lançamento de investimento atualiza `amount`, `qtd_stock` e `updated_at` da conta do ativo: se as regras de `accounts` limitarem os campos do `update`, `qtd_stock` precisa entrar. Contas de cripto gravam `crypto_ticker` (string, opcional, só no `create`): se as regras de `accounts` validarem a lista de campos, ele precisa entrar. Para a estratégia: o `update` de `users/{uid}` grava `financial_balance` (três números de 0 a 100 que somam 100) e `updated_at`; se as regras de `users` limitarem os campos ou validarem os valores, isso precisa entrar. Para os objetivos: `goals/{uid}/{uid}/{id}` com `read`, `create`, `update` e `delete` só para o próprio usuário (`target_amount` int > 0, `monthly_contribution` int ≥ 0, `importance` em `high`/`medium`/`low`, `name` string de 3 a 50 caracteres). Para o histórico da saúde financeira: `financial_health/{uid}/{uid}/{month}` com `read`, `create` e `update` só para o próprio usuário e **sem** `delete` (`matrix_version` int, `score` nulo ou int de 0 a 100, `data_confidence` int de 0 a 100). Para as configurações: o `update` de `users/{uid}` grava a moeda principal
+- **Não há API própria nem Cloud Functions:** as ações do usuário e os cálculos rodam no app. As rotinas agendadas ficarão
+  em **Lambdas** (planejadas, fora deste repositório): categorias na virada do mês e débito da fatura do cartão (§6).
+- Firestore Rules existem para controle de acesso, mas ficam **só no console do Firebase** (não há arquivo no repositório). Regra sugerida para a exclusão de conta: permitir `delete` em `accounts/{uid}/{uid}/{id}` só quando `resource.data.amount == 0` (subcontas e cartões são validados só no app). Para a exclusão de cartão: permitir `delete` em `cards/{uid}/{uid}/{id}` só quando `resource.data.value_spent == 0`. Para a exclusão de categoria: permitir `delete` em `categories/{month}/{uid}/{id}` só quando `resource.data.value_spent == 0` (o nome único no mês é validado só no app). As regras de desativação de conta (desativação das subcontas, cartão com gasto) são validadas só no app. Para os lançamentos: `releases/{month}/{uid}/{id}` com `read` e `create` só para o próprio usuário, e `update`/`delete` só quando o tipo gravado é `expense`, `revenue` ou `transfer` (`type` e `created_at` fixos; `card_payment` nunca é escrito pelo app); para as faturas, `invoices/{uid}/{uid}/{id}` com `read`, `create` (só `open`) e `update` do `amount` enquanto não estiver paga, sem `delete`; as validações de valor e de saldo ficam no app; se as regras de `releases` validarem a lista de campos, `category_amount`, `category_coin_*` e, nos investimentos, `operation`, `asset_account_id`, `asset_amount`, `asset_coin_*` e `quantity` precisam entrar (e `type` aceita `investment`). O lançamento de investimento atualiza `amount`, `qtd_stock` e `updated_at` da conta do ativo: se as regras de `accounts` limitarem os campos do `update`, `qtd_stock` precisa entrar. Contas de cripto gravam `crypto_ticker` (string, opcional, só no `create`): se as regras de `accounts` validarem a lista de campos, ele precisa entrar. Para a estratégia: o `update` de `users/{uid}` grava `financial_balance` (três números de 0 a 100 que somam 100) e `updated_at`; se as regras de `users` limitarem os campos ou validarem os valores, isso precisa entrar. Para os objetivos: `goals/{uid}/{uid}/{id}` com `read`, `create`, `update` e `delete` só para o próprio usuário (`target_amount` int > 0, `monthly_contribution` int ≥ 0, `importance` em `high`/`medium`/`low`, `name` string de 3 a 50 caracteres). Para o histórico da saúde financeira: `financial_health/{uid}/{uid}/{month}` com `read`, `create` e `update` só para o próprio usuário e **sem** `delete` (`matrix_version` int, `score` nulo ou int de 0 a 100, `data_confidence` int de 0 a 100). Para as configurações: o `update` de `users/{uid}` grava a moeda principal
 (`coin_acronym`, `coin_symbol`, `thousand_separator`, `decimal_separator`, `decimal_places` e `updated_at`) e, na
 exclusão da conta, `name`, `email` e `photo_url` vazios, `is_deleted == true`, `deleted_at` e `updated_at`; se as
 regras de `users` limitarem os campos, isso precisa entrar. Sugestão: negar qualquer `update` em `users/{uid}`
@@ -480,9 +516,9 @@ quando `resource.data.is_deleted == true`.
 ## 10. Estado atual
 
 - Coleção padrão `payment_methods` é usada pela forma de pagamento das despesas (só leitura no app).
-- Nenhum módulo está pronto de fato. Módulos existentes: `auth`, `dashboard`, `wallet`, `categories` (listagem, criação, edição do limite e exclusão), `releases` (registro de despesa, receita, transferência e investimento; tela "Lançamentos" com a lista paginada do mês; importação de notas de corretagem B3/SINACOR e Avenue), `analysis` (score, distribuição do mês com investimentos, estratégia e evolução de 6 meses), `financial_health` (tela de saúde financeira, matriz v1), `settings` (perfil, moeda principal, novidades, exclusão da conta e
+- Nenhum módulo está pronto de fato. Módulos existentes: `auth`, `dashboard`, `wallet`, `categories` (listagem, criação, edição do limite e exclusão), `releases` (registro de despesa, receita, transferência e investimento; edição e exclusão, exceto investimentos; faturas dos cartões; tela "Lançamentos" com a lista paginada do mês; importação de notas de corretagem B3/SINACOR e Avenue), `analysis` (score, distribuição do mês com investimentos, estratégia e evolução de 6 meses), `financial_health` (tela de saúde financeira, matriz v1), `settings` (perfil, moeda principal, novidades, exclusão da conta e
 logout; suporte, política de privacidade e termos de uso em breve); os objetivos financeiros ficam no módulo `categories` (aba Objetivos do Planejamento).
-- Ainda não implementados: relatório de IR para a declaração, opções/exercício/vencimento na importação de notas, edição/exclusão de lançamentos, parcelamento, recorrência, agendamento, cotação de ativos da B3 (ações/FIIs/ETFs), taxa sugerida na transferência entre moedas, login com Google, OneSignal e passivos/dívidas (V2; os indicadores de dívidas da saúde financeira ficam sem dados).
+- Ainda não implementados: relatório de IR para a declaração, opções/exercício/vencimento na importação de notas, edição/exclusão de investimentos e de notas importadas, parcelamento, recorrência, agendamento, cotação de ativos da B3 (ações/FIIs/ETFs), taxa sugerida na transferência entre moedas, login com Google, OneSignal e passivos/dívidas (V2; os indicadores de dívidas da saúde financeira ficam sem dados).
 - Testes: meta de **100% de cobertura** de linhas em `lib/` (exceto arquivos gerados, `firebase_options.dart` e `main.dart`), com testes unitários, de widget, golden (light e dark) e de integração (`integration_test/`, UseCases mockados). Pacotes: `mocktail`, `bloc_test`, `fake_cloud_firestore`, `firebase_auth_mocks`, `firebase_core_platform_interface` e `integration_test`.
 - Fluxo de branches: a branch padrão é a `dev`; cada desenvolvimento é feito numa branch nova a partir dela, com PR para a `dev`. A `master` recebe só os merges de release.
 - Pontos que ainda violam as regras (não propagar):
