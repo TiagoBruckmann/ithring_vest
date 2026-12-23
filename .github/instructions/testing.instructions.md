@@ -28,7 +28,7 @@ applyTo: "test/**"
       Estilos sem `fontFamily` (ex.: título do `AppBar`) continuam com a fonte padrão do teste (blocos) nos goldens; no aparelho usam a Roboto.
 - Qualquer outro pacote de teste (ex.: `golden_toolkit`, `network_image_mock`) exige aprovação do usuário.
 - **Meta: 100% de cobertura de linhas em todo o `lib/`**, com os **4 tipos de teste** obrigatórios: unitário, widget, golden e integração (seção 7).
-- Flutter 3.47.5 / Dart 3.13.4.
+- Flutter 3.50.4 / Dart 3.14.4.
 
 ---
 

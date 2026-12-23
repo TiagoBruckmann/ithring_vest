@@ -34,8 +34,8 @@ a fim de se aceitar a ponto de conseguir alterar o verdadeiro nome de sua espada
 
 Este projeto foi desenvolvido utilizando Flutter, logo as versões que foram utilizadas são:
 
-<bold>Flutter:</bold> 3.47.5
-<bold>Dart:</bold> 3.13.4
+<bold>Flutter:</bold> 3.50.4
+<bold>Dart:</bold> 3.14.4
 <bold>DevTools:</bold> 2.60.0
 
 ---

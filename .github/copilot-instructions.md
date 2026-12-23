@@ -15,7 +15,7 @@ Funcionalidades principais (detalhes e regras de negócio em `docs/product-conte
 
 Por ser um app **financeiro**, segurança, precisão numérica e privacidade têm prioridade sobre conveniência.
 
-**Stack:** Flutter 3.47.5 / Dart 3.13.4 (DevTools 2.60.0) · MobX + Cubit · Firebase (Firestore, Authentication, Performance, Crashlytics, Analytics, App Check, Storage) · OneSignal · `fpdart` · `file_picker` + `pdfrx` (notas de corretagem, lidas só no aparelho) · GitHub Actions.
+**Stack:** Flutter 3.50.4 / Dart 3.14.4 (DevTools 2.60.0) · MobX + Cubit · Firebase (Firestore, Authentication, Performance, Crashlytics, Analytics, App Check, Storage) · OneSignal · `fpdart` · `file_picker` + `pdfrx` (notas de corretagem, lidas só no aparelho) · GitHub Actions.
 **Não há API própria nem Cloud Functions** (rotinas agendadas ficarão em Lambdas planejadas, fora deste repositório; veja `product-context.md` §9). Dados padrão e migrations vêm do repositório `ithring_vest_liquibase`.
 
 ---
@@ -487,7 +487,7 @@ blocTest<RegisterCubit, RegisterState>(
 - **Branches:** a branch padrão é a **`dev`**. Todo desenvolvimento é feito numa **branch nova criada a partir da `dev`** atualizada (`git checkout dev && git pull && git checkout -b <tipo>/<descricao>`), e o PR é aberto contra a `dev`. A `master` só recebe merge da `dev` (release). Nunca desenvolva direto na `dev` nem na `master`.
 - **CI/CD:** GitHub Actions, em push e PR para `dev` e `master`. Pipeline deve rodar: `flutter pub get`, `flutter analyze`, `flutter test --coverage --exclude-tags golden` e `dart run tool/check_coverage.dart` (falha abaixo de 100%).
 - **Dependências:** versões com caret (`^`), revisão periódica. Pergunte antes de adicionar ou atualizar major versions. `flutter_masked_text2` e os pacotes atuais continuam na stack.
-- **Flutter:** instalação global (sem FVM). Respeite Flutter 3.47.5 / Dart 3.13.4; não use APIs deprecated.
+- **Flutter:** instalação global (sem FVM). Respeite Flutter 3.50.4 / Dart 3.14.4; não use APIs deprecated.
 - **Single package**; não crie estrutura multi-package.
 
 ---
