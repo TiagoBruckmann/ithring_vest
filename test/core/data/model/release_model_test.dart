@@ -175,7 +175,7 @@ void main() {
   group( 'ReleaseModel brokerage note', () {
     test( 'should persist and read back the note and the day trade of an imported investment', () {
       // Arrange
-      final release = buildInvestment(brokerageNoteId: "13434335000160_1", isDayTrade: true);
+      final release = buildInvestment(brokerageNoteId: "13434335000160_1", isDayTrade: true, date: releaseNow.toUtc());
 
       // Act
       final json = ReleaseModel.fromEntity(release).toJson();
@@ -186,7 +186,7 @@ void main() {
       expect(json["is_day_trade"], isTrue);
       expect(model.brokerageNoteId, "13434335000160_1");
       expect(model.isDayTrade, isTrue);
-      expect(ReleaseModel.fromEntity(model), release);
+      expect(model.props, release.props);
     } );
 
     test( 'should not persist nor require the note fields in a release registered by hand', () {

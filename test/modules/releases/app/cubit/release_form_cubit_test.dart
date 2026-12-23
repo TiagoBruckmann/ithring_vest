@@ -127,6 +127,20 @@ void main() {
     return verify(() => releaseUseCase.createRelease(captureAny(), asset: any(named: "asset"))).captured.single as ReleaseEntity;
   }
 
+  test( 'should never register an invoice payment', () async {
+    // Arrange
+    final cubit = await loaded();
+    cubit.selectType(ReleaseTypeEnum.cardPayment);
+    expect(ready(cubit).type, ReleaseTypeEnum.cardPayment);
+
+    // Act
+    await cubit.save();
+
+    // Assert
+    verifyNever(() => releaseUseCase.createRelease(any(), asset: any(named: "asset")));
+    expect(ready(cubit).isSaving, isFalse);
+  } );
+
   group( 'ReleaseFormCubit.load', () {
     test( 'should start in the initial state', () {
       expect(build().state, const ReleaseFormInitialState());

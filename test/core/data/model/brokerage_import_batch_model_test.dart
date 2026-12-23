@@ -43,7 +43,7 @@ void main() {
       final model = BrokerageImportBatchModel.fromEntity(batch);
 
       // Assert
-      expect(model, batch);
+      expect(model.props, batch.props);
       expect(model.assetModels.single, isA<AccountModel>().having((asset) => asset.id, "id", "petr4"));
       expect(model.releaseModels.single, isA<ReleaseModel>().having((release) => release.id, "id", "release"));
     } );

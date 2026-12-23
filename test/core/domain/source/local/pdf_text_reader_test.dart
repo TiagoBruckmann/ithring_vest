@@ -63,7 +63,9 @@ void main() {
     test( 'should return the text of each page and release the document', () async {
       // Arrange
       final document = _MockDocument();
-      when(() => document.pages).thenReturn([page("Página 1"), page(null)]);
+      // Built before the stub: mocktail does not allow a `when` inside another one.
+      final pdfPages = [page("Página 1"), page(null)];
+      when(() => document.pages).thenReturn(pdfPages);
       when(document.dispose).thenAnswer((_) async {});
       final passwords = <String?>[];
       openWith(document, attempts: 1, passwords: passwords);

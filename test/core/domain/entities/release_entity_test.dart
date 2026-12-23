@@ -149,6 +149,18 @@ void main() {
     } );
   } );
 
+  group( 'ReleaseEntity card payment', () {
+    test( 'should charge the account without a category', () {
+      // Arrange
+      final payment = buildRelease(type: ReleaseTypeEnum.cardPayment, cardId: "card", categoryId: "", paymentMethodId: "", invoiceId: "card_2026-11");
+
+      // Assert
+      expect(payment.accountDeltas, {"checking": -3500});
+      expect(payment.categoryDelta, 0);
+      expect(payment.investedAmount, 0);
+    } );
+  } );
+
   group( 'ReleaseEntity equality', () {
     test( 'should compare by value', () {
       // Act / Assert

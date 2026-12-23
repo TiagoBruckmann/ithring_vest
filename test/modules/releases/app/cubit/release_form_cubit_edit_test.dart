@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
+import 'package:ithring_vest/core/domain/entities/quote_request.dart';
 import 'package:ithring_vest/core/domain/entities/release_entity.dart';
 import 'package:ithring_vest/core/domain/entities/user_entity.dart';
 import 'package:ithring_vest/core/domain/enums/release_type_enum.dart';
@@ -22,6 +23,7 @@ void main() {
   late MockReleaseUseCase releaseUseCase;
   late MockCategoryUseCase categoryUseCase;
   late MockInvoiceUseCase invoiceUseCase;
+  late MockQuoteUseCase quoteUseCase;
   late MockReleaseFormDataLoader dataLoader;
 
   ReleaseFormData lists({ String? failureMessage }) => (
@@ -34,6 +36,7 @@ void main() {
 
   setUpAll( () {
     registerFallbackValue(buildRelease());
+    registerFallbackValue(const QuoteRequest());
   } );
 
   setUp( () {
@@ -41,7 +44,9 @@ void main() {
     releaseUseCase = MockReleaseUseCase();
     categoryUseCase = MockCategoryUseCase();
     invoiceUseCase = MockInvoiceUseCase();
+    quoteUseCase = MockQuoteUseCase();
     dataLoader = MockReleaseFormDataLoader();
+    when(() => quoteUseCase.getQuotes(any(), now: any(named: "now"))).thenAnswer((_) async => left(UnauthorizedFailure("toast.error.quote_unavailable")));
     when(dataLoader.load).thenAnswer((_) async => lists());
     when(() => invoiceUseCase.isLocked(any())).thenAnswer((_) async => right(false));
     when(() => releaseUseCase.updateRelease(any(), any())).thenAnswer((_) async => right(null));
@@ -49,10 +54,14 @@ void main() {
 
   tearDown( () => Session.user = UserEntity.empty() );
 
+  ReleaseFormCubit build() => ReleaseFormCubit(releaseUseCase, dataLoader, categoryUseCase, quoteUseCase, invoiceUseCase, FixedClock(releaseNow));
+
   Future<ReleaseFormCubit> loaded( ReleaseEntity release ) async {
-    final cubit = ReleaseFormCubit(releaseUseCase, dataLoader, categoryUseCase, MockQuoteUseCase(), invoiceUseCase, FixedClock(releaseNow));
+    final cubit = build();
     addTearDown(cubit.close);
     await cubit.loadEdition(release);
+    // The quotation of another currency is fetched after the form opens and blocks the save.
+    await Future<void>.delayed(Duration.zero);
     return cubit;
   }
 
@@ -164,14 +173,15 @@ void main() {
     } );
 
     test( 'should emit nothing after closed', () async {
-      final cubit = await loaded(buildRelease());
+      final cubit = build();
+      await cubit.loadEdition(buildRelease());
       final save = cubit.save();
       final saving = cubit.state;
       await cubit.close();
       await save;
       expect(cubit.state, saving);
 
-      final closed = ReleaseFormCubit(releaseUseCase, dataLoader, categoryUseCase, MockQuoteUseCase(), invoiceUseCase, FixedClock(releaseNow));
+      final closed = build();
       final load = closed.loadEdition(buildRelease());
       await closed.close();
       await load;

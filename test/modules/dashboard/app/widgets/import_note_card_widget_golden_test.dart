@@ -13,7 +13,13 @@ void main() {
     testWidgets( 'ImportNoteCardWidget golden (${mode.name})', ( tester ) async {
       await pumpApp(
         tester,
-        goldenBox(const SizedBox(width: 358, child: ImportNoteCardWidget())),
+        // The column gives the card its own height, like the scrollable dashboard.
+        goldenBox(const Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(width: 358, child: ImportNoteCardWidget()),
+          ],
+        )),
         themeMode: mode,
       );
 

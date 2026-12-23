@@ -96,11 +96,13 @@ void main() {
       expect(find.text("Excluir lançamento"), findsNothing);
     } );
 
-    testWidgets( 'should show an invoice payment and an inactive account without actions', ( tester ) async {
+    testWidgets( 'should show an invoice payment without actions', ( tester ) async {
       await openDetail(tester, buildRelease(type: ReleaseTypeEnum.cardPayment, description: "Fatura Roxinho"));
       expect(find.text("Pagamento de fatura"), findsWidgets);
       expect(find.text("Editar lançamento"), findsNothing);
+    } );
 
+    testWidgets( 'should show an inactive account without actions', ( tester ) async {
       await openDetail(tester, buildRelease(accountId: "gone", categoryId: "gone", paymentMethodId: "gone", description: "Antigo"));
       expect(find.text("Indisponível"), findsNWidgets(3));
       expect(find.textContaining("está inativo"), findsOneWidget);
