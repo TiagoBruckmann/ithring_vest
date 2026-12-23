@@ -82,6 +82,42 @@ void main() {
       await finishFlow(tester);
     } );
 
+    testWidgets( 'should edit and then delete an expense from the dashboard', ( tester ) async {
+      // Arrange
+      when(() => app.releaseUseCase.updateRelease(any(), any())).thenAnswer((invocation) async {
+        app.releases = [invocation.positionalArguments.last as ReleaseEntity];
+        return right(null);
+      });
+      when(() => app.releaseUseCase.deleteRelease(any())).thenAnswer((_) async {
+        app.releases = [];
+        return right(null);
+      });
+      await openReleases(tester);
+      await fill(tester, amount: "8990", description: "Jantar");
+      await tapVisible(tester, find.text(tr("pages.releases.btn.expense")));
+
+      // Act: edit
+      await tapVisible(tester, find.text("Jantar"));
+      await tapVisible(tester, find.text(tr("pages.releases.detail.edit")));
+      await fill(tester, amount: "9990", description: "Jantar fora");
+      await tapVisible(tester, find.text(tr("pages.releases.btn.update")));
+
+      // Assert
+      expect(find.byType(DashboardPage), findsOneWidget);
+      expect(find.text("- ${formatCoin(9990)}"), findsOneWidget);
+
+      // Act: delete
+      await tapVisible(tester, find.text("Jantar fora"));
+      await tapVisible(tester, find.text(tr("pages.releases.detail.delete")));
+      await tapVisible(tester, find.text(tr("shared.btn_confirm")));
+
+      // Assert
+      expect(find.byType(DashboardPage), findsOneWidget);
+      expect(find.text("Jantar fora"), findsNothing);
+
+      await finishFlow(tester);
+    } );
+
     testWidgets( 'should register a revenue in the revenue category', ( tester ) async {
       // Arrange
       await openReleases(tester);

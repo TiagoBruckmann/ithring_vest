@@ -32,6 +32,7 @@ ReleaseEntity buildRelease({
   CoinEntity? destinationCoin,
   int? categoryAmount,
   CoinEntity? categoryCoin,
+  String invoiceId = "",
 } ) {
   return ReleaseEntity(
     id: id,
@@ -50,6 +51,7 @@ ReleaseEntity buildRelease({
     // Same currency by default: the category receives the amount itself (none for a transfer).
     categoryAmount: categoryAmount ?? ( type.isTransfer ? 0 : amount ),
     categoryCoin: categoryCoin ?? ( type.isTransfer ? null : coin ),
+    invoiceId: invoiceId,
   );
 }
 

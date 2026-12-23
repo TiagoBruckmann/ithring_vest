@@ -13,6 +13,7 @@ import 'package:ithring_vest/core/domain/usecases/category_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/coin_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/financial_health_history_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/goal_use_case.dart';
+import 'package:ithring_vest/core/domain/usecases/invoice_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/payment_method_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/release_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/type_account_use_case.dart';
@@ -37,6 +38,8 @@ class MockTypeAccountUseCase extends Mock implements TypeAccountUseCase {}
 class MockUserUseCase extends Mock implements UserUseCase {}
 
 class MockReleaseUseCase extends Mock implements ReleaseUseCase {}
+
+class MockInvoiceUseCase extends Mock implements InvoiceUseCase {}
 
 class MockPaymentMethodUseCase extends Mock implements PaymentMethodUseCase {}
 

@@ -108,7 +108,7 @@ void main() {
   } );
 
   ReleaseFormCubit build() {
-    return ReleaseFormCubit(releaseUseCase, dataLoader, categoryUseCase, quoteUseCase, FixedClock(releaseNow));
+    return ReleaseFormCubit(releaseUseCase, dataLoader, categoryUseCase, quoteUseCase, MockInvoiceUseCase(), FixedClock(releaseNow));
   }
 
   Future<ReleaseFormCubit> loaded({ ReleaseTypeEnum type = ReleaseTypeEnum.expense }) async {

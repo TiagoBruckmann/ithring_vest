@@ -29,7 +29,7 @@ void main() {
   tearDown( () async => env.tearDown() );
 
   for ( final mode in goldenModes ) {
-    for ( final type in ReleaseTypeEnum.values ) {
+    for ( final type in ReleaseTypeEnum.formTypes ) {
       testWidgets( 'CreateReleasePage golden ${type.name} (${mode.name})', ( tester ) async {
         await pumpRouterApp(tester, routes: ReleasesRoute.getInstance().routes, initialLocation: ReleasesPath().createRelease, initialExtra: type, themeMode: mode);
 

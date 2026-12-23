@@ -48,6 +48,7 @@ import 'package:ithring_vest/modules/categories/app/cubit/category_form_cubit.da
 import 'package:ithring_vest/modules/categories/app/cubit/goal_form_cubit.dart';
 import 'package:ithring_vest/modules/releases/app/cubit/brokerage_import_cubit.dart';
 import 'package:ithring_vest/modules/releases/app/cubit/brokerage_import_data_loader.dart';
+import 'package:ithring_vest/modules/releases/app/cubit/release_detail_cubit.dart';
 import 'package:ithring_vest/modules/releases/app/cubit/release_form_cubit.dart';
 import 'package:ithring_vest/modules/releases/app/cubit/release_form_data_loader.dart';
 import 'package:ithring_vest/modules/releases/app/cubit/release_list_cubit.dart';
@@ -92,6 +93,7 @@ class ModulesTestEnv {
   final authUseCase = MockAuthUseCase();
   final userUseCase = MockUserUseCase();
   final releaseUseCase = MockReleaseUseCase();
+  final invoiceUseCase = MockInvoiceUseCase();
   final paymentMethodUseCase = MockPaymentMethodUseCase();
   final analysisUseCase = MockAnalysisUseCase();
   final goalUseCase = MockGoalUseCase();
@@ -147,6 +149,8 @@ class ModulesTestEnv {
     when(() => categoryUseCase.getUserCategories(monthKey: any(named: "monthKey"))).thenAnswer((_) async => right(<CategoryEntity>[]));
     when(releaseUseCase.getLastReleases).thenAnswer((_) async => right(<ReleaseEntity>[]));
     when(() => releaseUseCase.getMonthReleases(any(), after: any(named: "after"))).thenAnswer((_) async => right(<ReleaseEntity>[]));
+    // No purchase is in a closed invoice by default.
+    when(() => invoiceUseCase.isLocked(any())).thenAnswer((_) async => right(false));
     when(paymentMethodUseCase.getPaymentMethods).thenAnswer((_) async => right(<PaymentMethodEntity>[...samplePaymentMethods]));
     when(() => releaseUseCase.validateDescription(any())).thenAnswer((invocation) {
       final value = ( invocation.positionalArguments.first as String ).trim();
@@ -220,7 +224,8 @@ class ModulesTestEnv {
       ..registerFactory<SplashCubit>(() => SplashCubit(authUseCase, cubitUserMobx))
       ..registerFactory<RegisterCubit>(() => RegisterCubit(categoryUseCase, authUseCase, coinUseCase, userUseCase, cubitUserMobx))
       ..registerFactory<CategoryFormCubit>(() => CategoryFormCubit(categoryUseCase, coinUseCase))
-      ..registerFactory<ReleaseFormCubit>(() => ReleaseFormCubit(releaseUseCase, ReleaseFormDataLoader(accountMobx, cardMobx, categoryMobx, paymentMethodMobx), categoryUseCase, QuoteUseCase(quoteRepo), clock))
+      ..registerFactory<ReleaseFormCubit>(() => ReleaseFormCubit(releaseUseCase, ReleaseFormDataLoader(accountMobx, cardMobx, categoryMobx, paymentMethodMobx), categoryUseCase, QuoteUseCase(quoteRepo), invoiceUseCase, clock))
+      ..registerFactory<ReleaseDetailCubit>(() => ReleaseDetailCubit(releaseUseCase, invoiceUseCase, categoryUseCase, ReleaseFormDataLoader(accountMobx, cardMobx, categoryMobx, paymentMethodMobx)))
       ..registerFactory<ReleaseListCubit>(() => ReleaseListCubit(releaseUseCase, clock))
       ..registerFactory<AnalysisCubit>(() => AnalysisCubit(analysisUseCase))
       ..registerFactory<GoalFormCubit>(() => GoalFormCubit(goalUseCase))

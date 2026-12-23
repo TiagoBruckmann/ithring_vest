@@ -64,6 +64,7 @@ import 'package:ithring_vest/modules/categories/app/cubit/category_form_cubit.da
 import 'package:ithring_vest/modules/categories/app/cubit/goal_form_cubit.dart';
 import 'package:ithring_vest/modules/releases/app/cubit/brokerage_import_cubit.dart';
 import 'package:ithring_vest/modules/releases/app/cubit/brokerage_import_data_loader.dart';
+import 'package:ithring_vest/modules/releases/app/cubit/release_detail_cubit.dart';
 import 'package:ithring_vest/modules/releases/app/cubit/release_form_cubit.dart';
 import 'package:ithring_vest/modules/releases/app/cubit/release_form_data_loader.dart';
 import 'package:ithring_vest/modules/releases/app/cubit/release_list_cubit.dart';
@@ -137,6 +138,7 @@ class AppHarness {
   final MockTypeAccountUseCase typeAccountUseCase = MockTypeAccountUseCase();
   final MockUserUseCase userUseCase = MockUserUseCase();
   final MockReleaseUseCase releaseUseCase = MockReleaseUseCase();
+  final MockInvoiceUseCase invoiceUseCase = MockInvoiceUseCase();
   final MockPaymentMethodUseCase paymentMethodUseCase = MockPaymentMethodUseCase();
   final MockAnalysisUseCase analysisUseCase = MockAnalysisUseCase();
   final MockQuoteRepo quoteRepo = MockQuoteRepo();
@@ -221,7 +223,8 @@ class AppHarness {
       ..registerFactory<LoginCubit>(() => LoginCubit(getIt(), getIt()))
       ..registerFactory<RegisterCubit>(() => RegisterCubit(getIt(), getIt(), getIt(), getIt(), getIt()))
       ..registerFactory<CategoryFormCubit>(() => CategoryFormCubit(getIt(), getIt()))
-      ..registerFactory<ReleaseFormCubit>(() => ReleaseFormCubit(getIt(), ReleaseFormDataLoader(getIt(), getIt(), getIt(), getIt()), getIt(), QuoteUseCase(quoteRepo), getIt()))
+      ..registerFactory<ReleaseFormCubit>(() => ReleaseFormCubit(getIt(), ReleaseFormDataLoader(getIt(), getIt(), getIt(), getIt()), getIt(), QuoteUseCase(quoteRepo), invoiceUseCase, getIt()))
+      ..registerFactory<ReleaseDetailCubit>(() => ReleaseDetailCubit(getIt(), invoiceUseCase, getIt(), ReleaseFormDataLoader(getIt(), getIt(), getIt(), getIt())))
       ..registerFactory<ReleaseListCubit>(() => ReleaseListCubit(getIt(), getIt()))
       ..registerFactory<AnalysisCubit>(() => AnalysisCubit(getIt()))
       ..registerFactory<GoalFormCubit>(() => GoalFormCubit(getIt()))
@@ -286,6 +289,8 @@ class AppHarness {
     });
     when(paymentMethodUseCase.getPaymentMethods).thenAnswer((_) async => right(paymentMethods));
     when(() => categoryUseCase.getUserCategories(monthKey: any(named: "monthKey"))).thenAnswer((_) async => right(userCategories()));
+    // No purchase is in a closed invoice by default.
+    when(() => invoiceUseCase.isLocked(any())).thenAnswer((_) async => right(false));
     // Pure rule (description length): keeps the real behavior.
     when(() => releaseUseCase.validateDescription(any())).thenAnswer((invocation) {
       final value = ( invocation.positionalArguments.first as String ).trim();

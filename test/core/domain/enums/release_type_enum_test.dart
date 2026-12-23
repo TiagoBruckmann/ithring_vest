@@ -26,8 +26,17 @@ void main() {
     test( 'should read the persisted name', () {
       // Act / Assert
       for ( final type in ReleaseTypeEnum.values ) {
-        expect(ReleaseTypeEnum.fromName(type.name), type);
+        expect(ReleaseTypeEnum.fromName(type.key), type);
       }
+      expect(ReleaseTypeEnum.fromName("card_payment"), ReleaseTypeEnum.cardPayment);
+    } );
+
+    test( 'should keep the invoice payment out of the form and of the edition', () {
+      // Act / Assert
+      expect(ReleaseTypeEnum.cardPayment.isCardPayment, isTrue);
+      expect(ReleaseTypeEnum.cardPayment.hasCategory, isFalse);
+      expect(ReleaseTypeEnum.formTypes, isNot(contains(ReleaseTypeEnum.cardPayment)));
+      expect(ReleaseTypeEnum.values.where((type) => type.isEditable), [ReleaseTypeEnum.expense, ReleaseTypeEnum.revenue, ReleaseTypeEnum.transfer]);
     } );
 
     test( 'should refuse an unknown name (corrupted document)', () {
