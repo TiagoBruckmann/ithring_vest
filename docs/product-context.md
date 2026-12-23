@@ -215,7 +215,8 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 
 > Fase 1 do relatório de IR (a fase 2, o relatório para a declaração, usará os dados gravados aqui).
 
-- Aberta pelo botão "Importar nota de corretagem" da aba Investimento, por cima do formulário.
+- Aberta por cima da tela atual, por dois caminhos: o card "Importar nota de corretagem" do **dashboard** (entre a
+  saúde financeira e o fluxo mensal, visível para todos, mesmo sem investimentos) e o botão da aba Investimento.
 - **Formatos:** nota de negociação no padrão **B3/SINACOR** (conferida com notas da Rico e da Nu Invest) e a
   *Transaction Confirmation* da **Avenue** (em USD). Outro formato: "Não foi possível ler esta nota".
 - O PDF é lido **só no aparelho** (`pdfrx`): nunca é salvo, enviado nem logado. PDF com senha pede a senha, que não é
@@ -253,7 +254,8 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
   corretora), `settlement_account_id`, `fees_amount`, `irrf_amount`, `net_amount` (int ×100) e `operations` (por
   operação: `release_id`, `asset_account_id`, `ticker`, `security`, `operation`, `market`, `quantity`, `price`,
   `gross_amount`, `fee_amount`, `is_day_trade`) e `created_at`.
-- Depois de importar, o app vai para o dashboard; se todas as notas forem puladas, volta ao formulário.
+- Depois de importar, o app vai para o dashboard; se todas as notas forem puladas, volta à tela de onde a
+  importação foi aberta (dashboard ou formulário).
 
 ## 6. Cartões e categorias
 
