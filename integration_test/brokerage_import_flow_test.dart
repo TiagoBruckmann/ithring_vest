@@ -133,6 +133,27 @@ void main() {
       await finishFlow(tester);
     } );
 
+    testWidgets( 'should import from the dashboard and update its financial health', ( tester ) async {
+      // Arrange
+      when(() => app.brokerageNoteUseCase.readNotes(any())).thenAnswer((_) async => right([note]));
+      when(() => app.brokerageNoteUseCase.getTickers()).thenAnswer((_) async => {"PETROBRAS PN N2": "PETR4"});
+      await pumpIthringVestApp(tester);
+
+      // Act
+      await tapVisible(tester, find.text(tr("pages.dashboard.import_note.title")));
+      expect(find.byType(BrokerageImportPage), findsOneWidget);
+      await tapVisible(tester, find.text(tr("pages.brokerage_import.pick.button")));
+      await tapVisible(tester, find.text(tr("pages.brokerage_import.review.import")));
+
+      // Assert: back to the dashboard, already with the new balance.
+      expect(imported, hasLength(1));
+      expect(find.byType(BrokerageImportPage), findsNothing);
+      expect(find.byType(DashboardPage), findsOneWidget);
+      expect(find.text(formatCoin(1000000 + note.netAmount)), findsWidgets);
+
+      await finishFlow(tester);
+    } );
+
     testWidgets( 'should not import a note that was already imported', ( tester ) async {
       // Arrange
       when(() => app.brokerageNoteUseCase.readNotes(any())).thenAnswer((_) async => right([note]));

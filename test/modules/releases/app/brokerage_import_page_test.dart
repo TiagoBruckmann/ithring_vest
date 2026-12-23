@@ -261,6 +261,8 @@ void main() {
       expect(plan.items.first.type?.name, "default_type_account.stock");
       expect(plan.items.last.asset?.id, "vale");
       expect(find.text("dashboard"), findsOneWidget);
+      // The financial health is loaded again with the new positions.
+      verify(() => env.analysisUseCase.getPastMonths(coinAcronym: any(named: "coinAcronym"))).called(1);
       await dismissToasts(tester);
     } );
 
