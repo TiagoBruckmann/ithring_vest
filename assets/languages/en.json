@@ -708,6 +708,56 @@
         "improvement": "Improvement",
         "fix": "Fix"
       }
+    },
+    "brokerage_import": {
+      "app_bar": "Import brokerage note",
+      "open": "Import brokerage note",
+      "pick": {
+        "title": "Import your brokerage note",
+        "description": "Choose the PDF of the trading note of your broker (B3/SINACOR layout) or the Avenue trade confirmation. You review each operation before saving.",
+        "privacy": "The file is read only on your device and is not saved.",
+        "button": "Choose PDF"
+      },
+      "password": {
+        "title": "Protected note",
+        "description": "Enter the password of the PDF. Many brokers use the first digits of your CPF. The password is not saved.",
+        "label": "PDF password",
+        "wrong": "Wrong password.",
+        "show": "Show password",
+        "hide": "Hide password",
+        "open": "Open note",
+        "other_file": "Choose another file"
+      },
+      "review": {
+        "note_count": "Note {current} of {total}",
+        "number": "Note {number}",
+        "operations_total": "Operations value",
+        "fees": "Fees",
+        "irrf": "Income tax withheld",
+        "net_debit": "Net to pay",
+        "net_credit": "Net to receive",
+        "unsupported_warning": "This note has operations that cannot be imported yet (options, forward or futures).",
+        "unbalanced_warning": "The totals of the note do not add up. It cannot be imported.",
+        "settlement_account": "Broker account",
+        "choose_settlement_account": "Choose the account that pays and receives the operations",
+        "no_settlement_account": "No active account in the currency of the note",
+        "father": "Father account of the new assets",
+        "father_none": "The new assets will be independent accounts",
+        "operations": "Operations",
+        "buy": "Purchase",
+        "sell": "Sale",
+        "day_trade": "Day trade",
+        "new_asset": "New asset",
+        "existing_asset": "Existing asset",
+        "unsupported": "Not supported",
+        "ticker": "Ticker (e.g. PETR4)",
+        "asset_type": "Asset type",
+        "choose_type": "Choose the type",
+        "fee": "Fees",
+        "values_semantics": "Quantity {qtd}, price {price}, fees {fee}, total {total}",
+        "import": "Import note",
+        "skip": "Skip this note"
+      }
     }
   },
   "modal": {
@@ -775,7 +825,16 @@
       "release_category_not_found": "The category does not exist in the month of the chosen date. Choose another date or category.",
       "release_category_coin_mismatch": "The currency of the category changed. Refresh the screen and try again.",
       "release_not_found": "Could not load more releases. Refresh the list and try again.",
-      "same_main_coin": "This is already your main currency."
+      "same_main_coin": "This is already your main currency.",
+      "brokerage_note_password": "This note is protected by a password.",
+      "brokerage_note_unreadable": "This note could not be read. Check that it is a brokerage note in PDF.",
+      "brokerage_note_duplicated": "This note was already imported.",
+      "brokerage_note_settlement_account": "The broker account must be an active account, not an investment one, in the currency of the note.",
+      "brokerage_note_asset": "One of the assets of the note is no longer available. Review the note.",
+      "brokerage_note_position": "The note sells more than you hold in one of the assets.",
+      "brokerage_note_unsupported": "This note has operations that cannot be imported yet.",
+      "brokerage_note_unbalanced": "The totals of the note do not add up.",
+      "brokerage_note_too_large": "This note has too many operations to import at once."
     },
     "success": {
       "financial_strategy_updated": "Strategy updated successfully!",
@@ -802,7 +861,8 @@
       "goal_updated": "Goal updated successfully!",
       "goal_deleted": "Goal deleted successfully!",
       "main_coin_updated": "Main currency updated.",
-      "user_account_deleted": "Your account was deleted."
+      "user_account_deleted": "Your account was deleted.",
+      "brokerage_note_imported": "Note imported!"
     }
   },
   "fields": {
@@ -871,7 +931,9 @@
       "release_card": "Select the credit card.",
       "release_category": "Select a category.",
       "release_transfer_accounts": "Select the origin and destination accounts.",
-      "release_asset": "Select the asset."
+      "release_asset": "Select the asset.",
+      "brokerage_asset_type": "Choose the type of the new asset.",
+      "brokerage_settlement_account": "Choose the broker account."
     },
     "invalid": {
       "user": "Invalid e-mail or password",
@@ -904,7 +966,10 @@
       "goal_contribution": "The monthly contribution cannot be negative.",
       "goal_account": "Choose an active account for the goal.",
       "goal_deadline": "The deadline must be a future date.",
-      "current_password": "Wrong password."
+      "current_password": "Wrong password.",
+      "brokerage_ticker": "Enter the ticker of the asset.",
+      "brokerage_asset": "This asset cannot receive the operation.",
+      "brokerage_father": "Choose an active independent account as the father account."
     }
   },
   "quotes": {

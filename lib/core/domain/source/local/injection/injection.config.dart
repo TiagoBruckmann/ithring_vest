@@ -21,6 +21,10 @@ import 'package:ithring_vest/core/data/datasource/account_data_source.dart'
     as _i459;
 import 'package:ithring_vest/core/data/datasource/auth_data_source.dart'
     as _i975;
+import 'package:ithring_vest/core/data/datasource/brokerage_note_data_source.dart'
+    as _i417;
+import 'package:ithring_vest/core/data/datasource/brokerage_ticker_local_data_source.dart'
+    as _i1019;
 import 'package:ithring_vest/core/data/datasource/card_data_source.dart'
     as _i390;
 import 'package:ithring_vest/core/data/datasource/category_data_source.dart'
@@ -49,6 +53,8 @@ import 'package:ithring_vest/core/data/datasource/utils/firebase_utils.dart'
     as _i372;
 import 'package:ithring_vest/core/data/repositories/account_repo.dart' as _i268;
 import 'package:ithring_vest/core/data/repositories/auth_repo.dart' as _i471;
+import 'package:ithring_vest/core/data/repositories/brokerage_note_repo.dart'
+    as _i82;
 import 'package:ithring_vest/core/data/repositories/card_repo.dart' as _i156;
 import 'package:ithring_vest/core/data/repositories/category_repo.dart'
     as _i476;
@@ -69,6 +75,8 @@ import 'package:ithring_vest/core/data/repositories/type_account_repo.dart'
 import 'package:ithring_vest/core/data/repositories/user_repo.dart' as _i788;
 import 'package:ithring_vest/core/domain/source/local/app_clock.dart' as _i729;
 import 'package:ithring_vest/core/domain/source/local/app_info.dart' as _i583;
+import 'package:ithring_vest/core/domain/source/local/document_picker.dart'
+    as _i836;
 import 'package:ithring_vest/core/domain/source/local/injection/module/external_module.dart'
     as _i399;
 import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx.dart'
@@ -91,6 +99,8 @@ import 'package:ithring_vest/core/domain/source/local/mobx/releases/release_mobx
     as _i35;
 import 'package:ithring_vest/core/domain/source/local/mobx/user/user_mobx.dart'
     as _i477;
+import 'package:ithring_vest/core/domain/source/local/pdf_text_reader.dart'
+    as _i625;
 import 'package:ithring_vest/core/domain/usecases/account_aggregator.dart'
     as _i673;
 import 'package:ithring_vest/core/domain/usecases/account_use_case.dart'
@@ -98,6 +108,8 @@ import 'package:ithring_vest/core/domain/usecases/account_use_case.dart'
 import 'package:ithring_vest/core/domain/usecases/analysis_use_case.dart'
     as _i58;
 import 'package:ithring_vest/core/domain/usecases/auth_use_case.dart' as _i618;
+import 'package:ithring_vest/core/domain/usecases/brokerage_note_use_case.dart'
+    as _i545;
 import 'package:ithring_vest/core/domain/usecases/card_use_case.dart' as _i584;
 import 'package:ithring_vest/core/domain/usecases/category_use_case.dart'
     as _i999;
@@ -131,6 +143,10 @@ import 'package:ithring_vest/modules/categories/app/cubit/category_form_cubit.da
     as _i588;
 import 'package:ithring_vest/modules/categories/app/cubit/goal_form_cubit.dart'
     as _i747;
+import 'package:ithring_vest/modules/releases/app/cubit/brokerage_import_cubit.dart'
+    as _i487;
+import 'package:ithring_vest/modules/releases/app/cubit/brokerage_import_data_loader.dart'
+    as _i464;
 import 'package:ithring_vest/modules/releases/app/cubit/release_form_cubit.dart'
     as _i528;
 import 'package:ithring_vest/modules/releases/app/cubit/release_form_data_loader.dart'
@@ -160,18 +176,26 @@ extension GetItInjectableX on _i174.GetIt {
     gh.singleton<_i311.ConnectionMobx>(() => _i311.ConnectionMobx());
     gh.lazySingleton<_i729.AppClock>(() => const _i729.AppClock());
     gh.lazySingleton<_i583.AppInfo>(() => const _i583.AppInfo());
+    gh.lazySingleton<_i836.DocumentPicker>(() => const _i836.DocumentPicker());
     gh.lazySingleton<_i974.FirebaseFirestore>(() => externalModule.firestore);
     gh.lazySingleton<_i59.FirebaseAuth>(() => externalModule.firebaseAuth);
     gh.lazySingleton<_i519.Client>(() => externalModule.httpClient);
     gh.lazySingleton<_i558.FlutterSecureStorage>(
         () => externalModule.secureStorage);
     gh.lazySingleton<_i281.AssetBundle>(() => externalModule.assetBundle);
+    gh.lazySingleton<_i625.PdfTextReader>(() => const _i625.PdfTextReader());
     gh.factory<_i975.AuthDataSource>(() => _i975.AuthDataSourceImpl(
           gh<_i974.FirebaseFirestore>(),
           gh<_i59.FirebaseAuth>(),
         ));
     gh.factory<_i372.FirebaseUtils>(
         () => _i372.FirebaseUtilsImpl(gh<_i59.FirebaseAuth>()));
+    gh.factory<_i417.BrokerageNoteDataSource>(
+        () => _i417.BrokerageNoteDataSourceImpl(
+              gh<_i974.FirebaseFirestore>(),
+              gh<_i372.FirebaseUtils>(),
+              gh<_i625.PdfTextReader>(),
+            ));
     gh.factory<_i815.FinancialHealthDataSource>(
         () => _i815.FinancialHealthDataSourceImpl(
               gh<_i974.FirebaseFirestore>(),
@@ -218,10 +242,11 @@ extension GetItInjectableX on _i174.GetIt {
         () => _i902.TypeAccountRepoImpl(gh<_i53.TypeAccountDataSource>()));
     gh.factory<_i282.PaymentMethodRepo>(
         () => _i282.PaymentMethodRepoImpl(gh<_i466.PaymentMethodDataSource>()));
-    gh.factory<_i618.AuthUseCase>(() => _i618.AuthUseCase(
-          gh<_i471.AuthRepo>(),
-          gh<_i539.MonthlySummaryRepo>(),
-        ));
+    gh.factory<_i1019.BrokerageTickerLocalDataSource>(
+        () => _i1019.BrokerageTickerLocalDataSourceImpl(
+              gh<_i558.FlutterSecureStorage>(),
+              gh<_i372.FirebaseUtils>(),
+            ));
     gh.factory<_i388.GoalDataSource>(() => _i388.GoalDataSourceImpl(
           gh<_i974.FirebaseFirestore>(),
           gh<_i372.FirebaseUtils>(),
@@ -247,6 +272,15 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i390.CardDataSource>(() => _i390.CardDataSourceImpl(
           gh<_i974.FirebaseFirestore>(),
           gh<_i372.FirebaseUtils>(),
+        ));
+    gh.factory<_i82.BrokerageNoteRepo>(() => _i82.BrokerageNoteRepoImpl(
+          gh<_i417.BrokerageNoteDataSource>(),
+          gh<_i1019.BrokerageTickerLocalDataSource>(),
+        ));
+    gh.factory<_i618.AuthUseCase>(() => _i618.AuthUseCase(
+          gh<_i471.AuthRepo>(),
+          gh<_i539.MonthlySummaryRepo>(),
+          gh<_i82.BrokerageNoteRepo>(),
         ));
     gh.factory<_i476.CategoryRepo>(
         () => _i476.CategoryRepoImpl(gh<_i830.CategoryDataSource>()));
@@ -284,6 +318,11 @@ extension GetItInjectableX on _i174.GetIt {
         () => _i156.CardRepoImpl(gh<_i390.CardDataSource>()));
     gh.lazySingleton<_i423.PaymentMethodMobx>(
         () => _i423.PaymentMethodMobx(gh<_i1043.PaymentMethodUseCase>()));
+    gh.factory<_i545.BrokerageNoteUseCase>(() => _i545.BrokerageNoteUseCase(
+          gh<_i82.BrokerageNoteRepo>(),
+          gh<_i539.MonthlySummaryRepo>(),
+          gh<_i729.AppClock>(),
+        ));
     gh.lazySingleton<_i35.ReleaseMobx>(
         () => _i35.ReleaseMobx(gh<_i402.ReleaseUseCase>()));
     gh.factory<_i25.UserUseCase>(() => _i25.UserUseCase(gh<_i788.UserRepo>()));
@@ -336,6 +375,11 @@ extension GetItInjectableX on _i174.GetIt {
           gh<_i584.CardUseCase>(),
           gh<_i33.AccountMobx>(),
         ));
+    gh.factory<_i464.BrokerageImportDataLoader>(
+        () => _i464.BrokerageImportDataLoader(
+              gh<_i33.AccountMobx>(),
+              gh<_i527.TypeAccountUseCase>(),
+            ));
     gh.lazySingleton<_i712.FinancialHealthMobx>(() => _i712.FinancialHealthMobx(
           gh<_i33.AccountMobx>(),
           gh<_i242.CardMobx>(),
@@ -350,6 +394,11 @@ extension GetItInjectableX on _i174.GetIt {
           gh<_i242.CardMobx>(),
           gh<_i992.CategoryMobx>(),
           gh<_i423.PaymentMethodMobx>(),
+        ));
+    gh.factory<_i487.BrokerageImportCubit>(() => _i487.BrokerageImportCubit(
+          gh<_i545.BrokerageNoteUseCase>(),
+          gh<_i464.BrokerageImportDataLoader>(),
+          gh<_i836.DocumentPicker>(),
         ));
     gh.lazySingleton<_i477.UserMobx>(() => _i477.UserMobx(
           gh<_i33.AccountMobx>(),

@@ -1,6 +1,7 @@
 import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
 import 'package:ithring_vest/core/data/repositories/auth_repo.dart';
+import 'package:ithring_vest/core/data/repositories/brokerage_note_repo.dart';
 import 'package:ithring_vest/core/data/repositories/monthly_summary_repo.dart';
 import 'package:ithring_vest/core/domain/entities/user_entity.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
@@ -10,13 +11,14 @@ import 'package:ithring_vest/session.dart';
 class AuthUseCase {
   final AuthRepo _repo;
   final MonthlySummaryRepo _summaryRepo;
-  AuthUseCase( this._repo, this._summaryRepo );
+  final BrokerageNoteRepo _brokerageRepo;
+  AuthUseCase( this._repo, this._summaryRepo, this._brokerageRepo );
 
   /// Restores the Firebase Auth session only when the user asked to be remembered.
   Future<Either<Failure, UserEntity>> verifyConnection() async {
     final isRememberMe = await Session.localStorage.getRememberLogin();
     if ( !isRememberMe ) {
-      await _summaryRepo.clear();
+      await _clearLocalData();
       await _repo.logout();
       return left(UnauthorizedFailure("toast.error.user_unauthorized"));
     }
@@ -55,7 +57,7 @@ class AuthUseCase {
     }
 
     // No financial value of the user is kept on the device after the logout.
-    await _summaryRepo.clear();
+    await _clearLocalData();
     return _repo.logout();
   }
 
@@ -66,9 +68,15 @@ class AuthUseCase {
       return response;
     }
 
-    await _summaryRepo.clear();
+    await _clearLocalData();
     await Session.localStorage.clearLoginData();
     return response;
+  }
+
+  /// Data of the user kept on the device: the analysis cache and the tickers of the brokerage notes.
+  Future<void> _clearLocalData() async {
+    await _summaryRepo.clear();
+    await _brokerageRepo.clearTickers();
   }
 
 }

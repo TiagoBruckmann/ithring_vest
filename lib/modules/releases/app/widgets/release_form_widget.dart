@@ -7,6 +7,7 @@ import 'package:ithring_vest/core/domain/entities/card_entity.dart';
 import 'package:ithring_vest/core/domain/entities/coin_entity.dart';
 import 'package:ithring_vest/core/domain/entities/exchange_rate_entity.dart';
 import 'package:ithring_vest/core/domain/usecases/release_use_case.dart';
+import 'package:ithring_vest/core/routes/paths/releases_path.dart';
 import 'package:ithring_vest/design_system/formatters/quote_formatter.dart';
 import 'package:ithring_vest/design_system/style/release_type_style.dart';
 import 'package:ithring_vest/design_system/widgets/app_icon_widget.dart';
@@ -25,6 +26,7 @@ import 'package:ithring_vest/modules/releases/app/widgets/release_option.dart';
 import 'package:ithring_vest/modules/releases/app/widgets/release_options_sheet.dart';
 import 'package:ithring_vest/modules/releases/app/widgets/release_selector_tile_widget.dart';
 import 'package:ithring_vest/modules/releases/app/widgets/release_type_tabs_widget.dart';
+import 'package:ithring_vest/session.dart';
 
 /// Form of a new release. The sections change with the kind (expense, revenue, transfer or investment).
 class ReleaseFormWidget extends StatefulWidget {
@@ -465,6 +467,13 @@ class _InvestmentSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+
+        OutlinedButton.icon(
+          onPressed: () => Session.navigation.push(ReleasesPath().importBrokerageNote),
+          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+          icon: const Icon(Icons.receipt_long_outlined),
+          label: Text(FlutterI18n.translate(context, "pages.brokerage_import.open")),
+        ),
 
         const _SectionTitle( text: "pages.releases.operation" ),
 

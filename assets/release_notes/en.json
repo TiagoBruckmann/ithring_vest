@@ -12,7 +12,8 @@
         { "type": "new", "text": "Create financial goals and follow the progress of each one." },
         { "type": "new", "text": "Discover your financial health score, with tips to improve it and your progress over the months." },
         { "type": "new", "text": "See where your money goes in the Analysis and adjust your spending strategy (e.g. 50/30/20)." },
-        { "type": "new", "text": "Manage your profile in the settings: change the main currency, sign out or delete your account." }
+        { "type": "new", "text": "Manage your profile in the settings: change the main currency, sign out or delete your account." },
+        { "type": "new", "text": "Import your brokerage notes in PDF: your stock market purchases and sales go to the Wallet with their fees, without typing them one by one." }
       ]
     }
   ]

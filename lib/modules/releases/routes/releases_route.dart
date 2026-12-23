@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:ithring_vest/core/domain/enums/release_type_enum.dart';
 import 'package:ithring_vest/core/routes/paths/releases_path.dart';
+import 'package:ithring_vest/modules/releases/app/brokerage_import_page.dart';
 import 'package:ithring_vest/modules/releases/app/create_release_page.dart';
 import 'package:ithring_vest/modules/releases/app/releases_page.dart';
 
@@ -24,6 +25,10 @@ class ReleasesRoute {
       builder: ( context, state ) => ReleasesPage(
         isHidden: state.extra == true,
       ),
+    ),
+    GoRoute(
+      path: _paths.importBrokerageNote,
+      builder: ( context, state ) => const BrokerageImportPage(),
     ),
   ];
 }

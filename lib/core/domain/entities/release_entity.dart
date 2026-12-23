@@ -59,6 +59,13 @@ class ReleaseEntity extends Equatable {
   /// Quantity bought or sold (shares, units, crypto); zero for an asset without quantity.
   final double quantity;
 
+  /// Brokerage note that created the investment (`brokerage_notes/{uid}/{uid}/{id}`); empty for a
+  /// release registered by hand.
+  final String brokerageNoteId;
+
+  /// Investment marked as day trade in its brokerage note.
+  final bool isDayTrade;
+
   const ReleaseEntity({
     required this.type,
     required this.description,
@@ -80,6 +87,8 @@ class ReleaseEntity extends Equatable {
     this.assetAmount = 0,
     this.assetCoin,
     this.quantity = 0,
+    this.brokerageNoteId = "",
+    this.isDayTrade = false,
   });
 
   bool get isCredit => type.isExpense && cardId.trim().isNotEmpty;
@@ -162,5 +171,7 @@ class ReleaseEntity extends Equatable {
     assetAmount,
     assetCoin,
     quantity,
+    brokerageNoteId,
+    isDayTrade,
   ];
 }

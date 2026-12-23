@@ -26,6 +26,8 @@ class ReleaseModel extends ReleaseEntity {
     super.assetAmount,
     super.assetCoin,
     super.quantity,
+    super.brokerageNoteId,
+    super.isDayTrade,
   });
 
   /// The date is stored in UTC and kept in UTC here; the UI converts it to local time.
@@ -57,6 +59,9 @@ class ReleaseModel extends ReleaseEntity {
       assetAmount: isInvestment ? json["asset_amount"] as int : 0,
       assetCoin: isInvestment ? _coinFromJson(json, "asset_") : null,
       quantity: isInvestment ? ( json["quantity"] as num ).toDouble() : 0,
+      // Only the investments imported from a brokerage note have these fields.
+      brokerageNoteId: json["brokerage_note_id"] as String? ?? "",
+      isDayTrade: json["is_day_trade"] as bool? ?? false,
     );
   }
 
@@ -87,6 +92,8 @@ class ReleaseModel extends ReleaseEntity {
       assetAmount: entity.assetAmount,
       assetCoin: entity.assetCoin,
       quantity: entity.quantity,
+      brokerageNoteId: entity.brokerageNoteId,
+      isDayTrade: entity.isDayTrade,
     );
   }
 
@@ -135,6 +142,10 @@ class ReleaseModel extends ReleaseEntity {
         "asset_amount": assetAmount,
         ..._coinToJson(assetCoin, "asset_"),
         "quantity": quantity,
+        if ( brokerageNoteId.isNotEmpty ) ...{
+          "brokerage_note_id": brokerageNoteId,
+          "is_day_trade": isDayTrade,
+        },
       },
       "created_at": DateTime.now().toUtc().toIso8601String(),
     };

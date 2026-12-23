@@ -7,4 +7,5 @@ class ReleasesPath {
 
   final String createRelease = "/create-release";
   final String releases = "/releases";
+  final String importBrokerageNote = "/import-brokerage-note";
 }
