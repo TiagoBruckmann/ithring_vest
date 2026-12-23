@@ -47,41 +47,52 @@ class ReleaseSelectorTileWidget extends StatelessWidget {
               FlutterI18n.translate(context, emptyText),
               style: theme.textTheme.bodyMedium,
             )
-            : Row(
-              spacing: 12,
-              children: [
+            : LayoutBuilder(
+              builder: ( context, constraints ) => Row(
+                spacing: 12,
+                children: [
 
-                leading,
+                  leading,
 
-                Expanded(
-                  child: Text(
-                    title,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+                  Expanded(
+                    child: Text(
+                      title,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+                    ),
                   ),
-                ),
 
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
+                  // A long subtitle wraps and a long amount shrinks (never cut), so the title keeps its space.
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.5),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
 
-                    Text(
-                      amount,
-                      style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                        if ( amount.isNotEmpty )
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              amount,
+                              style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                            ),
+                          ),
+
+                        Text(
+                          FlutterI18n.translate(context, subtitle),
+                          textAlign: TextAlign.end,
+                          style: theme.textTheme.bodySmall,
+                        ),
+
+                      ],
                     ),
+                  ),
 
-                    Text(
-                      FlutterI18n.translate(context, subtitle),
-                      style: theme.textTheme.bodySmall,
-                    ),
+                  if ( onTap != null )
+                    const Icon(Icons.chevron_right),
 
-                  ],
-                ),
-
-                if ( onTap != null )
-                  const Icon(Icons.chevron_right),
-
-              ],
+                ],
+              ),
             ),
         ),
       ),
