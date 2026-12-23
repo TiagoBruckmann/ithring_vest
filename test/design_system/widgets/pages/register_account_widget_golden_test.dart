@@ -1,7 +1,6 @@
 @Tags( ['golden'] )
 library;
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ithring_vest/core/domain/entities/icon_entity.dart';
 import 'package:ithring_vest/core/domain/entities/type_account_entity.dart';
@@ -10,6 +9,7 @@ import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx
 import 'package:ithring_vest/core/domain/usecases/account_aggregator.dart';
 import 'package:ithring_vest/design_system/widgets/pages/register_account_widget.dart';
 import 'package:ithring_vest/session.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mobx/mobx.dart' show runInAction;
 
 import '../../../helpers/fixtures/account_fixtures.dart';

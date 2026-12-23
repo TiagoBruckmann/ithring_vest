@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:ithring_vest/core/domain/entities/release_entity.dart';
@@ -11,6 +10,7 @@ import 'package:ithring_vest/design_system/widgets/release_tile_widget.dart';
 import 'package:ithring_vest/modules/releases/app/releases_page.dart';
 import 'package:ithring_vest/modules/releases/app/widgets/release_day_list_widget.dart';
 import 'package:ithring_vest/modules/releases/routes/releases_route.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../helpers/fixtures/coin_fixtures.dart';

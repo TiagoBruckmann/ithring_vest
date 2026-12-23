@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ithring_vest/core/domain/entities/financial_health_evaluation_entity.dart';
 import 'package:ithring_vest/core/domain/entities/financial_health_record_entity.dart';
@@ -14,6 +13,7 @@ import 'package:ithring_vest/modules/financial_health/app/widgets/health_score_h
 import 'package:ithring_vest/modules/financial_health/app/widgets/pillar_card_widget.dart';
 import 'package:ithring_vest/modules/financial_health/app/widgets/pillar_detail_sheet.dart';
 import 'package:ithring_vest/modules/financial_health/app/widgets/recommendations_sheet.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../helpers/fixtures/financial_health_fixtures.dart';
@@ -35,9 +35,9 @@ void main() {
     await env.setUp();
     healthMobx = MockFinancialHealthMobx();
     userMobx = MockUserMobx();
+    await getIt.unregister<FinancialHealthMobx>();
+    await getIt.unregister<UserMobx>();
     getIt
-      ..unregister<FinancialHealthMobx>()
-      ..unregister<UserMobx>()
       ..registerSingleton<FinancialHealthMobx>(healthMobx)
       ..registerSingleton<UserMobx>(userMobx);
     when(() => healthMobx.loadResult).thenReturn(null);

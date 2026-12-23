@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_masked_text2/flutter_masked_text2.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Large money field of the release, with the color of its kind.
 class ReleaseAmountFieldWidget extends StatelessWidget {

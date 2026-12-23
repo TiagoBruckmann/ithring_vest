@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:ithring_vest/core/domain/entities/icon_entity.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Builds the icon described by an [IconEntity], falling back to [fallback] when it is null.
 class AppIconWidget extends StatelessWidget {

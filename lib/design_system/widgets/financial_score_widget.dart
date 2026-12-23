@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:ithring_vest/core/domain/entities/financial_health_evaluation_entity.dart';
@@ -12,6 +11,7 @@ import 'package:ithring_vest/core/routes/paths/financial_health_path.dart';
 import 'package:ithring_vest/design_system/style/financial_health_style.dart';
 import 'package:ithring_vest/design_system/widgets/circular_progress_painter_widget.dart';
 import 'package:ithring_vest/session.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Summary of the financial health (dashboard, analysis and categories). Opens the financial
 /// health screen.

@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:intl/intl.dart';
 import 'package:ithring_vest/core/domain/entities/brokerage_note_entity.dart';
 import 'package:ithring_vest/core/domain/entities/coin_entity.dart';
 import 'package:ithring_vest/design_system/style/theme/app_semantic_colors.dart';
 import 'package:ithring_vest/session.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Header of the review: broker, number, trading day, totals of the note and a warning when the
 /// note cannot be imported (operations of other markets or totals that do not add up).

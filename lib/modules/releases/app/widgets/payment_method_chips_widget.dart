@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/domain/entities/payment_method_entity.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Payment methods of an expense (PIX, credit, debit...).
 class PaymentMethodChipsWidget extends StatelessWidget {

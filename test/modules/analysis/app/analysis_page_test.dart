@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:ithring_vest/core/domain/entities/category_entity.dart';
@@ -17,6 +16,7 @@ import 'package:ithring_vest/modules/analysis/app/widgets/distribution_card_widg
 import 'package:ithring_vest/modules/analysis/app/widgets/monthly_evolution_chart_widget.dart';
 import 'package:ithring_vest/modules/analysis/app/widgets/strategy_card_widget.dart';
 import 'package:ithring_vest/modules/analysis/app/widgets/strategy_status_banner_widget.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mobx/mobx.dart' show runInAction;
 import 'package:mocktail/mocktail.dart';
 
@@ -326,9 +326,8 @@ void main() {
     testWidgets( 'should close its cubit when the page is disposed', ( tester ) async {
       // Arrange
       final cubit = AnalysisCubit(env.analysisUseCase);
-      getIt
-        ..unregister<AnalysisCubit>()
-        ..registerFactory<AnalysisCubit>(() => cubit);
+      await getIt.unregister<AnalysisCubit>();
+      getIt.registerFactory<AnalysisCubit>(() => cubit);
       await pumpPage(tester);
 
       // Act

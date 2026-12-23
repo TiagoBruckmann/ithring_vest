@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/domain/entities/release_entity.dart';
 import 'package:ithring_vest/design_system/widgets/release_tile_widget.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Releases grouped by local day (a header per day), in the order received (most recent first).
 /// Asks for the next page ([onLoadMore]) when the end of the list is near, including when the

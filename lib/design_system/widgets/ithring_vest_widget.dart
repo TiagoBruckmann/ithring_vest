@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:ithring_vest/design_system/style/app_images.dart';
+import 'package:material_ui/material_ui.dart';
 
 class IthringVestWidget extends StatelessWidget {
   const IthringVestWidget({super.key});

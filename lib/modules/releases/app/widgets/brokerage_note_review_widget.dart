@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/entities/coin_entity.dart';
@@ -10,6 +9,7 @@ import 'package:ithring_vest/modules/releases/app/widgets/release_option.dart';
 import 'package:ithring_vest/modules/releases/app/widgets/release_options_sheet.dart';
 import 'package:ithring_vest/modules/releases/app/widgets/release_selector_tile_widget.dart';
 import 'package:ithring_vest/session.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Review of a brokerage note: totals, settlement account, father of the new assets and the
 /// operations (ticker and type of each one) before it is imported.

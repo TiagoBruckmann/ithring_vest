@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/domain/entities/category_entity.dart';
 import 'package:ithring_vest/design_system/widgets/app_icon_widget.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Row with the first categories of the release; "see all" opens every option in a bottom sheet.
 class ReleaseCategoryPickerWidget extends StatelessWidget {

@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/design_system/style/theme/app_semantic_colors.dart';
 import 'package:ithring_vest/design_system/widgets/default_button.dart';
 import 'package:ithring_vest/design_system/widgets/release_tile_widget.dart';
 import 'package:ithring_vest/modules/releases/app/cubit/release_detail_cubit.dart';
 import 'package:ithring_vest/modules/releases/app/widgets/release_notice_widget.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Data of a release, with the actions allowed for it.
 class ReleaseDetailWidget extends StatelessWidget {

@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:ithring_vest/core/domain/entities/card_entity.dart';
@@ -11,6 +10,7 @@ import 'package:ithring_vest/modules/releases/app/release_detail_page.dart';
 import 'package:ithring_vest/modules/releases/app/releases_page.dart';
 import 'package:ithring_vest/modules/releases/app/widgets/release_type_tabs_widget.dart';
 import 'package:ithring_vest/modules/releases/routes/releases_route.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../helpers/fixtures/domain_fixtures.dart';

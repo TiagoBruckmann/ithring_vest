@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/domain/entities/indicator_result_entity.dart';
 import 'package:ithring_vest/core/domain/entities/pillar_result_entity.dart';
 import 'package:ithring_vest/core/domain/enums/financial_health_pillar_enum.dart';
 import 'package:ithring_vest/design_system/style/financial_health_style.dart';
 import 'package:ithring_vest/modules/financial_health/app/widgets/health_formatter.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Indicators of a pillar: score (or status), measured value and what each one evaluates.
 /// The planning pillar offers the goals management.

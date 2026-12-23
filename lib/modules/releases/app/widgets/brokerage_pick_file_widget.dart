@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// First step of the import: explains which notes are accepted and opens the file picker.
 class BrokeragePickFileWidget extends StatelessWidget {

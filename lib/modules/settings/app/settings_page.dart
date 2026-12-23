@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
@@ -21,6 +20,7 @@ import 'package:ithring_vest/modules/settings/app/widgets/profile_header_widget.
 import 'package:ithring_vest/modules/settings/app/widgets/settings_section_widget.dart';
 import 'package:ithring_vest/modules/settings/app/widgets/settings_tile_widget.dart';
 import 'package:ithring_vest/session.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// User settings, opened from the user's name in the dashboard: profile, preferences (main
 /// currency), support, about the app, account deletion and sign out.

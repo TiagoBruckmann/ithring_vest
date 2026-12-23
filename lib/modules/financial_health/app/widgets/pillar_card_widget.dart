@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/domain/entities/pillar_result_entity.dart';
 import 'package:ithring_vest/design_system/style/financial_health_style.dart';
 import 'package:ithring_vest/modules/financial_health/app/widgets/health_section_card_widget.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// One pillar of the financial health: score, bar and a short message by range. A pending pillar
 /// shows that its data is still missing.

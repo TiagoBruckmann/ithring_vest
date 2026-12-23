@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ithring_vest/core/domain/entities/pillar_result_entity.dart';
 import 'package:ithring_vest/core/domain/enums/financial_health_indicator_enum.dart';
@@ -6,6 +5,7 @@ import 'package:ithring_vest/core/domain/enums/financial_health_pillar_enum.dart
 import 'package:ithring_vest/core/domain/enums/indicator_status_enum.dart';
 import 'package:ithring_vest/design_system/style/theme/app_semantic_colors.dart';
 import 'package:ithring_vest/modules/financial_health/app/widgets/pillar_card_widget.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../helpers/fixtures/financial_health_fixtures.dart';
 import '../../../../helpers/pump_app.dart';

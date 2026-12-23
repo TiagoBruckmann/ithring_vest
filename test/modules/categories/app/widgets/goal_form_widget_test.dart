@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
@@ -11,6 +10,7 @@ import 'package:ithring_vest/modules/categories/app/cubit/goal_form_cubit.dart';
 import 'package:ithring_vest/modules/categories/app/widgets/goal_form_widget.dart';
 import 'package:ithring_vest/modules/categories/app/widgets/goal_importance_chips_widget.dart';
 import 'package:ithring_vest/session.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../../helpers/fixtures/coin_fixtures.dart';

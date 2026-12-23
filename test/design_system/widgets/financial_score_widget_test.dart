@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ithring_vest/core/domain/entities/financial_health_evaluation_entity.dart';
 import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
@@ -9,6 +8,7 @@ import 'package:ithring_vest/core/routes/paths/financial_health_path.dart';
 import 'package:ithring_vest/design_system/style/theme/app_semantic_colors.dart';
 import 'package:ithring_vest/design_system/widgets/circular_progress_painter_widget.dart';
 import 'package:ithring_vest/design_system/widgets/financial_score_widget.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../helpers/fixtures/financial_health_fixtures.dart';

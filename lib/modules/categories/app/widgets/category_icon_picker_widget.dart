@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/domain/entities/icon_entity.dart';
 import 'package:ithring_vest/design_system/widgets/app_icon_widget.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Grid with the icons of the default categories; the selected one is highlighted.
 class CategoryIconPickerWidget extends StatelessWidget {

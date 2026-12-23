@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx.dart';
@@ -14,6 +13,7 @@ import 'package:ithring_vest/modules/releases/app/widgets/brokerage_note_review_
 import 'package:ithring_vest/modules/releases/app/widgets/brokerage_password_widget.dart';
 import 'package:ithring_vest/modules/releases/app/widgets/brokerage_pick_file_widget.dart';
 import 'package:ithring_vest/session.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Imports the operations of brokerage notes (PDF): chooses the file, asks its password when
 /// needed and reviews each note before saving it. Opened over the dashboard or the release form.

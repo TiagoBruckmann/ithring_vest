@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/entities/coin_entity.dart';
@@ -7,6 +6,7 @@ import 'package:ithring_vest/core/domain/usecases/investment_calculator.dart';
 import 'package:ithring_vest/design_system/formatters/quote_formatter.dart';
 import 'package:ithring_vest/design_system/style/theme/app_semantic_colors.dart';
 import 'package:ithring_vest/session.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Position of the asset after the investment (invested value, quantity and average price),
 /// updated while the value and the quantity are typed. A sale above the position shows a warning.

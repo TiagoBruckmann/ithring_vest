@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ithring_vest/core/domain/entities/strategy_status.dart';
 import 'package:ithring_vest/modules/analysis/app/widgets/strategy_status_banner_widget.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../helpers/pump_app.dart';
 

@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/usecases/investment_calculator.dart';
 import 'package:ithring_vest/modules/wallet/app/widgets/label_amount_row_widget.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Average price of an [asset] moved by quantity (invested value / quantity), calculated at
 /// runtime and never persisted. Shows nothing without quantity.

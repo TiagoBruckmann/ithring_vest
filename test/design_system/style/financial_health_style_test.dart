@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ithring_vest/core/domain/enums/financial_health_level_enum.dart';
 import 'package:ithring_vest/core/domain/enums/financial_health_pillar_enum.dart';
 import 'package:ithring_vest/design_system/style/financial_health_style.dart';
 import 'package:ithring_vest/design_system/style/theme/app_semantic_colors.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   const fallback = Color( 0xFF123456 );

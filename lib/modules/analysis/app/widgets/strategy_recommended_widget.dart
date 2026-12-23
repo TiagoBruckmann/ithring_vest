@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Applies the recommended model (50/30/20). The star is filled while the strategy is that model.
 class StrategyRecommendedWidget extends StatelessWidget {

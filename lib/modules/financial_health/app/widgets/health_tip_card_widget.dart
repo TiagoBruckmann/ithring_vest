@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/modules/financial_health/app/widgets/health_section_card_widget.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// "Dica do IthringVest": the most relevant recommendation, with access to all of them. Without
 /// any recommendation backed by data, shows a general tip and no button.

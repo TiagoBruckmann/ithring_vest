@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Date of the release: today, yesterday or a past date chosen in the calendar. Scheduling (a
 /// future date) is not available yet.

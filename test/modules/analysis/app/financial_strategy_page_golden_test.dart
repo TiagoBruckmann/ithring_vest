@@ -1,10 +1,10 @@
 @Tags( ['golden'] )
 library;
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:ithring_vest/modules/analysis/app/financial_strategy_page.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mobx/mobx.dart' show runInAction;
 import 'package:mocktail/mocktail.dart';
 

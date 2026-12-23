@@ -1,7 +1,6 @@
 @Tags( ['golden'] )
 library;
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ithring_vest/core/domain/entities/pillar_result_entity.dart';
 import 'package:ithring_vest/core/domain/enums/financial_health_pillar_enum.dart';
@@ -12,6 +11,7 @@ import 'package:ithring_vest/modules/financial_health/app/financial_health_page.
 import 'package:ithring_vest/modules/financial_health/app/widgets/health_highlights_widget.dart';
 import 'package:ithring_vest/modules/financial_health/app/widgets/pillar_detail_sheet.dart';
 import 'package:ithring_vest/modules/financial_health/app/widgets/recommendations_sheet.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../helpers/fixtures/financial_health_fixtures.dart';
@@ -27,9 +27,9 @@ void main() {
     env = ModulesTestEnv();
     await env.setUp();
     healthMobx = MockFinancialHealthMobx();
+    await getIt.unregister<FinancialHealthMobx>();
+    await getIt.unregister<UserMobx>();
     getIt
-      ..unregister<FinancialHealthMobx>()
-      ..unregister<UserMobx>()
       ..registerSingleton<FinancialHealthMobx>(healthMobx)
       ..registerSingleton<UserMobx>(MockUserMobx());
     when(() => healthMobx.loadResult).thenReturn(null);

@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/design_system/style/theme/app_semantic_colors.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Explains why a release cannot be changed (or only part of it). [text] is an i18n key.
 class ReleaseNoticeWidget extends StatelessWidget {

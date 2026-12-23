@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ithring_vest/design_system/style/theme/app_colors_dark.dart';
 import 'package:ithring_vest/design_system/style/theme/app_colors_light.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   group( 'AppColorsDark / AppColorsLight', () {

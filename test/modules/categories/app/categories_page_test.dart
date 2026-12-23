@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:ithring_vest/core/domain/entities/category_entity.dart';
@@ -15,6 +14,7 @@ import 'package:ithring_vest/modules/categories/app/categories_page.dart';
 import 'package:ithring_vest/modules/categories/app/widgets/financial_balance_card_widget.dart';
 import 'package:ithring_vest/modules/categories/app/widgets/goals_tab_widget.dart';
 import 'package:ithring_vest/modules/categories/app/widgets/planning_tabs_widget.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mobx/mobx.dart' show runInAction;
 import 'package:mocktail/mocktail.dart';
 

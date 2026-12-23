@@ -3,11 +3,11 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ithring_vest/core/routes/paths/settings_path.dart';
 import 'package:ithring_vest/modules/settings/routes/settings_route.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../helpers/modules_test_helpers.dart';
 

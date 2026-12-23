@@ -1,8 +1,8 @@
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ithring_vest/core/domain/usecases/spending_distribution.dart';
 import 'package:ithring_vest/modules/analysis/app/widgets/monthly_evolution_chart_widget.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../helpers/fixtures/analysis_fixtures.dart';
 import '../../../../helpers/pump_app.dart';

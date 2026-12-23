@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
@@ -16,6 +15,7 @@ import 'package:ithring_vest/modules/auth/app/register/widgets/pages/register_up
 import 'package:ithring_vest/modules/auth/app/register/widgets/pages/register_user_category_widget.dart';
 import 'package:ithring_vest/modules/auth/app/register/widgets/pages/register_user_widget.dart';
 import 'package:ithring_vest/session.dart';
+import 'package:material_ui/material_ui.dart';
 
 class RegisterPage extends StatelessWidget {
   const RegisterPage({super.key});

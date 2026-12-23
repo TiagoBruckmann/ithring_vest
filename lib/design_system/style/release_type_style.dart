@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:ithring_vest/core/domain/enums/release_type_enum.dart';
 import 'package:ithring_vest/design_system/style/theme/app_semantic_colors.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Color and icon of each kind of release (red expense, green revenue, blue transfer, amber investment). The
 /// payment of an invoice moves money already spent, so it looks like a transfer.

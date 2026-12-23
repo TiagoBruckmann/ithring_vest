@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Password of a protected note. The password is only used to open the PDF and is never kept.
 class BrokeragePasswordWidget extends StatefulWidget {

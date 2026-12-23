@@ -1,5 +1,4 @@
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/domain/entities/monthly_summary_entity.dart';
 import 'package:ithring_vest/core/domain/entities/user_entity.dart';
@@ -7,6 +6,7 @@ import 'package:ithring_vest/core/domain/usecases/spending_distribution.dart';
 import 'package:ithring_vest/design_system/style/theme/app_semantic_colors.dart';
 import 'package:ithring_vest/modules/analysis/app/widgets/analysis_formatter.dart';
 import 'package:ithring_vest/modules/analysis/app/widgets/analysis_section_card_widget.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// "Prévia da sua estratégia": the share of each group and, when the month has revenue, the value
 /// it gives (revenue of the current month x share, in the user's currency).

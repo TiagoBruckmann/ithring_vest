@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:integration_test/integration_test.dart';
@@ -7,6 +6,7 @@ import 'package:ithring_vest/core/domain/failures/failure.dart';
 import 'package:ithring_vest/design_system/widgets/category_card_widget.dart';
 import 'package:ithring_vest/modules/categories/app/categories_page.dart';
 import 'package:ithring_vest/modules/categories/app/create_upd_category_page.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'helpers/app_harness.dart';

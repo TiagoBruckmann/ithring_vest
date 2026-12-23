@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/domain/entities/brokerage_import_item.dart';
 import 'package:ithring_vest/core/domain/entities/coin_entity.dart';
@@ -10,6 +9,7 @@ import 'package:ithring_vest/design_system/widgets/app_icon_widget.dart';
 import 'package:ithring_vest/modules/releases/app/widgets/release_option.dart';
 import 'package:ithring_vest/modules/releases/app/widgets/release_options_sheet.dart';
 import 'package:ithring_vest/session.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// One operation of the note in the review: purchase or sale, the security, the editable ticker,
 /// the existing asset or the type of the new one, and the value with the allocated fee.

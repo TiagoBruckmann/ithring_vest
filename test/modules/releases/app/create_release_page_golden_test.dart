@@ -1,7 +1,6 @@
 @Tags( ['golden'] )
 library;
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:ithring_vest/core/domain/entities/card_entity.dart';
@@ -9,6 +8,7 @@ import 'package:ithring_vest/core/domain/entities/quote_snapshot.dart';
 import 'package:ithring_vest/core/domain/enums/release_type_enum.dart';
 import 'package:ithring_vest/core/routes/paths/releases_path.dart';
 import 'package:ithring_vest/modules/releases/routes/releases_route.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../helpers/fixtures/modules_fixtures.dart';

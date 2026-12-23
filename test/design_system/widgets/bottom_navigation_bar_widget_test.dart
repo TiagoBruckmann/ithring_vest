@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:ithring_vest/core/routes/paths/analysis_path.dart';
@@ -7,6 +6,7 @@ import 'package:ithring_vest/core/routes/paths/dash_path.dart';
 import 'package:ithring_vest/core/routes/paths/releases_path.dart';
 import 'package:ithring_vest/core/routes/paths/wallet_path.dart';
 import 'package:ithring_vest/design_system/widgets/bottom_navigation_bar_widget.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/pump_app.dart';
 

@@ -1,8 +1,8 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ithring_vest/core/services/language_service.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   group( 'supportedLocale', () {

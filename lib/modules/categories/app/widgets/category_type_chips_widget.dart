@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/domain/enums/category_type_enum.dart';
 import 'package:ithring_vest/design_system/style/theme/app_semantic_colors.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Kind of the category (revenue, essential or non essential). [onSelected] null disables the chips.
 /// The chips not selected are faded, so the selected kind stands out.

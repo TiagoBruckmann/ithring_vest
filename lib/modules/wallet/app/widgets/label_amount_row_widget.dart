@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A label on the left and an amount on the right that never overflow: the label is ellipsized
 /// and a long amount (up to 999.999.999.999,99) is scaled down instead of being cut.

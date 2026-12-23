@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ithring_vest/core/domain/entities/release_entity.dart';
 import 'package:ithring_vest/core/domain/source/local/app_clock.dart';
@@ -10,6 +9,7 @@ import 'package:ithring_vest/modules/releases/app/cubit/release_form_cubit.dart'
 import 'package:ithring_vest/modules/releases/app/release_stores_refresher.dart';
 import 'package:ithring_vest/modules/releases/app/widgets/release_form_widget.dart';
 import 'package:ithring_vest/session.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Edits a registered expense, revenue or transfer, in the same form that registers it. It closes
 /// with true when the release was changed.

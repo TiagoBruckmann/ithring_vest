@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// "‹ Novembro de 2026 ›": changes the budget month of the releases list. There is no month after
 /// the current one, so the next button is disabled on it.

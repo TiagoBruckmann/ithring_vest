@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +9,7 @@ import 'package:ithring_vest/core/routes/paths/settings_path.dart';
 import 'package:ithring_vest/modules/settings/app/release_notes_page.dart';
 import 'package:ithring_vest/modules/settings/app/widgets/release_note_card_widget.dart';
 import 'package:ithring_vest/modules/settings/routes/settings_route.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../helpers/fixtures/release_note_fixtures.dart';

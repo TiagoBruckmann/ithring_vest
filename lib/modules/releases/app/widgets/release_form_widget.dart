@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:flutter_masked_text2/flutter_masked_text2.dart';
 import 'package:intl/intl.dart';
@@ -28,6 +27,7 @@ import 'package:ithring_vest/modules/releases/app/widgets/release_options_sheet.
 import 'package:ithring_vest/modules/releases/app/widgets/release_selector_tile_widget.dart';
 import 'package:ithring_vest/modules/releases/app/widgets/release_type_tabs_widget.dart';
 import 'package:ithring_vest/session.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Form of a new release, or of one being edited (the kind is fixed). The sections change with the
 /// kind (expense, revenue, transfer or investment).

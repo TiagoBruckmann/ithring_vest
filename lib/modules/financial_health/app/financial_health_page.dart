@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:ithring_vest/core/domain/entities/financial_health_evaluation_entity.dart';
@@ -21,6 +20,7 @@ import 'package:ithring_vest/modules/financial_health/app/widgets/pillar_card_wi
 import 'package:ithring_vest/modules/financial_health/app/widgets/pillar_detail_sheet.dart';
 import 'package:ithring_vest/modules/financial_health/app/widgets/recommendations_sheet.dart';
 import 'package:ithring_vest/session.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Financial health of the user (docs/financial-health-engine.md): overall score, the five
 /// pillars, tips, highlights and the progress of the last months. Every value comes from the

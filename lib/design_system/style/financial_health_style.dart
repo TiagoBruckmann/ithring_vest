@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:ithring_vest/core/domain/enums/financial_health_level_enum.dart';
 import 'package:ithring_vest/core/domain/enums/financial_health_pillar_enum.dart';
 import 'package:ithring_vest/design_system/style/theme/app_semantic_colors.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Colors and icons of the financial health (levels and pillars), shared by the dashboard card
 /// and the financial health screens.

@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:integration_test/integration_test.dart';
@@ -11,6 +10,7 @@ import 'package:ithring_vest/core/domain/usecases/quote_converter.dart';
 import 'package:ithring_vest/modules/dashboard/app/dashboard_page.dart';
 import 'package:ithring_vest/modules/releases/app/create_release_page.dart';
 import 'package:ithring_vest/modules/releases/app/releases_page.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'helpers/app_harness.dart';
