@@ -64,7 +64,7 @@ class ReleaseSelectorTileWidget extends StatelessWidget {
 
                   // A long subtitle wraps and a long amount shrinks (never cut), so the title keeps its space.
                   ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.5),
+                    constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.4),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [

@@ -42,6 +42,7 @@ void main() {
   setUpAll( () {
     registerFallbackValue(Uint8List(0));
     registerFallbackValue(BrokerageImportPlan(note: first, items: const []));
+    registerFallbackValue(buildImportItem());
   } );
 
   setUp( () {
@@ -201,6 +202,12 @@ void main() {
       expect(review(cubit).items.first.asset, isNull);
       expect(review(cubit).items.first.type, fii);
 
+      // The suggestion follows the ticker while it is typed.
+      cubit.setTicker(0, "XPTO3");
+      expect(review(cubit).items.first.type, stock);
+      cubit.setTicker(0, "XPTO34");
+      expect(review(cubit).items.first.type, isNull);
+
       // A type chosen by the user is kept while the ticker changes.
       cubit.selectType(0, stock);
       cubit.setTicker(0, "XPTO11");
@@ -262,6 +269,8 @@ void main() {
 
       // Act
       await cubit.importNote();
+      // The stream delivers the last state after the call returns.
+      await Future<void>.delayed(Duration.zero);
       await subscription.cancel();
 
       // Assert
@@ -311,6 +320,8 @@ void main() {
 
       // Act
       await cubit.importNote();
+      // The stream delivers the last state after the call returns.
+      await Future<void>.delayed(Duration.zero);
       await subscription.cancel();
 
       // Assert

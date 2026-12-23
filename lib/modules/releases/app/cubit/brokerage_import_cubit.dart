@@ -30,6 +30,10 @@ class BrokerageImportCubit extends Cubit<BrokerageImportState> {
   Uint8List? _bytes;
   BrokerageImportReviewState? _review;
   Map<String, String> _tickers = const {};
+
+  /// Types chosen by the user in the note under review, by operation index. A suggested type is not
+  /// here, so it follows the ticker.
+  final Map<int, TypeAccountEntity> _chosenTypes = {};
   int _messageId = 0;
 
   @override
@@ -103,6 +107,7 @@ class BrokerageImportCubit extends Cubit<BrokerageImportState> {
   /// asset of each ticker and the suggested type of the new ones. The settlement account is kept
   /// between notes of the same currency, otherwise the default account (or the only option).
   BrokerageImportReviewState _reviewOf( BrokerageImportReviewState state ) {
+    _chosenTypes.clear();
     final note = state.note;
     final items = [
       for ( final operation in note.operations )
@@ -123,8 +128,8 @@ class BrokerageImportCubit extends Cubit<BrokerageImportState> {
   }
 
   /// Existing asset of the ticker (by ticker or by name, in the currency of the note) or, for a
-  /// new asset, the type suggested by the ticker (a type chosen by the user is kept).
-  BrokerageImportItem _match( BrokerageImportReviewState state, BrokerageImportItem item ) {
+  /// new asset, the [chosenType] of the user or else the type suggested by the ticker.
+  BrokerageImportItem _match( BrokerageImportReviewState state, BrokerageImportItem item, { TypeAccountEntity? chosenType } ) {
     final ticker = item.normalizedTicker;
     final asset = ticker.isEmpty ? null : state.accounts.where((account) {
       final isSameAsset = account.ticker == ticker || account.name.trim().toUpperCase() == ticker;
@@ -132,11 +137,11 @@ class BrokerageImportCubit extends Cubit<BrokerageImportState> {
     }).firstOrNull;
 
     if ( asset != null ) {
-      return item.copyWith(asset: asset);
+      return BrokerageImportItem(operation: item.operation, ticker: item.ticker, asset: asset);
     }
 
     final suggested = BrokerageNoteCalculator.suggestType(ticker, coinAcronym: state.note.coinAcronym);
-    final type = item.type ?? state.types.where((type) => type.name == suggested).firstOrNull;
+    final type = chosenType ?? state.types.where((type) => type.name == suggested).firstOrNull;
     return BrokerageImportItem(operation: item.operation, ticker: item.ticker, type: type);
   }
 
@@ -147,7 +152,7 @@ class BrokerageImportCubit extends Cubit<BrokerageImportState> {
     }
 
     final items = [...state.items];
-    items[index] = _match(state, items[index].copyWith(ticker: ticker, clearAsset: true));
+    items[index] = _match(state, items[index].copyWith(ticker: ticker, clearAsset: true), chosenType: _chosenTypes[index]);
     emit(state.copyWith(items: items));
   }
 
@@ -157,6 +162,7 @@ class BrokerageImportCubit extends Cubit<BrokerageImportState> {
       return;
     }
 
+    _chosenTypes[index] = type;
     final items = [...state.items];
     items[index] = items[index].copyWith(type: type);
     emit(state.copyWith(items: items));
