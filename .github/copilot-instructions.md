@@ -92,6 +92,7 @@ Future<void> loadAssets(String userId) async { ... }
 ### 3.3 Imports e lint
 
 - **Sempre** `import 'package:ithring_vest/...';` — nunca imports relativos (o nome do package é `ithring_vest`).
+- Material e Cupertino: importe `package:material_ui/material_ui.dart` e `package:cupertino_ui/cupertino_ui.dart`. `package:flutter/material.dart` e `package:flutter/cupertino.dart` estão obsoletos e derrubam a CI (`flutter analyze --fatal-infos`).
 - Lint: `flutter_lints` + regras extras definidas em `analysis_options.yaml` (inclui `strict-casts`, `strict-inference`, `strict-raw-types`, `directives_ordering`, `unawaited_futures`, `use_build_context_synchronously`). Não gere código que introduza warnings.
 
 ### 3.4 Idioma e nomenclatura
