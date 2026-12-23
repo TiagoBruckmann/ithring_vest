@@ -309,7 +309,7 @@ class AppHarness {
     });
     when(() => analysisUseCase.getPastMonths(coinAcronym: any(named: "coinAcronym"))).thenAnswer((_) async => right(List.of(pastMonths)));
     when(analysisUseCase.getCurrentMonthInvestments).thenAnswer((_) async => right(<ReleaseEntity>[]));
-    when(() => analysisUseCase.currentMonth(any(), coinAcronym: any(named: "coinAcronym"))).thenAnswer((invocation) {
+    when(() => analysisUseCase.currentMonth(any(), coinAcronym: any(named: "coinAcronym"), investments: any(named: "investments"))).thenAnswer((invocation) {
       final totals = invocation.positionalArguments.first as CategoryTotals;
       return MonthlySummaryEntity(
         monthKey: currentMonthKey,
@@ -317,6 +317,7 @@ class AppHarness {
         essentialSpent: totals.essentialSpent,
         nonEssentialSpent: totals.nonEssentialSpent,
         coinAcronym: invocation.namedArguments[#coinAcronym] as String,
+        isInvestmentsMissing: invocation.namedArguments[#investments] == null,
       );
     });
 

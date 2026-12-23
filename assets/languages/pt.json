@@ -60,8 +60,10 @@
         "essential": "Essenciais",
         "non_essential": "Não essenciais",
         "leftover": "Sobra",
-        "investments": "Investimentos"
+        "investments": "Investimentos",
+        "leftover_and_investments": "Sobra e investimentos"
       },
+      "investments_missing": "Não foi possível carregar os investimentos deste mês. Os outros dados estão atualizados.",
       "distribution": {
         "title": "Distribuição atual",
         "total": "Total do mês",
@@ -89,7 +91,8 @@
       "strategy": {
         "title": "Sua estratégia atual",
         "edit": "Editar estratégia",
-        "limit": "Limite: {value}"
+        "progress": "{value} de {planned}",
+        "unavailable": "Indisponível"
       },
       "evolution": {
         "title": "Evolução mensal",

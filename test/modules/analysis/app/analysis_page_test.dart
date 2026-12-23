@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:ithring_vest/core/domain/entities/category_entity.dart';
 import 'package:ithring_vest/core/domain/entities/monthly_summary_entity.dart';
+import 'package:ithring_vest/core/domain/entities/release_entity.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
 import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
 import 'package:ithring_vest/core/routes/paths/analysis_path.dart';
@@ -13,6 +14,7 @@ import 'package:ithring_vest/design_system/widgets/financial_score_widget.dart';
 import 'package:ithring_vest/modules/analysis/app/analysis_page.dart';
 import 'package:ithring_vest/modules/analysis/app/cubit/analysis_cubit.dart';
 import 'package:ithring_vest/modules/analysis/app/widgets/distribution_card_widget.dart';
+import 'package:ithring_vest/modules/analysis/app/widgets/investments_missing_widget.dart';
 import 'package:ithring_vest/modules/analysis/app/widgets/monthly_evolution_chart_widget.dart';
 import 'package:ithring_vest/modules/analysis/app/widgets/strategy_card_widget.dart';
 import 'package:ithring_vest/modules/analysis/app/widgets/strategy_status_banner_widget.dart';
@@ -151,6 +153,28 @@ void main() {
       expect(find.byType(DistributionCardWidget), findsOneWidget);
       // The retry also reloads the user data (forced).
       verify(() => env.categoryUseCase.getUserCategories()).called(2);
+    } );
+
+    testWidgets( 'should show the analysis with a notice when only the investments fail and load them on retry', ( tester ) async {
+      // Arrange
+      when(env.analysisUseCase.getCurrentMonthInvestments).thenAnswer((_) async => left(ServerFailure("toast.error.server")));
+      await pumpPage(tester);
+
+      // Assert
+      expect(find.byType(InvestmentsMissingWidget), findsOneWidget);
+      expect(find.text("Não foi possível carregar a sua análise."), findsNothing);
+      expect(find.text("35% Sobra e investimentos"), findsOneWidget);
+      expect(find.text("Indisponível"), findsOneWidget);
+
+      // Act
+      when(env.analysisUseCase.getCurrentMonthInvestments).thenAnswer((_) async => right(<ReleaseEntity>[]));
+      await tapVisible(tester, find.text("Tentar novamente"));
+
+      // Assert
+      expect(find.byType(InvestmentsMissingWidget), findsNothing);
+      expect(find.text("35% Sobra"), findsOneWidget);
+      // Only the analysis is loaded again.
+      verify(() => env.categoryUseCase.getUserCategories()).called(1);
     } );
 
     testWidgets( 'should show the error with retry when the categories of the month fail', ( tester ) async {

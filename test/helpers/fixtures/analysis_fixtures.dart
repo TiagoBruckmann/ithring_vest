@@ -5,7 +5,7 @@ import 'package:ithring_vest/core/domain/usecases/spending_distribution.dart';
 import 'user_fixtures.dart';
 
 /// Totals of a month in BRL minor units (value x 100).
-MonthlySummaryEntity buildSummary( String monthKey, { int revenue = 1000000, int essential = 450000, int nonEssential = 250000, int investments = 0 } ) {
+MonthlySummaryEntity buildSummary( String monthKey, { int revenue = 1000000, int essential = 450000, int nonEssential = 250000, int investments = 0, bool isInvestmentsMissing = false } ) {
   return MonthlySummaryEntity(
     monthKey: monthKey,
     revenue: revenue,
@@ -13,6 +13,7 @@ MonthlySummaryEntity buildSummary( String monthKey, { int revenue = 1000000, int
     nonEssentialSpent: nonEssential,
     investments: investments,
     coinAcronym: "BRL",
+    isInvestmentsMissing: isInvestmentsMissing,
   );
 }
 
@@ -22,10 +23,11 @@ SpendingDistribution buildDistribution(
   int essential = 450000,
   int nonEssential = 250000,
   int investments = 0,
+  bool isInvestmentsMissing = false,
   UserFinancialBalanceEntity? strategy,
 } ) {
   return SpendingDistribution(
-    buildSummary(monthKey, revenue: revenue, essential: essential, nonEssential: nonEssential, investments: investments),
+    buildSummary(monthKey, revenue: revenue, essential: essential, nonEssential: nonEssential, investments: investments, isInvestmentsMissing: isInvestmentsMissing),
     strategy ?? UserFinancialBalanceEntity.default503020(),
   );
 }

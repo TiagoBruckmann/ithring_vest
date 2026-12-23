@@ -128,7 +128,7 @@ void main() {
     );
 
     blocTest<AnalysisCubit, AnalysisState>(
-      'should emit [Loading, Error] when the investments of the current month fail and there is no data',
+      'should show the rest of the analysis without the investments when only they fail and there is no data',
       build: () {
         stubPastMonths(right(pastMonths));
         when(useCase.getCurrentMonthInvestments).thenAnswer((_) async => left(ServerFailure("toast.error.server")));
@@ -137,7 +137,22 @@ void main() {
       act: ( cubit ) => cubit.load(coinAcronym: "BRL"),
       expect: () => [
         const AnalysisLoadingState(),
-        const AnalysisErrorState("toast.error.server"),
+        AnalysisSuccessState(pastMonths: pastMonths, currentInvestments: null),
+      ],
+    );
+
+    blocTest<AnalysisCubit, AnalysisState>(
+      'should keep the data on screen with a message when only the investments fail in a reload',
+      build: () {
+        stubPastMonths(right(pastMonths));
+        when(useCase.getCurrentMonthInvestments).thenAnswer((_) async => left(ServerFailure("toast.error.server")));
+        return AnalysisCubit(useCase);
+      },
+      seed: () => AnalysisSuccessState(pastMonths: pastMonths, currentInvestments: [buildInvestment()]),
+      act: ( cubit ) => cubit.load(coinAcronym: "BRL"),
+      expect: () => [
+        const AnalysisMessageState("toast.error.server"),
+        AnalysisSuccessState(pastMonths: pastMonths, currentInvestments: [buildInvestment()]),
       ],
     );
 

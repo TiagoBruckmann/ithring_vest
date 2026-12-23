@@ -65,14 +65,15 @@ class AnalysisUseCase {
   }
 
   /// Summary of the current month from its categories [totals] and its [investments], converted
-  /// by the quotations of the moment ([quotes]).
+  /// by the quotations of the moment ([quotes]). Null [investments] could not be loaded.
   MonthlySummaryEntity currentMonth(
     CategoryTotals totals, {
     required String coinAcronym,
-    List<ReleaseEntity> investments = const [],
+    List<ReleaseEntity>? investments = const [],
     QuoteSnapshot quotes = const QuoteSnapshot.empty(),
   }) {
-    return _summary(currentMonthKey, totals, investmentTotals(investments, userCoinAcronym: coinAcronym, quotes: quotes), coinAcronym);
+    final invested = investmentTotals(investments ?? const [], userCoinAcronym: coinAcronym, quotes: quotes);
+    return _summary(currentMonthKey, totals, invested, coinAcronym, isInvestmentsMissing: investments == null);
   }
 
   /// Net value of the [releases] (purchases minus sales, never negative) in the user's currency.
@@ -199,7 +200,7 @@ class AnalysisUseCase {
     return ( summary: _summary(monthKey, totals, invested, coinAcronym, hasReleases: hasReleases), isCacheable: rates != null );
   }
 
-  MonthlySummaryEntity _summary( String monthKey, CategoryTotals totals, InvestmentTotals invested, String coinAcronym, { bool hasReleases = false }) {
+  MonthlySummaryEntity _summary( String monthKey, CategoryTotals totals, InvestmentTotals invested, String coinAcronym, { bool hasReleases = false, bool isInvestmentsMissing = false }) {
     final rates = {
       for ( final rate in [ ...totals.usedRates, ...invested.usedRates ] ) rate.pair: rate,
     };
@@ -213,6 +214,7 @@ class AnalysisUseCase {
       coinAcronym: coinAcronym,
       exchangeRates: rates.values.toList(),
       isPartial: totals.isPartial || invested.isPartial,
+      isInvestmentsMissing: isInvestmentsMissing,
       categoriesCount: totals.categoriesCount,
       categoriesWithLimit: totals.categoriesWithLimit,
       categoriesWithinLimit: totals.categoriesWithinLimit,

@@ -4,7 +4,6 @@ import 'package:injectable/injectable.dart';
 import 'package:ithring_vest/core/domain/entities/monthly_summary_entity.dart';
 import 'package:ithring_vest/core/domain/entities/quote_snapshot.dart';
 import 'package:ithring_vest/core/domain/entities/release_entity.dart';
-import 'package:ithring_vest/core/domain/failures/failure.dart';
 import 'package:ithring_vest/core/domain/usecases/analysis_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/financial_health_use_case.dart';
 
@@ -47,7 +46,8 @@ class AnalysisCubit extends Cubit<AnalysisState> {
   /// Loads the past months (from the local cache when available) and the investments of the
   /// current month. Also used by pull to refresh and retry: the cache is never discarded here,
   /// past months do not change without a new release. While data is shown, a reload keeps it on
-  /// screen and a failure is only a message.
+  /// screen and a failure is only a message. On the first load, a failure only of the investments
+  /// does not hide the rest of the analysis.
   Future<void> load({ required String coinAcronym }) async {
     final request = ++_request;
     final current = state;
@@ -65,12 +65,13 @@ class AnalysisCubit extends Cubit<AnalysisState> {
       return;
     }
 
-    final Failure? failure = pastResponse.getLeft().toNullable() ?? investmentsResponse.getLeft().toNullable();
-    if ( failure != null ) {
-      if ( previous == null ) {
-        return emit(AnalysisErrorState(failure.message));
-      }
+    final pastFailure = pastResponse.getLeft().toNullable();
+    if ( previous == null && pastFailure != null ) {
+      return emit(AnalysisErrorState(pastFailure.message));
+    }
 
+    final failure = pastFailure ?? investmentsResponse.getLeft().toNullable();
+    if ( previous != null && failure != null ) {
       emit(AnalysisMessageState(failure.message));
       return emit(previous);
     }
@@ -81,7 +82,7 @@ class AnalysisCubit extends Cubit<AnalysisState> {
     emit(AnalysisSuccessState(
       pastMonths: pastMonths,
       selectedMonthKey: pastMonths.any((month) => month.monthKey == selected) ? selected : null,
-      currentInvestments: investmentsResponse.getOrElse(( _ ) => const []),
+      currentInvestments: investmentsResponse.toNullable(),
     ));
   }
 

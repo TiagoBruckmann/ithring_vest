@@ -69,6 +69,16 @@ void main() {
       expect(sections(tester), hasLength(4));
     } );
 
+    testWidgets( 'should show the leftover together with the investments when they were not loaded', ( tester ) async {
+      // Act
+      await pumpCard(tester, buildDistribution("2026-02", isInvestmentsMissing: true));
+
+      // Assert
+      expect(find.text("30% Sobra e investimentos"), findsOneWidget);
+      expect(find.textContaining(RegExp(r"% (Sobra|Investimentos)$")), findsNothing);
+      expect(sections(tester), hasLength(3));
+    } );
+
     testWidgets( 'should hide the empty groups in the chart when the expenses are above the revenue', ( tester ) async {
       // Act
       await pumpCard(tester, buildDistribution("2026-02", revenue: 100000, essential: 150000, nonEssential: 0));

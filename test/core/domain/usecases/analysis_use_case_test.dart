@@ -176,6 +176,17 @@ void main() {
       expect(result.exchangeRates, [rate]);
       expect(result.isPartial, isFalse);
       expect(result.leftover, 1000000 - 75000);
+      expect(result.isInvestmentsMissing, isFalse);
+    } );
+
+    test( 'should tell that the investments are missing when they could not be loaded', () {
+      // Act
+      final result = useCase.currentMonth(const CategoryTotals(revenue: 1000000), coinAcronym: "BRL", investments: null);
+
+      // Assert
+      expect(result.isInvestmentsMissing, isTrue);
+      expect(result.investments, 0);
+      expect(result.isPartial, isFalse);
     } );
   } );
 

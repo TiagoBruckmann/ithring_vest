@@ -20,6 +20,10 @@ class MonthlySummaryEntity extends Equatable {
   /// True when some category or investment in another currency was left out (no quotation for it).
   final bool isPartial;
 
+  /// True when the investments could not be loaded (current month only, never cached): they are
+  /// unknown, not zero, so [leftover] still includes them.
+  final bool isInvestmentsMissing;
+
   /// Category documents of the month: 0 means the user had no budget that month (e.g. before
   /// the registration), so the month has no data for the financial health.
   final int categoriesCount;
@@ -40,6 +44,7 @@ class MonthlySummaryEntity extends Equatable {
     this.investments = 0,
     this.exchangeRates = const [],
     this.isPartial = false,
+    this.isInvestmentsMissing = false,
     this.categoriesCount = 0,
     this.categoriesWithLimit = 0,
     this.categoriesWithinLimit = 0,
@@ -63,5 +68,5 @@ class MonthlySummaryEntity extends Equatable {
   String toString() => "MonthlySummaryEntity($monthKey, $coinAcronym)";
 
   @override
-  List<Object?> get props => [monthKey, revenue, essentialSpent, nonEssentialSpent, investments, coinAcronym, exchangeRates, isPartial, categoriesCount, categoriesWithLimit, categoriesWithinLimit, hasReleases];
+  List<Object?> get props => [monthKey, revenue, essentialSpent, nonEssentialSpent, investments, coinAcronym, exchangeRates, isPartial, isInvestmentsMissing, categoriesCount, categoriesWithLimit, categoriesWithinLimit, hasReleases];
 }

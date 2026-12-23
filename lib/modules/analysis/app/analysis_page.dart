@@ -17,6 +17,7 @@ import 'package:ithring_vest/design_system/widgets/toast_widget.dart';
 import 'package:ithring_vest/design_system/widgets/verify_connection_widget.dart';
 import 'package:ithring_vest/modules/analysis/app/cubit/analysis_cubit.dart';
 import 'package:ithring_vest/modules/analysis/app/widgets/distribution_card_widget.dart';
+import 'package:ithring_vest/modules/analysis/app/widgets/investments_missing_widget.dart';
 import 'package:ithring_vest/modules/analysis/app/widgets/monthly_evolution_chart_widget.dart';
 import 'package:ithring_vest/modules/analysis/app/widgets/strategy_card_widget.dart';
 import 'package:ithring_vest/modules/analysis/app/widgets/strategy_status_banner_widget.dart';
@@ -175,6 +176,11 @@ class _AnalysisPageState extends State<AnalysisPage> {
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               spacing: 12,
                               children: [
+
+                                if ( state.currentInvestments == null )
+                                  InvestmentsMissingWidget(
+                                    onRetry: () => cubit.load(coinAcronym: user.coinAcronym),
+                                  ),
 
                                 DistributionCardWidget(
                                   distribution: selected,

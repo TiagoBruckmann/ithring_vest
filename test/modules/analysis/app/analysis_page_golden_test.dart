@@ -43,6 +43,14 @@ void main() {
       await expectGolden(tester, "analysis_page", mode);
     } );
 
+    testWidgets( 'AnalysisPage golden without the investments (${mode.name})', ( tester ) async {
+      when(() => env.analysisUseCase.getPastMonths(coinAcronym: any(named: "coinAcronym"))).thenAnswer((_) async => right(sampleAnalysisPastMonths()));
+      when(env.analysisUseCase.getCurrentMonthInvestments).thenAnswer((_) async => left(ServerFailure("toast.error.server")));
+      await pumpApp(tester, const AnalysisPage(), themeMode: mode, screenSize: fullPageSize);
+
+      await expectGolden(tester, "analysis_page_investments_missing", mode);
+    } );
+
     testWidgets( 'AnalysisPage golden without releases (${mode.name})', ( tester ) async {
       when(() => env.categoryUseCase.getUserCategories()).thenAnswer((_) async => right(const []));
       when(() => env.analysisUseCase.getPastMonths(coinAcronym: any(named: "coinAcronym"))).thenAnswer((_) async => right(<MonthlySummaryEntity>[]));

@@ -61,6 +61,18 @@ void main() {
       expect(find.text("Set"), findsOneWidget);
     } );
 
+    testWidgets( 'should leave a gap only in the investments and in the leftover when the investments were not loaded', ( tester ) async {
+      // Act
+      await pumpChart(tester, [
+        buildDistribution("2026-09"),
+        buildDistribution("2026-10", isInvestmentsMissing: true),
+      ]);
+
+      // Assert
+      final gaps = chartData(tester).lineBarsData.map((line) => line.spots.last.isNull());
+      expect(gaps, [false, false, true, true]);
+    } );
+
     testWidgets( 'should grow the Y axis in steps of 25% when a group goes above the revenue', ( tester ) async {
       // Act
       await pumpChart(tester, [

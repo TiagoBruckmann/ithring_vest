@@ -23,7 +23,8 @@ class AnalysisSuccessState extends AnalysisState {
   final String? selectedMonthKey;
 
   /// Investment releases of the current month, converted when shown (quotation of the moment).
-  final List<ReleaseEntity> currentInvestments;
+  /// Null when they could not be loaded.
+  final List<ReleaseEntity>? currentInvestments;
   const AnalysisSuccessState({ required this.pastMonths, this.selectedMonthKey, this.currentInvestments = const [] });
 
   @override

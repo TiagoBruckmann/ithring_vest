@@ -9,7 +9,8 @@ import 'package:ithring_vest/modules/analysis/app/widgets/exchange_rate_note_wid
 import 'package:material_ui/material_ui.dart';
 
 /// "Distribuição atual": what was released in the selected month (essential, non-essential and
-/// the leftover of the revenue), as shares of the revenue.
+/// the leftover of the revenue), as shares of the revenue. Without the investments of the month
+/// (not loaded), they are shown together with the leftover, which still includes them.
 class DistributionCardWidget extends StatelessWidget {
   final SpendingDistribution distribution;
   final UserEntity user;
@@ -39,8 +40,9 @@ class DistributionCardWidget extends StatelessWidget {
     final groups = [
       _DistributionGroup("essential", summary.essentialSpent, distribution.essentialPercentage, colors.essentialExpense),
       _DistributionGroup("non_essential", summary.nonEssentialSpent, distribution.nonEssentialPercentage, colors.nonEssentialExpense),
-      _DistributionGroup("investments", summary.investments, distribution.investmentsPercentage, colors.investment),
-      _DistributionGroup("leftover", summary.leftover, distribution.leftoverPercentage, colors.revenue),
+      if ( !summary.isInvestmentsMissing )
+        _DistributionGroup("investments", summary.investments, distribution.investmentsPercentage, colors.investment),
+      _DistributionGroup(summary.isInvestmentsMissing ? "leftover_and_investments" : "leftover", summary.leftover, distribution.leftoverPercentage, colors.revenue),
     ];
 
     return AnalysisSectionCardWidget(

@@ -110,6 +110,24 @@ void main() {
       await finishFlow(tester);
     } );
 
+    testWidgets( 'should show the analysis without the investments when they fail and load them on retry', ( tester ) async {
+      // Arrange
+      when(app.analysisUseCase.getCurrentMonthInvestments).thenAnswer((_) async => left(ServerFailure("toast.error.server")));
+      await openAnalysis(tester);
+      expect(find.text(tr("pages.analysis.investments_missing")), findsOneWidget);
+      expect(find.text("60% ${tr("pages.analysis.groups.leftover_and_investments")}"), findsOneWidget);
+      when(app.analysisUseCase.getCurrentMonthInvestments).thenAnswer((_) async => right(<ReleaseEntity>[]));
+
+      // Act
+      await tapVisible(tester, find.text(tr("pages.analysis.retry")));
+
+      // Assert
+      expect(find.text(tr("pages.analysis.investments_missing")), findsNothing);
+      expect(find.text("60% ${tr("pages.analysis.groups.leftover")}"), findsOneWidget);
+
+      await finishFlow(tester);
+    } );
+
     testWidgets( 'should edit the strategy and show it back in the analysis', ( tester ) async {
       // Arrange
       when(() => app.userUseCase.updateFinancialBalance(any(), any())).thenAnswer((invocation) async {

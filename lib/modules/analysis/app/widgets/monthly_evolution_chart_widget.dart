@@ -7,7 +7,8 @@ import 'package:ithring_vest/modules/analysis/app/widgets/analysis_section_card_
 import 'package:material_ui/material_ui.dart';
 
 /// "Evolução mensal": share of the revenue of each group in the last months (oldest first).
-/// A month without revenue has no share, so it is a gap in the lines.
+/// A month without revenue has no share, so it is a gap in the lines; so are the investments and the
+/// leftover of a month whose investments could not be loaded.
 class MonthlyEvolutionChartWidget extends StatelessWidget {
   final List<SpendingDistribution> months;
   const MonthlyEvolutionChartWidget({ super.key, required this.months });
@@ -27,10 +28,10 @@ class MonthlyEvolutionChartWidget extends StatelessWidget {
     return ( max / 25 ).ceil() * 25;
   }
 
-  List<FlSpot> _spots( int Function( SpendingDistribution month ) percentage ) {
+  List<FlSpot> _spots( int Function( SpendingDistribution month ) percentage, { bool needsInvestments = false } ) {
     return [
       for ( int i = 0; i < months.length; i++ )
-        ( months[i].hasRevenue ) ? FlSpot(i.toDouble(), percentage(months[i]) / 100) : FlSpot.nullSpot,
+        ( months[i].hasRevenue && !( needsInvestments && months[i].summary.isInvestmentsMissing ) ) ? FlSpot(i.toDouble(), percentage(months[i]) / 100) : FlSpot.nullSpot,
     ];
   }
 
@@ -127,8 +128,8 @@ class MonthlyEvolutionChartWidget extends StatelessWidget {
                       lineBarsData: [
                         _line(_spots((month) => month.essentialPercentage), colors.essentialExpense),
                         _line(_spots((month) => month.nonEssentialPercentage), colors.nonEssentialExpense),
-                        _line(_spots((month) => month.investmentsPercentage), colors.investment),
-                        _line(_spots((month) => month.leftoverPercentage), colors.revenue),
+                        _line(_spots((month) => month.investmentsPercentage, needsInvestments: true), colors.investment),
+                        _line(_spots((month) => month.leftoverPercentage, needsInvestments: true), colors.revenue),
                       ],
                     ),
                   ),

@@ -6,18 +6,35 @@ import 'package:ithring_vest/modules/analysis/app/widgets/analysis_formatter.dar
 import 'package:ithring_vest/modules/analysis/app/widgets/analysis_section_card_widget.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// "Sua estratégia atual": the planned share of the revenue of each group (e.g. 50/30/20) and the
-/// limit it gives in the selected month.
+/// "Sua estratégia atual": the planned share of the revenue of each group (e.g. 50/30/20) and, in the
+/// selected month, what was released out of the value it gives.
 class StrategyCardWidget extends StatelessWidget {
   final SpendingDistribution distribution;
   final UserEntity user;
   final VoidCallback onEdit;
   const StrategyCardWidget({ super.key, required this.distribution, required this.user, required this.onEdit });
 
+  /// "R$ 800,00 de R$ 1.000,00"; only the released value when the month has no revenue (there is no
+  /// planned value yet). The symbol never wraps away from its number.
+  String _progress( BuildContext context, int released, int planned ) {
+    final value = _unbroken(released);
+    if ( !distribution.hasRevenue ) {
+      return value;
+    }
+
+    return FlutterI18n.translate(context, "pages.analysis.strategy.progress", translationParams: {
+      "value": value,
+      "planned": _unbroken(planned),
+    });
+  }
+
+  String _unbroken( int amount ) => AnalysisFormatter.money(amount, user).replaceAll(" ", "\u00A0");
+
   @override
   Widget build(BuildContext context) {
 
     final colors = AppSemanticColors.of(context);
+    final summary = distribution.summary;
 
     return AnalysisSectionCardWidget(
       title: "pages.analysis.strategy.title",
@@ -36,7 +53,7 @@ class StrategyCardWidget extends StatelessWidget {
             child: _StrategyItemWidget(
               group: "essential",
               percentage: distribution.plannedEssential,
-              limit: AnalysisFormatter.money(distribution.essentialLimit, user),
+              progress: _progress(context, summary.essentialSpent, distribution.essentialLimit),
               color: colors.essentialExpense,
             ),
           ),
@@ -45,7 +62,7 @@ class StrategyCardWidget extends StatelessWidget {
             child: _StrategyItemWidget(
               group: "non_essential",
               percentage: distribution.plannedNonEssential,
-              limit: AnalysisFormatter.money(distribution.nonEssentialLimit, user),
+              progress: _progress(context, summary.nonEssentialSpent, distribution.nonEssentialLimit),
               color: colors.nonEssentialExpense,
             ),
           ),
@@ -54,7 +71,9 @@ class StrategyCardWidget extends StatelessWidget {
             child: _StrategyItemWidget(
               group: "investments",
               percentage: distribution.plannedInvestments,
-              limit: AnalysisFormatter.money(distribution.investmentsLimit, user),
+              progress: summary.isInvestmentsMissing
+                ? FlutterI18n.translate(context, "pages.analysis.strategy.unavailable")
+                : _progress(context, summary.investments, distribution.investmentsLimit),
               color: colors.investment,
             ),
           ),
@@ -66,21 +85,20 @@ class StrategyCardWidget extends StatelessWidget {
 }
 
 class _StrategyItemWidget extends StatelessWidget {
-  final String group, limit;
+  final String group, progress;
   final int percentage;
   final Color color;
-  const _StrategyItemWidget({ required this.group, required this.percentage, required this.limit, required this.color });
+  const _StrategyItemWidget({ required this.group, required this.percentage, required this.progress, required this.color });
 
   @override
   Widget build(BuildContext context) {
 
     final theme = Theme.of(context);
     final name = FlutterI18n.translate(context, "pages.analysis.groups.$group");
-    final limitText = FlutterI18n.translate(context, "pages.analysis.strategy.limit", translationParams: {"value": limit});
     final percentageText = AnalysisFormatter.percentage(percentage);
 
     return Semantics(
-      label: "$name, $percentageText, $limitText",
+      label: "$name, $percentageText, $progress",
       excludeSemantics: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -101,7 +119,7 @@ class _StrategyItemWidget extends StatelessWidget {
           ),
 
           Text(
-            limitText,
+            progress,
             style: theme.textTheme.bodySmall,
           ),
 
