@@ -50,3 +50,6 @@ app.*.map.json
 # Golden test failure diffs
 test/**/goldens/failures/
 test/**/failures/*.png
+
+# Real brokerage notes used as reference (contain personal data): never commit
+docs/corretagem/
