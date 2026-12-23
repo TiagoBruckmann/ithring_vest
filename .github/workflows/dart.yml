@@ -21,7 +21,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          # Same version as the project (AGENTS.md); newer stables deprecate package:flutter/material.dart.
+          # Same version as the project (AGENTS.md).
           flutter-version: 3.50.4
           cache: true
 
