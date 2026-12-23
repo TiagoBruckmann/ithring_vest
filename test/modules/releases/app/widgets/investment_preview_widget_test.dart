@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/enums/investment_operation_enum.dart';
 import 'package:ithring_vest/modules/releases/app/widgets/investment_preview_widget.dart';
 import 'package:ithring_vest/session.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../helpers/fixtures/coin_fixtures.dart';
 import '../../../../helpers/fixtures/modules_fixtures.dart';

@@ -4,7 +4,7 @@ import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/session.dart';
 
 class AccountModel extends AccountEntity with Equatable {
-  AccountModel({ required super.id, required super.name, required super.typeAccount, required super.father, required super.isDefault, required super.isBlocked, required super.isInvestmentAccount, required super.amount, required super.oldBalance, required super.qtdStock, required super.hasRate, required super.hasQtdStock, super.icon, super.coinAcronym, super.coinSymbol, super.thousandSeparator, super.decimalSeparator, super.decimalPlaces, super.investmentAmount, super.childrenAmount, super.totalAmount, super.rate, super.investmentChildren, super.accountsChildren, super.cryptoTicker });
+  AccountModel({ required super.id, required super.name, required super.typeAccount, required super.father, required super.isDefault, required super.isBlocked, required super.isInvestmentAccount, required super.amount, required super.oldBalance, required super.qtdStock, required super.hasRate, required super.hasQtdStock, super.icon, super.coinAcronym, super.coinSymbol, super.thousandSeparator, super.decimalSeparator, super.decimalPlaces, super.investmentAmount, super.childrenAmount, super.totalAmount, super.rate, super.investmentChildren, super.accountsChildren, super.cryptoTicker, super.ticker });
 
   /// Currency fields are required: an account without them is a corrupted document.
   factory AccountModel.fromJson( Map<String, dynamic> json ) {
@@ -41,6 +41,8 @@ class AccountModel extends AccountEntity with Equatable {
       rate: ( json["rate"] as num? )?.toInt() ?? 0,
       // Only crypto accounts have a ticker.
       cryptoTicker: json["crypto_ticker"] as String?,
+      // Only the assets created by the import of a brokerage note have a ticker.
+      ticker: json["ticker"] as String?,
     );
   }
 
@@ -76,6 +78,7 @@ class AccountModel extends AccountEntity with Equatable {
       accountsChildren: entity.accountsChildren,
       hasQtdStock: entity.hasQtdStock,
       cryptoTicker: entity.cryptoTicker,
+      ticker: entity.ticker,
     );
   }
 

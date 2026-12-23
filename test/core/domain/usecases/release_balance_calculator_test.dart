@@ -62,6 +62,14 @@ void main() {
       expect(ReleaseBalanceCalculator.balanceAfter(type: ReleaseTypeEnum.investment, operation: InvestmentOperationEnum.sell, amount: 10000, account: account), 160000);
     } );
 
+    test( 'should give back the release being edited before applying the new amount', () {
+      // Act / Assert
+      expect(ReleaseBalanceCalculator.balanceAfter(type: ReleaseTypeEnum.expense, amount: 5000, account: account, restoredAmount: 3500), 148500);
+      expect(ReleaseBalanceCalculator.balanceAfter(type: ReleaseTypeEnum.expense, amount: 5000, card: card, restoredAmount: 3500), 373500);
+      expect(ReleaseBalanceCalculator.balanceAfter(type: ReleaseTypeEnum.revenue, amount: 5000, account: account, restoredAmount: -3500), 151500);
+      expect(ReleaseBalanceCalculator.balanceAfter(type: ReleaseTypeEnum.cardPayment, amount: 5000, account: account), 145000);
+    } );
+
     test( 'should have nothing to show without the account', () {
       // Act / Assert
       expect(ReleaseBalanceCalculator.balanceAfter(type: ReleaseTypeEnum.revenue, amount: 10000), isNull);

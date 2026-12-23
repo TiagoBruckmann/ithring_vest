@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
 import 'package:ithring_vest/design_system/widgets/verify_connection_widget.dart';
 import 'package:ithring_vest/modules/settings/app/cubit/release_notes_cubit.dart';
 import 'package:ithring_vest/modules/settings/app/widgets/release_note_card_widget.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// "Novidades": what changed in each app version, one card per version (newest first).
 class ReleaseNotesPage extends StatelessWidget {

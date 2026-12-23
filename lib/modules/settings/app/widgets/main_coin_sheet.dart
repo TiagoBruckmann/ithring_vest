@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/domain/entities/coin_entity.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Bottom sheet with the currencies of the `coins` collection; the current main currency (by the
 /// ISO code) is marked. Returns the chosen currency, or null when it is closed.

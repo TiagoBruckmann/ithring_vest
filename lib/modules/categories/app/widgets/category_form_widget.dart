@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/domain/entities/coin_entity.dart';
 import 'package:ithring_vest/core/domain/usecases/category_use_case.dart';
@@ -8,6 +7,7 @@ import 'package:ithring_vest/modules/categories/app/cubit/category_form_cubit.da
 import 'package:ithring_vest/modules/categories/app/widgets/category_icon_picker_widget.dart';
 import 'package:ithring_vest/modules/categories/app/widgets/category_type_chips_widget.dart';
 import 'package:ithring_vest/session.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Single page form of a category. In the edition only the monthly limit can be changed.
 class CategoryFormWidget extends StatefulWidget {

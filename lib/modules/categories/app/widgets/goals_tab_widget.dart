@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
@@ -16,6 +15,7 @@ import 'package:ithring_vest/core/routes/paths/categories_path.dart';
 import 'package:ithring_vest/design_system/widgets/default_icon_button.dart';
 import 'package:ithring_vest/modules/categories/app/widgets/goal_card_widget.dart';
 import 'package:ithring_vest/session.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// "Objetivos" tab of the planning screen: the financial goals of the user, with the progress of
 /// each one (the value of the linked account).

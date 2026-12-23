@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
@@ -16,6 +15,7 @@ import 'package:ithring_vest/modules/analysis/app/widgets/strategy_slider_widget
 import 'package:ithring_vest/modules/analysis/app/widgets/strategy_tip_widget.dart';
 import 'package:ithring_vest/modules/analysis/app/widgets/strategy_total_widget.dart';
 import 'package:ithring_vest/session.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Edits the financial strategy: the share of the revenue planned for each group (e.g. 50/30/20).
 class FinancialStrategyPage extends StatelessWidget {

@@ -137,7 +137,7 @@ void main() {
       expect(json["is_active"], isFalse);
     } );
 
-    test( 'should update with the amounts in minor units and the recalculated percentage', () async {
+    test( 'should update with the amounts in minor units, without the spent value', () async {
       // Arrange
       when(() => repo.updateCard(any())).thenAnswer((_) async => right(null));
 
@@ -148,8 +148,9 @@ void main() {
       expect(result.isRight(), isTrue);
       final json = verify(() => repo.updateCard(captureAny())).captured.single as Map<String, dynamic>;
       expect(json["value_limit"], 100000);
-      expect(json["value_spent"], 25000);
-      expect(json["percentage"], 2500);
+      // The spent value and the percentage are left to the data source (they may have changed).
+      expect(json.containsKey("value_spent"), isFalse);
+      expect(json.containsKey("percentage"), isFalse);
     } );
   } );
 

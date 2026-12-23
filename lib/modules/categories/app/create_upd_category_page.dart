@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/domain/entities/category_entity.dart';
@@ -12,6 +11,7 @@ import 'package:ithring_vest/design_system/widgets/verify_connection_widget.dart
 import 'package:ithring_vest/modules/categories/app/cubit/category_form_cubit.dart';
 import 'package:ithring_vest/modules/categories/app/widgets/category_form_widget.dart';
 import 'package:ithring_vest/session.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Creates a category ([category] null) or edits the monthly limit of [category].
 class CreateUpdCategoryPage extends StatelessWidget {

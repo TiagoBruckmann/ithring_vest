@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/domain/entities/user_entity.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Shortcut to the financial health details, showing the user's budget split (e.g. 50/30/20).
 class FinancialBalanceCardWidget extends StatelessWidget {

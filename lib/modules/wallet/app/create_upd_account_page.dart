@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
@@ -11,6 +10,7 @@ import 'package:ithring_vest/design_system/widgets/dialog_widget.dart';
 import 'package:ithring_vest/design_system/widgets/pages/register_account_widget.dart';
 import 'package:ithring_vest/design_system/widgets/verify_connection_widget.dart';
 import 'package:ithring_vest/session.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CreateUpdAccountPage extends StatefulWidget {
   final AccountEntity? account;

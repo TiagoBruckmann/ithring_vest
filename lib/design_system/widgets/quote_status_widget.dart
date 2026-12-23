@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// When the quotations used by the screen were taken, or that they are unavailable (then the
 /// other currencies are shown apart). Shows nothing when no quotation was needed.

@@ -1,8 +1,8 @@
 import 'dart:ui';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ithring_vest/design_system/widgets/circular_progress_painter_widget.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   CircularProgressPainterWidget buildPainter( double progress ) {

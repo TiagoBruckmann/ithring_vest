@@ -257,6 +257,15 @@ void main() {
       expect(json["amount"], 500);
       expect(DateTime.parse(json["updated_at"] as String).isUtc, isTrue);
     } );
+
+    test( 'should only send what changed since the account was loaded', () {
+      // Arrange
+      final original = buildAccount(id: "main", amount: 500);
+
+      // Act / Assert
+      expect(buildAccount(id: "main", amount: 500, isBlocked: true).updateJson(original: original).keys, ["id", "is_blocked", "updated_at"]);
+      expect(buildAccount(id: "main", amount: 700).updateJson(original: original).keys, ["id", "amount", "updated_at"]);
+    } );
   } );
 
   group( 'AccountEntity equality', () {
@@ -370,6 +379,25 @@ void main() {
       // Act / Assert
       expect(bitcoin() == bitcoin().withMarketAmount(1), isFalse);
       expect(buildAccount() == buildAccount().copyWith(cryptoTicker: "BTC"), isFalse);
+    } );
+  } );
+
+  group( 'AccountEntity asset ticker', () {
+    test( 'should create an asset with its id and ticker and keep them in the copies', () {
+      // Act
+      final asset = AccountEntity.createAccount("PETR4", "R\$ 0,00", brl, buildTypeAccount(isInvestmentAccount: true), ticker: "PETR4", id: "petr4");
+
+      // Assert
+      expect(asset.id, "petr4");
+      expect(asset.ticker, "PETR4");
+      expect(asset.copyWith(amount: 100).ticker, "PETR4");
+      expect(asset.withMarketAmount(100).ticker, "PETR4");
+      expect(asset, isNot(AccountEntity.createAccount("PETR4", "R\$ 0,00", brl, buildTypeAccount(isInvestmentAccount: true), id: "petr4")));
+    } );
+
+    test( 'should not have a ticker by default', () {
+      expect(const AccountEntity.empty().ticker, isNull);
+      expect(AccountEntity.createAccount("Conta", "R\$ 0,00", brl, buildTypeAccount()).ticker, isNull);
     } );
   } );
 }

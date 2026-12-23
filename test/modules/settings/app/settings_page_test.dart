@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:go_router/go_router.dart';
@@ -13,6 +12,7 @@ import 'package:ithring_vest/modules/settings/app/release_notes_page.dart';
 import 'package:ithring_vest/modules/settings/app/settings_page.dart';
 import 'package:ithring_vest/modules/settings/routes/settings_route.dart';
 import 'package:ithring_vest/session.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mobx/mobx.dart' show runInAction;
 import 'package:mocktail/mocktail.dart';
 

@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/domain/entities/goal_entity.dart';
@@ -15,6 +14,7 @@ import 'package:ithring_vest/design_system/widgets/verify_connection_widget.dart
 import 'package:ithring_vest/modules/categories/app/cubit/goal_form_cubit.dart';
 import 'package:ithring_vest/modules/categories/app/widgets/goal_form_widget.dart';
 import 'package:ithring_vest/session.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Creates a goal ([goal] null) or edits [goal].
 class GoalFormPage extends StatelessWidget {

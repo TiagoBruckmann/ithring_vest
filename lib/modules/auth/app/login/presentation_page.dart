@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/routes/paths/auth_path.dart';
 import 'package:ithring_vest/design_system/style/app_images.dart';
 import 'package:ithring_vest/design_system/widgets/exit_app_dialog.dart';
 import 'package:ithring_vest/design_system/widgets/ithring_vest_widget.dart';
 import 'package:ithring_vest/session.dart';
+import 'package:material_ui/material_ui.dart';
 
 class PresentationPage extends StatelessWidget {
   const PresentationPage({super.key});

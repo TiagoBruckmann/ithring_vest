@@ -1,5 +1,4 @@
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:ithring_vest/core/data/model/coin_model.dart';
@@ -10,6 +9,7 @@ import 'package:ithring_vest/core/domain/enums/category_type_enum.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
 import 'package:ithring_vest/modules/categories/app/cubit/category_form_cubit.dart';
 import 'package:ithring_vest/session.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../../helpers/fixtures/coin_fixtures.dart';

@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
@@ -22,6 +21,7 @@ import 'package:ithring_vest/modules/analysis/app/widgets/monthly_evolution_char
 import 'package:ithring_vest/modules/analysis/app/widgets/strategy_card_widget.dart';
 import 'package:ithring_vest/modules/analysis/app/widgets/strategy_status_banner_widget.dart';
 import 'package:ithring_vest/session.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Financial health analysis (tab "Análise" of the bottom bar): score, distribution of what was
 /// released in a month, the user's strategy and the evolution of the last months.

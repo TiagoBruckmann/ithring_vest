@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:ithring_vest/design_system/style/theme/app_colors_dark.dart';
 import 'package:ithring_vest/design_system/style/theme/app_colors_light.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Product colors that have no slot in [ColorScheme] (category and release kinds, subtle borders,
 /// financial health pillars and levels).

@@ -59,6 +59,17 @@ class ReleaseEntity extends Equatable {
   /// Quantity bought or sold (shares, units, crypto); zero for an asset without quantity.
   final double quantity;
 
+  /// Brokerage note that created the investment (`brokerage_notes/{uid}/{uid}/{id}`); empty for a
+  /// release registered by hand.
+  final String brokerageNoteId;
+
+  /// Investment marked as day trade in its brokerage note.
+  final bool isDayTrade;
+
+  /// Invoice of the card (`invoices/{uid}/{uid}/{id}`) that has an expense paid with credit, or
+  /// that was paid by a card payment; empty for the other releases.
+  final String invoiceId;
+
   const ReleaseEntity({
     required this.type,
     required this.description,
@@ -80,9 +91,22 @@ class ReleaseEntity extends Equatable {
     this.assetAmount = 0,
     this.assetCoin,
     this.quantity = 0,
+    this.brokerageNoteId = "",
+    this.isDayTrade = false,
+    this.invoiceId = "",
   });
 
   bool get isCredit => type.isExpense && cardId.trim().isNotEmpty;
+
+  /// The same charge: only the description and the category may differ.
+  bool hasSameCharge( ReleaseEntity other ) {
+    return amount == other.amount
+      && coin.acronym == other.coin.acronym
+      && cardId == other.cardId
+      && accountId == other.accountId
+      && paymentMethodId == other.paymentMethodId
+      && date.isAtSameMomentAs(other.date);
+  }
 
   /// Transfer to an account in another currency, compared by the ISO code (never by the symbol).
   bool get isCrossCurrencyTransfer {
@@ -118,6 +142,7 @@ class ReleaseEntity extends Equatable {
       ReleaseTypeEnum.revenue => { accountId: amount },
       ReleaseTypeEnum.transfer => { accountId: -amount, destinationAccountId: destinationAmount },
       ReleaseTypeEnum.investment => { accountId: operation.isBuy ? -amount : amount },
+      ReleaseTypeEnum.cardPayment => { accountId: -amount },
     };
   }
 
@@ -162,5 +187,8 @@ class ReleaseEntity extends Equatable {
     assetAmount,
     assetCoin,
     quantity,
+    brokerageNoteId,
+    isDayTrade,
+    invoiceId,
   ];
 }

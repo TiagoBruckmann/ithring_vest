@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:integration_test/integration_test.dart';
@@ -6,6 +5,7 @@ import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/entities/card_entity.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
 import 'package:ithring_vest/design_system/formatters/coin_formatter.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'helpers/app_harness.dart';
@@ -305,7 +305,7 @@ void main() {
     testWidgets( 'should deactivate an account, block its card and show it only in the inactive filter', ( tester ) async {
       // Arrange: "Nubank" (the last account, without balance) has an active card without spending
       app.cards = [buildCard(id: "card", name: "Visa Gold", accountId: "savings")];
-      when(() => app.accountUseCase.updateUserAccount(any())).thenAnswer((invocation) async {
+      when(() => app.accountUseCase.updateUserAccount(any(), original: any(named: "original"))).thenAnswer((invocation) async {
         final account = invocation.positionalArguments.first as AccountEntity;
         app.accounts = app.accounts.where((item) => item.id != account.id).toList();
         app.inactiveAccounts = [buildAccount(id: account.id, name: account.name)];
@@ -321,7 +321,7 @@ void main() {
       await tapVisible(tester, find.widgetWithText(ElevatedButton, tr("pages.wallet.accounts.upd_account")));
 
       // Assert: back to the wallet, out of the active accounts and with the cards reloaded
-      final updated = verify(() => app.accountUseCase.updateUserAccount(captureAny())).captured.single as AccountEntity;
+      final updated = verify(() => app.accountUseCase.updateUserAccount(captureAny(), original: any(named: "original"))).captured.single as AccountEntity;
       expect(updated.isBlocked, isTrue);
       expect(find.text(tr("toast.success.account_updated")), findsOneWidget);
       expect(find.text(countLabel(1, "pages.wallet.accounts.title")), findsOneWidget);

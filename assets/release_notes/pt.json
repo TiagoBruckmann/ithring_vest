@@ -12,7 +12,9 @@
         { "type": "new", "text": "Crie objetivos financeiros e acompanhe o progresso de cada um." },
         { "type": "new", "text": "Descubra sua nota de saúde financeira, com dicas para melhorar e o seu progresso ao longo dos meses." },
         { "type": "new", "text": "Acompanhe para onde vai seu dinheiro na Análise e ajuste a sua estratégia de gastos (ex.: 50/30/20)." },
-        { "type": "new", "text": "Gerencie seu perfil nas configurações: troque a moeda principal, saia da conta ou exclua sua conta." }
+        { "type": "new", "text": "Gerencie seu perfil nas configurações: troque a moeda principal, saia da conta ou exclua sua conta." },
+        { "type": "new", "text": "Importe suas notas de corretagem em PDF direto da tela inicial: as compras e vendas da bolsa entram na Carteira com as taxas, sem digitar uma por uma." },
+        { "type": "new", "text": "Errou um lançamento? Toque nele para corrigir ou excluir: os saldos, a fatura do cartão e as categorias são ajustados na hora." }
       ]
     }
   ]

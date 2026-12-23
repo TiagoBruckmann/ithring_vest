@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:flutter_masked_text2/flutter_masked_text2.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
@@ -9,6 +8,7 @@ import 'package:ithring_vest/core/domain/enums/release_type_enum.dart';
 import 'package:ithring_vest/core/domain/usecases/release_balance_calculator.dart';
 import 'package:ithring_vest/design_system/style/theme/app_semantic_colors.dart';
 import 'package:ithring_vest/session.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// "Balance after the release": the account balance (or the available card limit for credit)
 /// updated while the amount is typed. A negative result is allowed, with a warning.
@@ -20,6 +20,9 @@ class ReleaseBalancePreviewWidget extends StatelessWidget {
   final Color color;
   final AccountEntity? account;
   final CardEntity? card;
+
+  /// What undoing the release being edited gives back (zero for a new release).
+  final int restoredAmount;
   const ReleaseBalancePreviewWidget({
     super.key,
     required this.type,
@@ -29,6 +32,7 @@ class ReleaseBalancePreviewWidget extends StatelessWidget {
     required this.color,
     this.account,
     this.card,
+    this.restoredAmount = 0,
   });
 
   @override
@@ -44,7 +48,7 @@ class ReleaseBalancePreviewWidget extends StatelessWidget {
           decimalSeparator: coin.decimalSeparator,
         );
 
-        final balance = ReleaseBalanceCalculator.balanceAfter(type: type, amount: amount, account: account, card: card, operation: operation);
+        final balance = ReleaseBalanceCalculator.balanceAfter(type: type, amount: amount, account: account, card: card, operation: operation, restoredAmount: restoredAmount);
         if ( balance == null ) {
           return const SizedBox.shrink();
         }

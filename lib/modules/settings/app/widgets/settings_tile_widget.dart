@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Item of a settings section. Without [onTap] and with [isComingSoon] it shows the "coming soon"
 /// badge; with [value] it shows the value (e.g. the version or the main currency).

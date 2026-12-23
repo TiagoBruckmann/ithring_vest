@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ithring_vest/core/routes/paths/auth_path.dart';
@@ -14,6 +13,7 @@ import 'package:ithring_vest/modules/releases/routes/releases_route.dart';
 import 'package:ithring_vest/modules/settings/routes/settings_route.dart';
 import 'package:ithring_vest/modules/wallet/routes/wallet_route.dart';
 import 'package:ithring_vest/session.dart';
+import 'package:material_ui/material_ui.dart';
 
 class RouterRegister {
 

@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:go_router/go_router.dart';
@@ -16,7 +15,9 @@ import 'package:ithring_vest/core/domain/usecases/account_aggregator.dart';
 import 'package:ithring_vest/core/routes/paths/dash_path.dart';
 import 'package:ithring_vest/core/routes/paths/releases_path.dart';
 import 'package:ithring_vest/design_system/widgets/bottom_navigation_bar_widget.dart';
+import 'package:ithring_vest/modules/releases/app/brokerage_import_page.dart';
 import 'package:ithring_vest/modules/releases/routes/releases_route.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../helpers/fixtures/coin_fixtures.dart';
@@ -593,6 +594,23 @@ void main() {
       expect(find.text("Registrar investimento"), findsOneWidget);
       expect(find.text("Categoria *"), findsNothing);
       expect(find.text("Adicionar parcelamento (em breve)"), findsNothing);
+    } );
+
+    testWidgets( 'should open the import of brokerage notes over the form', ( tester ) async {
+      // Arrange
+      await openPage(tester, type: ReleaseTypeEnum.investment);
+
+      // Act
+      await tapVisible(tester, find.text("Importar nota de corretagem"));
+
+      // Assert
+      expect(find.byType(BrokerageImportPage), findsOneWidget);
+      expect(find.text("Escolher PDF"), findsOneWidget);
+
+      // Back to the form.
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text("Novo investimento"), findsOneWidget);
     } );
 
     testWidgets( 'should register a purchase with the quantity and show the new position', ( tester ) async {

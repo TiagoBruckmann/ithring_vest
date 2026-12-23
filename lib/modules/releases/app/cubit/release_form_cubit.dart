@@ -4,6 +4,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_masked_text2/flutter_masked_text2.dart';
+import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/entities/card_entity.dart';
@@ -16,9 +17,11 @@ import 'package:ithring_vest/core/domain/entities/quote_snapshot.dart';
 import 'package:ithring_vest/core/domain/entities/release_entity.dart';
 import 'package:ithring_vest/core/domain/enums/investment_operation_enum.dart';
 import 'package:ithring_vest/core/domain/enums/release_type_enum.dart';
+import 'package:ithring_vest/core/domain/failures/failure.dart';
 import 'package:ithring_vest/core/domain/source/local/app_clock.dart';
 import 'package:ithring_vest/core/domain/usecases/category_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/investment_calculator.dart';
+import 'package:ithring_vest/core/domain/usecases/invoice_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/quote_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/release_use_case.dart';
 import 'package:ithring_vest/modules/releases/app/cubit/release_form_data_loader.dart';
@@ -26,19 +29,22 @@ import 'package:ithring_vest/session.dart';
 
 part 'release_form_state.dart';
 
-/// Form of a new release (expense, revenue, transfer or investment).
+/// Form of a new release (expense, revenue, transfer or investment), or of a registered one being
+/// edited (except the investments).
 @injectable
 class ReleaseFormCubit extends Cubit<ReleaseFormState> {
   final ReleaseUseCase _releaseUseCase;
   final ReleaseFormDataLoader _dataLoader;
   final CategoryUseCase _categoryUseCase;
   final QuoteUseCase _quoteUseCase;
+  final InvoiceUseCase _invoiceUseCase;
   final AppClock _clock;
   ReleaseFormCubit(
     this._releaseUseCase,
     this._dataLoader,
     this._categoryUseCase,
     this._quoteUseCase,
+    this._invoiceUseCase,
     this._clock,
   ) : super(const ReleaseFormInitialState());
 
@@ -108,20 +114,90 @@ class ReleaseFormCubit extends Cubit<ReleaseFormState> {
     _ensureRate();
   }
 
+  /// Opens the form filled with [release]. When something it uses is no longer available (inactive
+  /// account or card, category deleted), the form is not opened: choosing another one silently
+  /// would move money to the wrong place.
+  Future<void> loadEdition( ReleaseEntity release, { QuoteSnapshot quotes = const QuoteSnapshot.empty() }) async {
+    emit(const ReleaseFormLoadingState());
+
+    final isOtherMonth = release.monthKey != ReleaseEntity.monthKeyOf(_clock.now());
+    final ( data, locked, monthCategories ) = await (
+      _dataLoader.load(),
+      _invoiceUseCase.isLocked(release),
+      isOtherMonth ? _categoryUseCase.getUserCategories(monthKey: release.monthKey) : Future<Either<Failure, List<CategoryEntity>>?>.value(),
+    ).wait;
+
+    if ( isClosed ) {
+      return;
+    }
+
+    final failureMessage = data.failureMessage
+        ?? locked.fold<String?>(( failure ) => failure.message, ( _ ) => null)
+        ?? monthCategories?.fold<String?>(( failure ) => failure.message, ( _ ) => null);
+    if ( failureMessage != null ) {
+      return emit(ReleaseFormUnavailableState(failureMessage));
+    }
+
+    final categories = monthCategories?.getOrElse(( _ ) => const []) ?? data.categories;
+    final cards = data.cards.where((card) => card.isActive).toList();
+    final account = data.accounts.where((item) => item.id == release.accountId).firstOrNull;
+    final card = cards.where((item) => item.id == release.cardId).firstOrNull;
+    final destination = data.accounts.where((item) => item.id == release.destinationAccountId).firstOrNull;
+    final category = categories.where((item) => item.id == release.categoryId).firstOrNull;
+    final paymentMethod = data.paymentMethods.where((item) => item.id == release.paymentMethodId).firstOrNull;
+
+    final isAvailable = release.type.isEditable
+        && ( release.isCredit ? card != null : account != null )
+        && ( !release.type.isTransfer || destination != null )
+        && ( !release.type.hasCategory || category != null )
+        && ( !release.type.isExpense || paymentMethod != null );
+    if ( !isAvailable ) {
+      return emit(const ReleaseFormUnavailableState("toast.error.release_edit_unavailable"));
+    }
+
+    final date = release.date.toLocal();
+    final form = ReleaseFormReadyState(
+      type: release.type,
+      date: DateTime(date.year, date.month, date.day),
+      accounts: data.accounts,
+      cards: cards,
+      categories: categories,
+      paymentMethods: data.paymentMethods,
+      // An expense paid with credit has no account: the default one is ready for another method.
+      account: account ?? data.accounts.where((item) => item.isDefault).firstOrNull ?? data.accounts.firstOrNull,
+      card: card,
+      destination: destination,
+      category: category,
+      paymentMethod: paymentMethod,
+      amountController: _moneyController(release.coin, release.amount),
+      destinationAmountController: _moneyController(release.destinationCoin ?? release.coin, release.destinationAmount),
+      categoryAmountController: _moneyController(release.categoryCoin ?? release.coin, release.categoryAmount),
+      assetAmountController: _moneyController(release.coin, 0),
+      quotes: quotes,
+      // The value registered is kept until the category or the currency changes.
+      isCategoryAmountEdited: true,
+      editing: release,
+      isInvoiceClosed: locked.getOrElse(( _ ) => true),
+    );
+    descriptionController.text = release.description;
+    emit(form);
+    _ensureRate();
+  }
+
   void selectType( ReleaseTypeEnum type ) {
-    _update(( current ) => current.copyWith(type: type));
+    _update(( current ) => ( current.editing == null ) ? current.copyWith(type: type) : current);
   }
 
   void selectPaymentMethod( PaymentMethodEntity paymentMethod ) {
-    _update(( current ) => current.copyWith(paymentMethod: () => paymentMethod));
+    _updateCharge(( current ) => current.copyWith(paymentMethod: () => paymentMethod));
   }
 
   void selectAccount( AccountEntity account ) {
-    _update(( current ) => current.copyWith(account: () => account));
+    _updateCharge(( current ) => current.copyWith(account: () => account));
   }
 
   void selectCard( CardEntity card ) {
-    _update(( current ) => current.copyWith(card: () => card));
+    _updateCharge(( current ) => current.copyWith(card: () => card));
   }
 
   void selectDestination( AccountEntity destination ) {
@@ -144,7 +220,7 @@ class ReleaseFormCubit extends Cubit<ReleaseFormState> {
   /// scheduled release (not available yet), so they are ignored.
   Future<void> selectDate( DateTime date ) async {
     final current = state;
-    if ( current is! ReleaseFormReadyState || current.isSaving ) {
+    if ( current is! ReleaseFormReadyState || current.isSaving || current.isInvoiceClosed ) {
       return;
     }
 
@@ -249,6 +325,15 @@ class ReleaseFormCubit extends Cubit<ReleaseFormState> {
 
     emit(current.copyWith(isSaving: true));
 
+    final editing = current.editing;
+    if ( editing != null ) {
+      final response = await _releaseUseCase.updateRelease(editing, release);
+      return response.fold(
+        ( failure ) => _fail(failure.message, current),
+        ( _ ) => emit(const ReleaseFormSuccessState("toast.success.release_updated")),
+      );
+    }
+
     final response = await _releaseUseCase.createRelease(release, asset: current.asset);
     response.fold(
       ( failure ) => _fail(failure.message, current),
@@ -259,7 +344,8 @@ class ReleaseFormCubit extends Cubit<ReleaseFormState> {
   ReleaseEntity? _buildRelease( ReleaseFormReadyState form ) {
     final coin = form.coin;
     final amount = _toCents(form.amountController.text, coin);
-    final date = _withCurrentTime(form.date);
+    final date = _dateOf(form);
+    final id = form.editing?.id ?? "";
     final description = descriptionController.text.trim();
     final categoryAmount = form.needsCategoryAmount ? _toCents(form.categoryAmountController.text, form.categoryCoin) : amount;
 
@@ -278,6 +364,7 @@ class ReleaseFormCubit extends Cubit<ReleaseFormState> {
         }
 
         return ReleaseEntity(
+          id: id,
           type: form.type,
           description: description,
           amount: amount,
@@ -299,6 +386,7 @@ class ReleaseFormCubit extends Cubit<ReleaseFormState> {
         }
 
         return ReleaseEntity(
+          id: id,
           type: form.type,
           description: description,
           amount: amount,
@@ -318,6 +406,7 @@ class ReleaseFormCubit extends Cubit<ReleaseFormState> {
         }
 
         return ReleaseEntity(
+          id: id,
           type: form.type,
           description: description,
           amount: amount,
@@ -349,6 +438,10 @@ class ReleaseFormCubit extends Cubit<ReleaseFormState> {
           assetCoin: form.assetCoin,
           quantity: form.hasQuantity ? InvestmentCalculator.parseQuantity(quantityController.text) ?? 0 : 0,
         );
+
+      // Never registered by the form.
+      case ReleaseTypeEnum.cardPayment:
+        return null;
     }
   }
 
@@ -385,6 +478,11 @@ class ReleaseFormCubit extends Cubit<ReleaseFormState> {
 
     emit(_normalize(change(current), previous: current));
     _ensureRate();
+  }
+
+  /// Changes what is charged (account, card or payment method), which is fixed in a closed invoice.
+  void _updateCharge( ReleaseFormReadyState Function( ReleaseFormReadyState current ) change ) {
+    _update(( current ) => current.isInvoiceClosed ? current : change(current));
   }
 
   /// Fetches the quotation of a category or asset in another currency when the quotations of the
@@ -557,6 +655,17 @@ class ReleaseFormCubit extends Cubit<ReleaseFormState> {
   DateTime _today() {
     final now = _clock.now();
     return DateTime(now.year, now.month, now.day);
+  }
+
+  /// A release being edited keeps its time while the day is the same.
+  DateTime _dateOf( ReleaseFormReadyState form ) {
+    final editing = form.editing?.date;
+    final local = editing?.toLocal();
+    if ( editing != null && local != null && DateTime(local.year, local.month, local.day) == form.date ) {
+      return editing;
+    }
+
+    return _withCurrentTime(form.date);
   }
 
   /// The chosen day with the current time, so the releases of a day keep the order they were made.

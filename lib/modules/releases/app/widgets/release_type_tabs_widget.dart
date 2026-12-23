@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/domain/enums/release_type_enum.dart';
 import 'package:ithring_vest/design_system/style/release_type_style.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Tabs Expense / Revenue / Transfer / Investment, each with the color of its kind.
 class ReleaseTypeTabsWidget extends StatelessWidget {
@@ -18,7 +18,7 @@ class ReleaseTypeTabsWidget extends StatelessWidget {
       spacing: 8,
       children: [
 
-        for ( final type in ReleaseTypeEnum.values )
+        for ( final type in ReleaseTypeEnum.formTypes )
           Expanded(
             child: _TypeTab(
               type: type,

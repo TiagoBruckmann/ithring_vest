@@ -222,6 +222,10 @@
       "this_month": " este mês",
       "properties": "Móveis e imóveis",
       "main_account": "Conta principal",
+      "import_note": {
+        "title": "Importar nota de corretagem",
+        "description": "Registre suas compras e vendas da bolsa a partir do PDF."
+      },
       "monthly_flow": "Fluxo Mensal",
       "last_transactions": "Últimas transações",
       "see_all": "Ver todos",
@@ -231,6 +235,32 @@
       "releases_not_loaded": "Não foi possível carregar os últimos lançamentos."
     },
     "releases": {
+      "detail": {
+        "app_bar": "Lançamento",
+        "edit": "Editar lançamento",
+        "delete": "Excluir lançamento",
+        "unavailable": "Indisponível",
+        "load_error": "Não foi possível carregar o lançamento.",
+        "invoice_closed": "Esta compra está em uma fatura fechada ou paga: só a descrição e a categoria podem ser alteradas.",
+        "inactive": "A conta ou o cartão deste lançamento está inativo. Ative-o na Carteira para editar ou excluir.",
+        "investment": "Investimentos ainda não podem ser editados nem excluídos.",
+        "card_payment": "Pagamento registrado automaticamente no vencimento da fatura. Ele não pode ser alterado.",
+        "fields": {
+          "type": "Tipo",
+          "account": "Conta",
+          "card": "Cartão",
+          "origin": "De",
+          "destination": "Para",
+          "asset": "Ativo",
+          "category": "Categoria",
+          "payment": "Pagamento"
+        }
+      },
+      "edit_titles": {
+        "expense": "Editar despesa",
+        "revenue": "Editar receita",
+        "transfer": "Editar transferência"
+      },
       "list": {
         "app_bar": "Lançamentos",
         "month": "{month} de {year}",
@@ -251,7 +281,8 @@
         "expense": "Despesa",
         "revenue": "Receita",
         "transfer": "Transferência",
-        "investment": "Investimento"
+        "investment": "Investimento",
+        "card_payment": "Pagamento de fatura"
       },
       "amount": "Valor",
       "add_installments": "Adicionar parcelamento",
@@ -328,7 +359,8 @@
         "expense": "Registrar despesa",
         "revenue": "Registrar receita",
         "transfer": "Transferir valor",
-        "investment": "Registrar investimento"
+        "investment": "Registrar investimento",
+        "update": "Salvar alterações"
       }
     },
     "financial_score": {
@@ -708,6 +740,56 @@
         "improvement": "Melhoria",
         "fix": "Correção"
       }
+    },
+    "brokerage_import": {
+      "app_bar": "Importar nota de corretagem",
+      "open": "Importar nota de corretagem",
+      "pick": {
+        "title": "Importe sua nota de corretagem",
+        "description": "Escolha o PDF da nota de negociação da sua corretora (padrão B3/SINACOR) ou a confirmação de operação da Avenue. Você revisa cada operação antes de salvar.",
+        "privacy": "O arquivo é lido só no seu aparelho e não é salvo.",
+        "button": "Escolher PDF"
+      },
+      "password": {
+        "title": "Nota protegida",
+        "description": "Digite a senha do PDF. Em muitas corretoras ela é formada pelos primeiros dígitos do seu CPF. A senha não é salva.",
+        "label": "Senha do PDF",
+        "wrong": "Senha incorreta.",
+        "show": "Mostrar senha",
+        "hide": "Ocultar senha",
+        "open": "Abrir nota",
+        "other_file": "Escolher outro arquivo"
+      },
+      "review": {
+        "note_count": "Nota {current} de {total}",
+        "number": "Nota {number}",
+        "operations_total": "Valor das operações",
+        "fees": "Taxas",
+        "irrf": "IR retido na fonte",
+        "net_debit": "Líquido a pagar",
+        "net_credit": "Líquido a receber",
+        "unsupported_warning": "Esta nota tem operações que ainda não podem ser importadas (opções, termo ou futuro).",
+        "unbalanced_warning": "Os totais da nota não conferem. Ela não pode ser importada.",
+        "settlement_account": "Conta da corretora",
+        "choose_settlement_account": "Escolha a conta que paga e recebe as operações",
+        "no_settlement_account": "Nenhuma conta ativa na moeda da nota",
+        "father": "Conta pai dos novos ativos",
+        "father_none": "Os novos ativos serão contas independentes",
+        "operations": "Operações",
+        "buy": "Compra",
+        "sell": "Venda",
+        "day_trade": "Day trade",
+        "new_asset": "Novo ativo",
+        "existing_asset": "Ativo existente",
+        "unsupported": "Não suportada",
+        "ticker": "Ticker (ex.: PETR4)",
+        "asset_type": "Tipo do ativo",
+        "choose_type": "Escolha o tipo",
+        "fee": "Taxas",
+        "values_semantics": "Quantidade {qtd}, preço {price}, taxas {fee}, total {total}",
+        "import": "Importar nota",
+        "skip": "Pular esta nota"
+      }
     }
   },
   "modal": {
@@ -730,6 +812,10 @@
     "logout": {
       "title": "Sair da conta",
       "subtitle": "Deseja realmente sair da sua conta?"
+    },
+    "delete_release": {
+      "title": "Excluir lançamento",
+      "subtitle": "Os valores voltam para a conta, o cartão e a categoria. Essa ação não pode ser desfeita."
     },
     "delete_goal": {
       "title": "Excluir objetivo",
@@ -765,6 +851,12 @@
       "account_with_card_expense": "Não é possível desativar uma conta quando ela ou uma subconta tem cartão ativo com gasto. Quite o gasto do cartão antes.",
       "card_with_expense": "Não é possível excluir um cartão com gasto. Quite o valor gasto antes de excluir.",
       "card_inactive_account": "Não é possível ativar um cartão vinculado a uma conta inativa. Ative a conta primeiro.",
+      "release_changed": "Este lançamento foi alterado ou excluído. Atualize a tela e tente novamente.",
+      "release_not_editable": "Este lançamento não pode ser alterado.",
+      "release_inactive": "A conta ou o cartão do lançamento está inativo. Ative-o na Carteira e tente novamente.",
+      "release_invoice_closed": "A fatura desta compra já fechou: só a descrição e a categoria podem ser alteradas.",
+      "release_invoice_unavailable": "Não foi possível encontrar uma fatura aberta para este cartão.",
+      "release_edit_unavailable": "A conta, o cartão ou a categoria deste lançamento não está mais disponível.",
       "release_asset_not_found": "O ativo não foi encontrado. Atualize a tela e tente novamente.",
       "release_asset_coin_mismatch": "A moeda do ativo mudou. Atualize a tela e tente novamente.",
       "release_asset_position": "A venda é maior do que a posição atual do ativo. Atualize a tela e tente novamente.",
@@ -775,7 +867,16 @@
       "release_category_not_found": "A categoria não existe no mês da data escolhida. Escolha outra data ou categoria.",
       "release_category_coin_mismatch": "A moeda da categoria mudou. Atualize a tela e tente novamente.",
       "release_not_found": "Não foi possível carregar mais lançamentos. Atualize a lista e tente novamente.",
-      "same_main_coin": "Essa já é a sua moeda principal."
+      "same_main_coin": "Essa já é a sua moeda principal.",
+      "brokerage_note_password": "Esta nota é protegida por senha.",
+      "brokerage_note_unreadable": "Não foi possível ler esta nota. Confira se é uma nota de corretagem em PDF.",
+      "brokerage_note_duplicated": "Esta nota já foi importada.",
+      "brokerage_note_settlement_account": "A conta da corretora precisa ser uma conta ativa, que não seja de investimento, na moeda da nota.",
+      "brokerage_note_asset": "Um dos ativos da nota não está mais disponível. Revise a nota.",
+      "brokerage_note_position": "A nota vende mais do que você tem em um dos ativos.",
+      "brokerage_note_unsupported": "Esta nota tem operações que ainda não podem ser importadas.",
+      "brokerage_note_unbalanced": "Os totais da nota não conferem.",
+      "brokerage_note_too_large": "Esta nota tem operações demais para importar de uma vez."
     },
     "success": {
       "financial_strategy_updated": "Estratégia atualizada com sucesso!",
@@ -794,6 +895,8 @@
       "category_created": "Categoria criada com sucesso!",
       "category_updated": "Categoria atualizada com sucesso!",
       "category_deleted": "Categoria excluída com sucesso!",
+      "release_updated": "Lançamento alterado com sucesso!",
+      "release_deleted": "Lançamento excluído com sucesso!",
       "release_created_expense": "Despesa registrada com sucesso!",
       "release_created_revenue": "Receita registrada com sucesso!",
       "release_created_transfer": "Transferência registrada com sucesso!",
@@ -802,7 +905,8 @@
       "goal_updated": "Objetivo atualizado com sucesso!",
       "goal_deleted": "Objetivo excluído com sucesso!",
       "main_coin_updated": "Moeda principal atualizada.",
-      "user_account_deleted": "Sua conta foi excluída."
+      "user_account_deleted": "Sua conta foi excluída.",
+      "brokerage_note_imported": "Nota importada!"
     }
   },
   "fields": {
@@ -871,7 +975,9 @@
       "release_card": "Selecione o cartão de crédito.",
       "release_category": "Selecione uma categoria.",
       "release_transfer_accounts": "Selecione as contas de origem e de destino.",
-      "release_asset": "Selecione o ativo."
+      "release_asset": "Selecione o ativo.",
+      "brokerage_asset_type": "Escolha o tipo do novo ativo.",
+      "brokerage_settlement_account": "Escolha a conta da corretora."
     },
     "invalid": {
       "user": "E-mail ou senha inválidos",
@@ -904,7 +1010,10 @@
       "goal_contribution": "O aporte mensal não pode ser negativo.",
       "goal_account": "Escolha uma conta ativa para o objetivo.",
       "goal_deadline": "O prazo precisa ser uma data futura.",
-      "current_password": "Senha incorreta."
+      "current_password": "Senha incorreta.",
+      "brokerage_ticker": "Informe o ticker do ativo.",
+      "brokerage_asset": "Este ativo não pode receber a operação.",
+      "brokerage_father": "Escolha uma conta independente e ativa como conta pai."
     }
   },
   "quotes": {

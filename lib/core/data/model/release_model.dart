@@ -26,6 +26,9 @@ class ReleaseModel extends ReleaseEntity {
     super.assetAmount,
     super.assetCoin,
     super.quantity,
+    super.brokerageNoteId,
+    super.isDayTrade,
+    super.invoiceId,
   });
 
   /// The date is stored in UTC and kept in UTC here; the UI converts it to local time.
@@ -57,6 +60,11 @@ class ReleaseModel extends ReleaseEntity {
       assetAmount: isInvestment ? json["asset_amount"] as int : 0,
       assetCoin: isInvestment ? _coinFromJson(json, "asset_") : null,
       quantity: isInvestment ? ( json["quantity"] as num ).toDouble() : 0,
+      // Only the investments imported from a brokerage note have these fields.
+      brokerageNoteId: json["brokerage_note_id"] as String? ?? "",
+      isDayTrade: json["is_day_trade"] as bool? ?? false,
+      // Only the expenses paid with credit and the card payments have an invoice.
+      invoiceId: json["invoice_id"] as String? ?? "",
     );
   }
 
@@ -87,6 +95,9 @@ class ReleaseModel extends ReleaseEntity {
       assetAmount: entity.assetAmount,
       assetCoin: entity.assetCoin,
       quantity: entity.quantity,
+      brokerageNoteId: entity.brokerageNoteId,
+      isDayTrade: entity.isDayTrade,
+      invoiceId: entity.invoiceId,
     );
   }
 
@@ -115,7 +126,7 @@ class ReleaseModel extends ReleaseEntity {
   Map<String, dynamic> toJson() {
     return {
       "id": id,
-      "type": type.name,
+      "type": type.key,
       "description": description,
       "amount": amount,
       "date": date.toUtc().toIso8601String(),
@@ -129,12 +140,17 @@ class ReleaseModel extends ReleaseEntity {
       ..._coinToJson(destinationCoin, "destination_"),
       "category_amount": categoryAmount,
       ..._coinToJson(categoryCoin, "category_"),
+      if ( invoiceId.isNotEmpty ) "invoice_id": invoiceId,
       if ( type.isInvestment ) ...{
         "operation": operation.name,
         "asset_account_id": assetAccountId,
         "asset_amount": assetAmount,
         ..._coinToJson(assetCoin, "asset_"),
         "quantity": quantity,
+        if ( brokerageNoteId.isNotEmpty ) ...{
+          "brokerage_note_id": brokerageNoteId,
+          "is_day_trade": isDayTrade,
+        },
       },
       "created_at": DateTime.now().toUtc().toIso8601String(),
     };

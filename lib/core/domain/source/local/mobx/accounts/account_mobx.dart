@@ -544,7 +544,7 @@ abstract class _AccountMobx with Store {
       rate: Session.coinFormatter.doubleToInt(rateController.numberValue),
     );
 
-    final response = await _accountUseCase.updateUserAccount(updatedAccount);
+    final response = await _accountUseCase.updateUserAccount(updatedAccount, original: account);
 
     await response.fold(
       ( failure ) async {

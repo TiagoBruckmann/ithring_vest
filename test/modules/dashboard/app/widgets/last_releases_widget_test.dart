@@ -1,20 +1,23 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
+import 'package:go_router/go_router.dart';
 import 'package:ithring_vest/core/domain/entities/release_entity.dart';
 import 'package:ithring_vest/core/domain/enums/investment_operation_enum.dart';
 import 'package:ithring_vest/core/domain/enums/release_type_enum.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/releases/release_mobx.dart';
+import 'package:ithring_vest/core/routes/paths/releases_path.dart';
 import 'package:ithring_vest/design_system/widgets/release_tile_widget.dart';
 import 'package:ithring_vest/modules/dashboard/app/widgets/last_releases_widget.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../../helpers/fixtures/coin_fixtures.dart';
 import '../../../../helpers/fixtures/release_fixtures.dart';
 import '../../../../helpers/mocks.dart';
+import '../../../../helpers/modules_test_helpers.dart';
 import '../../../../helpers/pump_app.dart';
 import '../../../../helpers/widget_test_helpers.dart';
 
@@ -90,6 +93,35 @@ void main() {
       // Same currency: only the amount transferred.
       expect(find.text("R\$ 100,00"), findsOneWidget);
       expect(find.text("Almoço"), findsOneWidget);
+    } );
+
+    testWidgets( 'should open the detail of the tapped release', ( tester ) async {
+      // Arrange
+      final release = buildRelease();
+      when(useCase.getLastReleases).thenAnswer((_) async => right([release]));
+      await store.getLastReleases();
+      Object? opened;
+      await pumpRouterApp(
+        tester,
+        initialLocation: "/",
+        routes: [
+          GoRoute(path: "/", builder: ( context, state ) => Scaffold(body: LastReleasesWidget(releaseMobx: store))),
+          GoRoute(
+            path: ReleasesPath().releaseDetail,
+            builder: ( context, state ) {
+              opened = state.extra;
+              return const Scaffold();
+            },
+          ),
+        ],
+      );
+
+      // Act
+      await tester.tap(find.byType(ReleaseTileWidget));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(opened, release);
     } );
 
     testWidgets( 'should show the amount received of a transfer to another currency, with the amount sent below', ( tester ) async {

@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Confirms the account deletion with the current password (Firebase Auth only deletes a user
 /// that signed in recently). Owns its controller and disposes it only when it leaves the tree.

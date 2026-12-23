@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:ithring_vest/core/domain/enums/category_filter_enum.dart';
@@ -19,6 +18,7 @@ import 'package:ithring_vest/modules/categories/app/widgets/financial_balance_ca
 import 'package:ithring_vest/modules/categories/app/widgets/goals_tab_widget.dart';
 import 'package:ithring_vest/modules/categories/app/widgets/planning_tabs_widget.dart';
 import 'package:ithring_vest/session.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// "Planejamento" tab of the bottom bar: the monthly categories (budget) and the financial goals.
 class CategoriesPage extends StatefulWidget {

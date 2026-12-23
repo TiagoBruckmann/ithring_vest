@@ -1,10 +1,10 @@
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/domain/usecases/spending_distribution.dart';
 import 'package:ithring_vest/design_system/style/theme/app_semantic_colors.dart';
 import 'package:ithring_vest/modules/analysis/app/widgets/analysis_formatter.dart';
 import 'package:ithring_vest/modules/analysis/app/widgets/analysis_section_card_widget.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// "Evolução mensal": share of the revenue of each group in the last months (oldest first).
 /// A month without revenue has no share, so it is a gap in the lines.

@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/modules/releases/app/widgets/release_option.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Bottom sheet listing accounts or cards; returns the chosen value (null when dismissed).
 class ReleaseOptionsSheet<T> extends StatelessWidget {

@@ -33,14 +33,15 @@ class AccountUseCase {
   /// Deactivating an account also deactivates its active children in the same write. The
   /// operation is refused when the account or any of those children has an active card with a
   /// spent value; the other active cards are blocked in the same write. Reactivating an account
-  /// never reactivates its children.
-  Future<Either<Failure, void>> updateUserAccount( AccountEntity account ) async {
+  /// never reactivates its children. Only what changed since [original] (the account as it was
+  /// loaded) is written.
+  Future<Either<Failure, void>> updateUserAccount( AccountEntity account, { AccountEntity? original } ) async {
     if ( account.father.trim() == account.id.trim() && account.id.trim().isNotEmpty ) {
       return left(BusinessRuleFailure("toast.error.account_father_itself"));
     }
 
     if ( !account.isBlocked ) {
-      return _repo.updateUserAccount(account);
+      return _repo.updateUserAccount(account, original: original);
     }
 
     final activeChildren = account.allChildren.where((child) => !child.isBlocked).toList();
@@ -64,6 +65,7 @@ class AccountUseCase {
 
         return _repo.updateUserAccount(
           account,
+          original: original,
           childrenToBlock: activeChildren.map((child) => child.blockJson()).toList(),
           cardsToBlock: linkedActiveCards.map((card) => card.blockJson()).toList(),
         );

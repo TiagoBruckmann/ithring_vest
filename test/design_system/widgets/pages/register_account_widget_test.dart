@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
@@ -14,6 +13,7 @@ import 'package:ithring_vest/design_system/widgets/pages/register_account_widget
 import 'package:ithring_vest/design_system/widgets/register_header_widget.dart';
 import 'package:ithring_vest/design_system/widgets/status_switch_tile_widget.dart';
 import 'package:ithring_vest/session.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mobx/mobx.dart' show runInAction;
 import 'package:mocktail/mocktail.dart';
 

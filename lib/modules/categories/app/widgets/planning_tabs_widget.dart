@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Tabs of the planning screen (Categories / Goals), in the style of the release type tabs.
 class PlanningTabsWidget extends StatelessWidget {

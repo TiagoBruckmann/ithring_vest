@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ithring_vest/core/domain/entities/user_entity.dart';
 import 'package:ithring_vest/core/domain/enums/financial_health_indicator_enum.dart';
 import 'package:ithring_vest/core/domain/enums/indicator_status_enum.dart';
 import 'package:ithring_vest/modules/financial_health/app/widgets/health_formatter.dart';
 import 'package:ithring_vest/session.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../helpers/fixtures/financial_health_fixtures.dart';
 import '../../../../helpers/fixtures/user_fixtures.dart';

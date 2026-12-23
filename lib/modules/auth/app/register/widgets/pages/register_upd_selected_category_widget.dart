@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/domain/entities/coin_entity.dart';
 import 'package:ithring_vest/design_system/widgets/app_icon_widget.dart';
@@ -7,6 +6,7 @@ import 'package:ithring_vest/design_system/widgets/register_header_widget.dart';
 import 'package:ithring_vest/design_system/widgets/toast_widget.dart';
 import 'package:ithring_vest/modules/auth/app/register/cubit/register_cubit.dart';
 import 'package:ithring_vest/session.dart';
+import 'package:material_ui/material_ui.dart';
 
 class RegisterUpdSelectedCategoryWidget extends StatefulWidget {
   final RegisterCubit cubit;

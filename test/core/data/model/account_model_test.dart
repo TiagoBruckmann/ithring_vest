@@ -111,4 +111,28 @@ void main() {
       expect(model.cryptoTicker, "ETH");
     } );
   } );
+
+  group( 'AccountModel asset ticker', () {
+    test( 'should read, write and keep the optional ticker of an imported asset', () {
+      // Arrange
+      final json = usdJson()..["ticker"] = "AAPL";
+
+      // Act
+      final model = AccountModel.fromJson(json);
+
+      // Assert
+      expect(model.ticker, "AAPL");
+      expect(model.toJson()["ticker"], "AAPL");
+      expect(AccountModel.fromEntity(model).ticker, "AAPL");
+    } );
+
+    test( 'should not write a ticker when the account has none', () {
+      // Act
+      final model = AccountModel.fromJson(usdJson());
+
+      // Assert
+      expect(model.ticker, isNull);
+      expect(model.toJson().containsKey("ticker"), isFalse);
+    } );
+  } );
 }

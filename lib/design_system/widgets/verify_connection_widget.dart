@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
@@ -8,6 +7,7 @@ import 'package:ithring_vest/core/domain/source/local/mobx/connection/connection
 import 'package:ithring_vest/design_system/widgets/loading_overlay_widget.dart';
 import 'package:ithring_vest/design_system/widgets/no_ethernet_widget.dart';
 import 'package:ithring_vest/session.dart';
+import 'package:material_ui/material_ui.dart';
 
 class VerifyConnectionWidget extends StatelessWidget {
   final String keyAppBar;

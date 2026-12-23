@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/design_system/style/theme/app_semantic_colors.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Card of an action on the account (delete it, sign out), in the error color.
 class AccountActionWidget extends StatelessWidget {

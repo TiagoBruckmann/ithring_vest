@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/entities/card_entity.dart';
 import 'package:ithring_vest/core/domain/entities/category_entity.dart';
@@ -7,6 +6,7 @@ import 'package:ithring_vest/core/domain/entities/icon_entity.dart';
 import 'package:ithring_vest/core/domain/entities/type_account_entity.dart';
 import 'package:ithring_vest/core/domain/usecases/account_aggregator.dart';
 import 'package:ithring_vest/session.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'coin_fixtures.dart';
 

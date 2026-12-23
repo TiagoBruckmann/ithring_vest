@@ -47,6 +47,36 @@ void main() {
     } );
   } );
 
+  group( 'ReleaseRepoImpl.updateRelease and deleteRelease', () {
+    test( 'should send the models keeping the id', () async {
+      // Arrange
+      when(() => releaseDataSource.updateRelease(any(), any())).thenAnswer((_) async {});
+      when(() => releaseDataSource.deleteRelease(any())).thenAnswer((_) async {});
+      final repo = ReleaseRepoImpl(releaseDataSource);
+
+      // Act
+      final updated = await repo.updateRelease(buildRelease(), buildRelease(amount: 5000));
+      final deleted = await repo.deleteRelease(buildRelease());
+
+      // Assert
+      expect(updated.isRight(), isTrue);
+      expect(deleted.isRight(), isTrue);
+      final sent = verify(() => releaseDataSource.updateRelease(captureAny(), captureAny())).captured.cast<ReleaseModel>();
+      expect(sent.map((model) => ( model.id, model.amount )), [( "release", 3500 ), ( "release", 5000 )]);
+    } );
+
+    test( 'should keep the i18n key of the errors', () async {
+      // Arrange
+      when(() => releaseDataSource.updateRelease(any(), any())).thenThrow(GeneralException("toast.error.release_changed"));
+      when(() => releaseDataSource.deleteRelease(any())).thenThrow(GeneralException("toast.error.release_invoice_closed"));
+      final repo = ReleaseRepoImpl(releaseDataSource);
+
+      // Act / Assert
+      expect(( await repo.updateRelease(buildRelease(), buildRelease()) ).getLeft().toNullable()?.message, "toast.error.release_changed");
+      expect(( await repo.deleteRelease(buildRelease()) ).getLeft().toNullable()?.message, "toast.error.release_invoice_closed");
+    } );
+  } );
+
   group( 'ReleaseRepoImpl.getLastReleases', () {
     test( 'should return the releases of the data source', () async {
       // Arrange

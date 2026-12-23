@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/domain/entities/user_entity.dart';
 import 'package:ithring_vest/modules/analysis/app/widgets/analysis_formatter.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Share of the revenue planned for a group of the strategy, from 0% to 100% in steps of 5 points.
 class StrategySliderWidget extends StatelessWidget {

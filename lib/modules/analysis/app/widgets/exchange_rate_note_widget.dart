@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:intl/intl.dart';
 import 'package:ithring_vest/core/domain/entities/monthly_summary_entity.dart';
 import 'package:ithring_vest/core/domain/entities/user_entity.dart';
 import 'package:ithring_vest/design_system/formatters/quote_formatter.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Which quotation converted the categories in other currencies of the month: the current one
 /// for the current month, the closing rate of the month for the past ones. Also says when some

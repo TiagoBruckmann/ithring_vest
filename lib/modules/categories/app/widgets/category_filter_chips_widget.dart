@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/domain/enums/category_filter_enum.dart';
 import 'package:ithring_vest/design_system/style/theme/app_semantic_colors.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CategoryFilterChipsWidget extends StatelessWidget {
   final CategoryFilterEnum selected;

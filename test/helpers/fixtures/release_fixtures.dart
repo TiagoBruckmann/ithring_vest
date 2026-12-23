@@ -32,6 +32,7 @@ ReleaseEntity buildRelease({
   CoinEntity? destinationCoin,
   int? categoryAmount,
   CoinEntity? categoryCoin,
+  String invoiceId = "",
 } ) {
   return ReleaseEntity(
     id: id,
@@ -50,6 +51,7 @@ ReleaseEntity buildRelease({
     // Same currency by default: the category receives the amount itself (none for a transfer).
     categoryAmount: categoryAmount ?? ( type.isTransfer ? 0 : amount ),
     categoryCoin: categoryCoin ?? ( type.isTransfer ? null : coin ),
+    invoiceId: invoiceId,
   );
 }
 
@@ -67,6 +69,8 @@ ReleaseEntity buildInvestment({
   int? assetAmount,
   CoinEntity? assetCoin,
   double quantity = 5,
+  String brokerageNoteId = "",
+  bool isDayTrade = false,
 } ) {
   return ReleaseEntity(
     id: id,
@@ -81,5 +85,7 @@ ReleaseEntity buildInvestment({
     assetAmount: assetAmount ?? amount,
     assetCoin: assetCoin ?? coin,
     quantity: quantity,
+    brokerageNoteId: brokerageNoteId,
+    isDayTrade: isDayTrade,
   );
 }

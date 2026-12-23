@@ -1,10 +1,10 @@
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/domain/entities/financial_health_record_entity.dart';
 import 'package:ithring_vest/design_system/style/theme/app_semantic_colors.dart';
 import 'package:ithring_vest/modules/financial_health/app/widgets/health_formatter.dart';
 import 'package:ithring_vest/modules/financial_health/app/widgets/health_section_card_widget.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// "Seu progresso": overall score of the last months (oldest first). A month without score is a
 /// gap in the line; with fewer than two months the chart explains that the history is starting.

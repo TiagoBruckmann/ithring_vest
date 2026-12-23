@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:go_router/go_router.dart';
@@ -12,6 +11,7 @@ import 'package:ithring_vest/design_system/widgets/pages/register_credit_card_wi
 import 'package:ithring_vest/modules/wallet/app/create_upd_credit_card_page.dart';
 import 'package:ithring_vest/modules/wallet/routes/wallet_route.dart';
 import 'package:ithring_vest/session.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../helpers/fixtures/modules_fixtures.dart';

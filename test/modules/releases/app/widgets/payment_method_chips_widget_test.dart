@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ithring_vest/core/domain/entities/payment_method_entity.dart';
 import 'package:ithring_vest/modules/releases/app/widgets/payment_method_chips_widget.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../helpers/fixtures/release_fixtures.dart';
 import '../../../../helpers/modules_test_helpers.dart';

@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:ithring_vest/core/domain/enums/monthly_flow_type_enum.dart';
@@ -18,9 +17,11 @@ import 'package:ithring_vest/design_system/widgets/financial_score_widget.dart';
 import 'package:ithring_vest/design_system/widgets/quote_status_widget.dart';
 import 'package:ithring_vest/design_system/widgets/store_result_listener.dart';
 import 'package:ithring_vest/design_system/widgets/verify_connection_widget.dart';
+import 'package:ithring_vest/modules/dashboard/app/widgets/import_note_card_widget.dart';
 import 'package:ithring_vest/modules/dashboard/app/widgets/last_releases_widget.dart';
 import 'package:ithring_vest/modules/dashboard/app/widgets/monthly_flow_card_widget.dart';
 import 'package:ithring_vest/session.dart';
+import 'package:material_ui/material_ui.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
@@ -182,6 +183,11 @@ class _DashboardPageState extends State<DashboardPage> {
                       const Padding(
                         padding: EdgeInsets.symmetric( vertical: 10 ),
                         child: FinancialScoreWidget(),
+                      ),
+
+                      const Padding(
+                        padding: EdgeInsets.only( bottom: 10 ),
+                        child: ImportNoteCardWidget(),
                       ),
 
                       Padding(

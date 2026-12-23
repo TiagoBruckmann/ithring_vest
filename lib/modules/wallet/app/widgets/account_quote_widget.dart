@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/entities/quote_snapshot.dart';
 import 'package:ithring_vest/design_system/formatters/quote_formatter.dart';
 import 'package:ithring_vest/modules/wallet/app/widgets/label_amount_row_widget.dart';
 import 'package:ithring_vest/session.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Current quotations of an [account]: the price of one unit of its crypto (in the account
 /// currency) and the rate of its currency to the user's one. Shows nothing when the account

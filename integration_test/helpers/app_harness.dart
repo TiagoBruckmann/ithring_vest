@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,6 +5,8 @@ import 'package:fpdart/fpdart.dart';
 import 'package:ithring_vest/core/data/datasource/release_note_data_source.dart';
 import 'package:ithring_vest/core/data/repositories/release_note_repo.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
+import 'package:ithring_vest/core/domain/entities/brokerage_import_item.dart';
+import 'package:ithring_vest/core/domain/entities/brokerage_operation_entity.dart';
 import 'package:ithring_vest/core/domain/entities/card_entity.dart';
 import 'package:ithring_vest/core/domain/entities/category_entity.dart';
 import 'package:ithring_vest/core/domain/entities/financial_health_evaluation_entity.dart';
@@ -14,10 +15,13 @@ import 'package:ithring_vest/core/domain/entities/goal_entity.dart';
 import 'package:ithring_vest/core/domain/entities/monthly_summary_entity.dart';
 import 'package:ithring_vest/core/domain/entities/release_entity.dart';
 import 'package:ithring_vest/core/domain/entities/user_entity.dart';
+import 'package:ithring_vest/core/domain/enums/brokerage_market_enum.dart';
+import 'package:ithring_vest/core/domain/enums/investment_operation_enum.dart';
 import 'package:ithring_vest/core/domain/enums/release_type_enum.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
 import 'package:ithring_vest/core/domain/source/local/app_clock.dart';
 import 'package:ithring_vest/core/domain/source/local/app_info.dart';
+import 'package:ithring_vest/core/domain/source/local/document_picker.dart';
 import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/card/card_mobx.dart';
@@ -33,6 +37,7 @@ import 'package:ithring_vest/core/domain/usecases/account_aggregator.dart';
 import 'package:ithring_vest/core/domain/usecases/account_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/analysis_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/auth_use_case.dart';
+import 'package:ithring_vest/core/domain/usecases/brokerage_note_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/card_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/category_use_case.dart';
 import 'package:ithring_vest/core/domain/usecases/coin_use_case.dart';
@@ -56,12 +61,16 @@ import 'package:ithring_vest/modules/auth/app/register/cubit/register_cubit.dart
 import 'package:ithring_vest/modules/auth/app/splash/cubit/splash_cubit.dart';
 import 'package:ithring_vest/modules/categories/app/cubit/category_form_cubit.dart';
 import 'package:ithring_vest/modules/categories/app/cubit/goal_form_cubit.dart';
+import 'package:ithring_vest/modules/releases/app/cubit/brokerage_import_cubit.dart';
+import 'package:ithring_vest/modules/releases/app/cubit/brokerage_import_data_loader.dart';
+import 'package:ithring_vest/modules/releases/app/cubit/release_detail_cubit.dart';
 import 'package:ithring_vest/modules/releases/app/cubit/release_form_cubit.dart';
 import 'package:ithring_vest/modules/releases/app/cubit/release_form_data_loader.dart';
 import 'package:ithring_vest/modules/releases/app/cubit/release_list_cubit.dart';
 import 'package:ithring_vest/modules/settings/app/cubit/release_notes_cubit.dart';
 import 'package:ithring_vest/modules/settings/app/cubit/settings_cubit.dart';
 import 'package:ithring_vest/session.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:overlay_support/overlay_support.dart';
 
@@ -100,6 +109,19 @@ Future<void> setUpFlowEnvironment() async {
     matrixVersion: 1,
   ));
   registerFallbackValue(ReleaseEntity(type: ReleaseTypeEnum.expense, description: "", amount: 0, date: DateTime(2026), coin: brl));
+  // Brokerage notes: the operation of the review and the bytes of the chosen PDF.
+  registerFallbackValue(BrokerageImportItem(
+    operation: const BrokerageOperationEntity(
+      operation: InvestmentOperationEnum.buy,
+      market: BrokerageMarketEnum.spot,
+      security: "",
+      quantity: 0,
+      price: 0,
+      grossAmount: 0,
+    ),
+    ticker: "",
+  ));
+  registerFallbackValue(Uint8List(0));
 }
 
 /// The real app wiring (stores, cubits, router, theme, i18n) with every UseCase mocked.
@@ -116,11 +138,14 @@ class AppHarness {
   final MockTypeAccountUseCase typeAccountUseCase = MockTypeAccountUseCase();
   final MockUserUseCase userUseCase = MockUserUseCase();
   final MockReleaseUseCase releaseUseCase = MockReleaseUseCase();
+  final MockInvoiceUseCase invoiceUseCase = MockInvoiceUseCase();
   final MockPaymentMethodUseCase paymentMethodUseCase = MockPaymentMethodUseCase();
   final MockAnalysisUseCase analysisUseCase = MockAnalysisUseCase();
   final MockQuoteRepo quoteRepo = MockQuoteRepo();
   final MockGoalUseCase goalUseCase = MockGoalUseCase();
   final MockFinancialHealthHistoryUseCase healthHistoryUseCase = MockFinancialHealthHistoryUseCase();
+  final MockBrokerageNoteUseCase brokerageNoteUseCase = MockBrokerageNoteUseCase();
+  final MockDocumentPicker documentPicker = MockDocumentPicker();
 
   /// Goals returned for the user; none by default.
   List<GoalEntity> goals = [];
@@ -182,6 +207,8 @@ class AppHarness {
       ..registerFactory<AnalysisUseCase>(() => analysisUseCase)
       ..registerFactory<GoalUseCase>(() => goalUseCase)
       ..registerFactory<FinancialHealthHistoryUseCase>(() => healthHistoryUseCase)
+      ..registerFactory<BrokerageNoteUseCase>(() => brokerageNoteUseCase)
+      ..registerFactory<DocumentPicker>(() => documentPicker)
       ..registerLazySingleton<AppClock>(() => const AppClock())
       ..registerLazySingleton<ReleaseMobx>(() => ReleaseMobx(getIt()))
       ..registerLazySingleton<PaymentMethodMobx>(() => PaymentMethodMobx(getIt()))
@@ -196,7 +223,8 @@ class AppHarness {
       ..registerFactory<LoginCubit>(() => LoginCubit(getIt(), getIt()))
       ..registerFactory<RegisterCubit>(() => RegisterCubit(getIt(), getIt(), getIt(), getIt(), getIt()))
       ..registerFactory<CategoryFormCubit>(() => CategoryFormCubit(getIt(), getIt()))
-      ..registerFactory<ReleaseFormCubit>(() => ReleaseFormCubit(getIt(), ReleaseFormDataLoader(getIt(), getIt(), getIt(), getIt()), getIt(), QuoteUseCase(quoteRepo), getIt()))
+      ..registerFactory<ReleaseFormCubit>(() => ReleaseFormCubit(getIt(), ReleaseFormDataLoader(getIt(), getIt(), getIt(), getIt()), getIt(), QuoteUseCase(quoteRepo), invoiceUseCase, getIt()))
+      ..registerFactory<ReleaseDetailCubit>(() => ReleaseDetailCubit(getIt(), invoiceUseCase, getIt(), ReleaseFormDataLoader(getIt(), getIt(), getIt(), getIt())))
       ..registerFactory<ReleaseListCubit>(() => ReleaseListCubit(getIt(), getIt()))
       ..registerFactory<AnalysisCubit>(() => AnalysisCubit(getIt()))
       ..registerFactory<GoalFormCubit>(() => GoalFormCubit(getIt()))
@@ -204,6 +232,7 @@ class AppHarness {
       ..registerLazySingleton<AppInfo>(() => const AppInfo())
       ..registerFactory<SettingsCubit>(() => SettingsCubit(getIt(), getIt(), getIt(), getIt()))
       // Real release notes: reads the files shipped in assets/release_notes.
+      ..registerFactory<BrokerageImportCubit>(() => BrokerageImportCubit(getIt(), BrokerageImportDataLoader(getIt(), getIt()), getIt()))
       ..registerFactory<ReleaseNotesCubit>(() => ReleaseNotesCubit(ReleaseNoteUseCase(ReleaseNoteRepoImpl(ReleaseNoteDataSourceImpl(rootBundle))), getIt()));
   }
 
@@ -228,6 +257,16 @@ class AppHarness {
     when(() => quoteRepo.getLastRates(any())).thenAnswer((_) async => left(UnauthorizedFailure("toast.error.quote_unavailable")));
     when(typeAccountUseCase.getUserRegisterTypeAccounts).thenAnswer((_) async => right(typeAccounts));
     when(typeAccountUseCase.getAllTypeAccounts).thenAnswer((_) async => right(typeAccounts));
+    // Brokerage notes: no file chosen and no ticker remembered by default; each operation is
+    // validated by the real (pure) rule.
+    when(documentPicker.pickPdf).thenAnswer((_) async => null);
+    when(brokerageNoteUseCase.getTickers).thenAnswer((_) async => <String, String>{});
+    when(() => brokerageNoteUseCase.validateItem(any(), any())).thenAnswer((invocation) {
+      return BrokerageNoteUseCase(MockBrokerageNoteRepo(), MockMonthlySummaryRepo(), const AppClock()).validateItem(
+        invocation.positionalArguments.first as BrokerageImportItem,
+        invocation.positionalArguments.last as String,
+      );
+    });
 
     when(categoryUseCase.getDefaultCategories).thenAnswer((_) async => right(defaultCategories));
     when(categoryUseCase.getUserCategories).thenAnswer((_) async => right(userCategories()));
@@ -250,6 +289,8 @@ class AppHarness {
     });
     when(paymentMethodUseCase.getPaymentMethods).thenAnswer((_) async => right(paymentMethods));
     when(() => categoryUseCase.getUserCategories(monthKey: any(named: "monthKey"))).thenAnswer((_) async => right(userCategories()));
+    // No purchase is in a closed invoice by default.
+    when(() => invoiceUseCase.isLocked(any())).thenAnswer((_) async => right(false));
     // Pure rule (description length): keeps the real behavior.
     when(() => releaseUseCase.validateDescription(any())).thenAnswer((invocation) {
       final value = ( invocation.positionalArguments.first as String ).trim();

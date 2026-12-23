@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/domain/enums/financial_health_pillar_enum.dart';
 import 'package:ithring_vest/core/domain/usecases/financial_health_matrix.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// How the score is calculated: the pillars and their weights, the levels and the rule for
 /// missing data.

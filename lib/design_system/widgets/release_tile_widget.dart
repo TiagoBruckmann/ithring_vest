@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/domain/entities/coin_entity.dart';
 import 'package:ithring_vest/core/domain/entities/release_entity.dart';
 import 'package:ithring_vest/design_system/style/release_type_style.dart';
 import 'package:ithring_vest/session.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A release of a list: description, date (or type) and signed amount.
 /// A transfer to another currency shows the amount received at the destination, with the amount
@@ -15,7 +15,10 @@ class ReleaseTileWidget extends StatelessWidget {
 
   /// Lists already grouped by day show the type of the release instead of the date.
   final bool showDate;
-  const ReleaseTileWidget({ super.key, required this.release, this.isHidden = false, this.showDate = true });
+
+  /// Opens the release; null for a tile that only shows it.
+  final VoidCallback? onTap;
+  const ReleaseTileWidget({ super.key, required this.release, this.isHidden = false, this.showDate = true, this.onTap });
 
   static const String hiddenValue = "••••••";
 
@@ -69,7 +72,7 @@ class ReleaseTileWidget extends StatelessWidget {
 
   /// Kind of the release; an investment also shows its operation (e.g. "Investment · Buy").
   String _type( BuildContext context ) {
-    final type = FlutterI18n.translate(context, "pages.releases.types.${release.type.name}");
+    final type = FlutterI18n.translate(context, "pages.releases.types.${release.type.key}");
     if ( !release.type.isInvestment ) {
       return type;
     }
@@ -91,61 +94,67 @@ class ReleaseTileWidget extends StatelessWidget {
       container: true,
       label: "$type, ${release.description}, $date, $amount${( originAmount == null ) ? "" : ", $originAmount"}",
       excludeSemantics: true,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Row(
-          spacing: 12,
-          children: [
+      button: onTap != null,
+      onTap: onTap,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(
+            spacing: 12,
+            children: [
 
-            CircleAvatar(
-              radius: 20,
-              backgroundColor: color.withValues(alpha: 0.2),
-              child: Icon(ReleaseTypeStyle.iconOf(release.type), color: color, size: 20),
-            ),
+              CircleAvatar(
+                radius: 20,
+                backgroundColor: color.withValues(alpha: 0.2),
+                child: Icon(ReleaseTypeStyle.iconOf(release.type), color: color, size: 20),
+              ),
 
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+
+                    Text(
+                      release.description,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+                    ),
+
+                    Text(
+                      ( showDate ) ? date : type,
+                      style: theme.textTheme.bodySmall,
+                    ),
+
+                  ],
+                ),
+              ),
+
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
 
                   Text(
-                    release.description,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+                    amount,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: color,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
 
-                  Text(
-                    ( showDate ) ? date : type,
-                    style: theme.textTheme.bodySmall,
-                  ),
+                  if ( originAmount != null )
+                    Text(
+                      originAmount,
+                      style: theme.textTheme.bodySmall,
+                    ),
 
                 ],
               ),
-            ),
 
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-
-                Text(
-                  amount,
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    color: color,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-
-                if ( originAmount != null )
-                  Text(
-                    originAmount,
-                    style: theme.textTheme.bodySmall,
-                  ),
-
-              ],
-            ),
-
-          ],
+            ],
+          ),
         ),
       ),
     );

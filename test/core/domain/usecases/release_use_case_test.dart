@@ -50,6 +50,54 @@ void main() {
     );
   }
 
+  group( 'ReleaseUseCase.updateRelease and deleteRelease', () {
+    setUp( () {
+      when(() => repo.updateRelease(any(), any())).thenAnswer((_) async => right(null));
+      when(() => repo.deleteRelease(any())).thenAnswer((_) async => right(null));
+    } );
+
+    void expectFailure( Either<Failure, void> result, String key ) {
+      expect(result.getLeft().toNullable(), isA<BusinessRuleFailure>().having((failure) => failure.message, "message", key));
+    }
+
+    test( 'should update a valid release of the current month without touching the summaries', () async {
+      final result = await useCase.updateRelease(buildRelease(), buildRelease(amount: 5000));
+
+      expect(result.isRight(), isTrue);
+      verify(() => repo.updateRelease(buildRelease(), buildRelease(amount: 5000))).called(1);
+      verifyNever(() => summaryRepo.deleteMonth(any()));
+    } );
+
+    test( 'should delete the summaries of both past months, once when it is the same', () async {
+      await useCase.updateRelease(buildRelease(date: DateTime(2026, 9, 5)), buildRelease(date: DateTime(2026, 10, 5)));
+      verify(() => summaryRepo.deleteMonth("2026-09")).called(1);
+      verify(() => summaryRepo.deleteMonth("2026-10")).called(1);
+
+      await useCase.updateRelease(buildRelease(date: DateTime(2026, 9, 5)), buildRelease(date: DateTime(2026, 9, 6)));
+      verify(() => summaryRepo.deleteMonth("2026-09")).called(1);
+
+      await useCase.deleteRelease(buildRelease(date: DateTime(2026, 8, 5)));
+      verify(() => summaryRepo.deleteMonth("2026-08")).called(1);
+    } );
+
+    test( 'should refuse another kind or id, an investment and an invoice payment', () async {
+      const key = "toast.error.release_not_editable";
+      expectFailure(await useCase.updateRelease(buildRelease(), transfer()), key);
+      expectFailure(await useCase.updateRelease(buildRelease(), buildRelease(id: "other")), key);
+      expectFailure(await useCase.updateRelease(buildInvestment(), buildInvestment()), key);
+      expectFailure(await useCase.deleteRelease(buildInvestment()), key);
+      expectFailure(await useCase.deleteRelease(buildRelease(type: ReleaseTypeEnum.cardPayment)), key);
+      expectFailure(await useCase.createRelease(buildRelease(type: ReleaseTypeEnum.cardPayment)), key);
+      verifyNever(() => repo.updateRelease(any(), any()));
+      verifyNever(() => repo.deleteRelease(any()));
+    } );
+
+    test( 'should validate the edited release', () async {
+      expectFailure(await useCase.updateRelease(buildRelease(), buildRelease(amount: 0)), "validations.invalid.release_amount");
+      verifyNever(() => repo.updateRelease(any(), any()));
+    } );
+  } );
+
   group( 'ReleaseUseCase.createRelease category amount', () {
     test( 'should save a release in a category of another currency with a valid amount', () async {
       // Arrange

@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/domain/entities/release_entity.dart';
 import 'package:ithring_vest/design_system/widgets/release_tile_widget.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Releases grouped by local day (a header per day), in the order received (most recent first).
 /// Asks for the next page ([onLoadMore]) when the end of the list is near, including when the
@@ -14,6 +14,7 @@ class ReleaseDayListWidget extends StatefulWidget {
   final bool loadMoreFailed;
   final VoidCallback onLoadMore;
   final VoidCallback onRetry;
+  final ValueChanged<ReleaseEntity> onOpen;
   final Future<void> Function() onRefresh;
   const ReleaseDayListWidget({
     super.key,
@@ -23,6 +24,7 @@ class ReleaseDayListWidget extends StatefulWidget {
     required this.loadMoreFailed,
     required this.onLoadMore,
     required this.onRetry,
+    required this.onOpen,
     required this.onRefresh,
   });
 
@@ -109,7 +111,12 @@ class _ReleaseDayListWidgetState extends State<ReleaseDayListWidget> {
             _DayHeader(day: day),
 
             for ( final release in releases )
-              ReleaseTileWidget(release: release, isHidden: widget.isHidden, showDate: false),
+              ReleaseTileWidget(
+                release: release,
+                isHidden: widget.isHidden,
+                showDate: false,
+                onTap: () => widget.onOpen(release),
+              ),
 
           ],
 

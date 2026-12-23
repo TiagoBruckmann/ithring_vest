@@ -1,11 +1,11 @@
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ithring_vest/core/domain/entities/monthly_summary_entity.dart';
 import 'package:ithring_vest/core/domain/entities/user_entity.dart';
 import 'package:ithring_vest/core/domain/usecases/spending_distribution.dart';
 import 'package:ithring_vest/modules/analysis/app/widgets/distribution_card_widget.dart';
 import 'package:ithring_vest/modules/analysis/app/widgets/exchange_rate_note_widget.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../helpers/fixtures/analysis_fixtures.dart';
 import '../../../../helpers/fixtures/user_fixtures.dart';

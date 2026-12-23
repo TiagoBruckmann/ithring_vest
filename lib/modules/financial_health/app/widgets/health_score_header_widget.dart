@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/domain/entities/financial_health_evaluation_entity.dart';
 import 'package:ithring_vest/design_system/style/financial_health_style.dart';
 import 'package:ithring_vest/design_system/widgets/circular_progress_painter_widget.dart';
 import 'package:ithring_vest/modules/financial_health/app/widgets/health_section_card_widget.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Overall score with the level and its message. An incomplete evaluation is flagged as partial,
 /// with the share of the data that could be evaluated.

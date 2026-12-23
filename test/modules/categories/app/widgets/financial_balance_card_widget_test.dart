@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ithring_vest/core/domain/entities/user_entity.dart';
 import 'package:ithring_vest/modules/categories/app/widgets/financial_balance_card_widget.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../helpers/modules_test_helpers.dart';
 import '../../../../helpers/pump_app.dart';

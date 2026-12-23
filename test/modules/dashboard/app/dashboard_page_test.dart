@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:ithring_vest/core/domain/failures/failure.dart';
@@ -8,10 +7,13 @@ import 'package:ithring_vest/core/routes/paths/dash_path.dart';
 import 'package:ithring_vest/core/routes/paths/settings_path.dart';
 import 'package:ithring_vest/design_system/widgets/financial_score_widget.dart';
 import 'package:ithring_vest/modules/dashboard/app/dashboard_page.dart';
+import 'package:ithring_vest/modules/dashboard/app/widgets/import_note_card_widget.dart';
 import 'package:ithring_vest/modules/dashboard/routes/dash_route.dart';
+import 'package:ithring_vest/modules/releases/app/brokerage_import_page.dart';
 import 'package:ithring_vest/modules/releases/app/releases_page.dart';
 import 'package:ithring_vest/modules/releases/routes/releases_route.dart';
 import 'package:ithring_vest/session.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mobx/mobx.dart' show runInAction;
 import 'package:mocktail/mocktail.dart';
 
@@ -81,6 +83,35 @@ void main() {
 
       // Assert
       expect(tester.widget<ReleasesPage>(find.byType(ReleasesPage)).isHidden, isTrue);
+    } );
+  } );
+
+  group( 'DashboardPage import of brokerage notes', () {
+    testWidgets( 'should open the import over the dashboard and come back to it', ( tester ) async {
+      // Arrange
+      await pumpRouterApp(
+        tester,
+        initialLocation: DashPath().dashboard,
+        routes: [...DashRoute.getInstance().routes, ...ReleasesRoute.getInstance().routes],
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byType(ImportNoteCardWidget));
+      await tester.pumpAndSettle();
+
+      // Act
+      await tester.tap(find.byType(ImportNoteCardWidget));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.byType(BrokerageImportPage), findsOneWidget);
+
+      // Act
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.byType(BrokerageImportPage), findsNothing);
+      expect(find.byType(DashboardPage), findsOneWidget);
     } );
   } );
 

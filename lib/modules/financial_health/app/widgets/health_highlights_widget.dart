@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/domain/enums/financial_health_indicator_enum.dart';
 import 'package:ithring_vest/design_system/style/theme/app_semantic_colors.dart';
 import 'package:ithring_vest/modules/financial_health/app/widgets/health_section_card_widget.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// "Destaques e pontos de atenção": indicators with a good result and the ones that can improve.
 class HealthHighlightsWidget extends StatelessWidget {

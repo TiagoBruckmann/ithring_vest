@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/store_result.dart';
 import 'package:ithring_vest/design_system/widgets/toast_widget.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mobx/mobx.dart';
 
 /// Shows the toast of every new [StoreResult] selected from a store and lets the page react

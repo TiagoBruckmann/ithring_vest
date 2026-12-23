@@ -15,8 +15,8 @@ Funcionalidades principais (detalhes e regras de negócio em `docs/product-conte
 
 Por ser um app **financeiro**, segurança, precisão numérica e privacidade têm prioridade sobre conveniência.
 
-**Stack:** Flutter 3.47.5 / Dart 3.13.4 (DevTools 2.60.0) · MobX + Cubit · Firebase (Firestore, Authentication, Performance, Crashlytics, Analytics, App Check, Storage) · OneSignal · `fpdart` · GitHub Actions.
-**Não há back-end próprio nem Cloud Functions.** Dados padrão e migrations vêm do repositório `ithring_vest_liquibase`.
+**Stack:** Flutter 3.50.4 / Dart 3.14.4 (DevTools 2.60.0) · MobX + Cubit · Firebase (Firestore, Authentication, Performance, Crashlytics, Analytics, App Check, Storage) · OneSignal · `fpdart` · `file_picker` + `pdfrx` (notas de corretagem, lidas só no aparelho) · GitHub Actions.
+**Não há API própria nem Cloud Functions** (rotinas agendadas ficarão em Lambdas planejadas, fora deste repositório; veja `product-context.md` §9). Dados padrão e migrations vêm do repositório `ithring_vest_liquibase`.
 
 ---
 
@@ -92,6 +92,7 @@ Future<void> loadAssets(String userId) async { ... }
 ### 3.3 Imports e lint
 
 - **Sempre** `import 'package:ithring_vest/...';` — nunca imports relativos (o nome do package é `ithring_vest`).
+- Material e Cupertino: importe `package:material_ui/material_ui.dart` e `package:cupertino_ui/cupertino_ui.dart`. `package:flutter/material.dart` e `package:flutter/cupertino.dart` estão obsoletos e derrubam a CI (`flutter analyze --fatal-infos`).
 - Lint: `flutter_lints` + regras extras definidas em `analysis_options.yaml` (inclui `strict-casts`, `strict-inference`, `strict-raw-types`, `directives_ordering`, `unawaited_futures`, `use_build_context_synchronously`). Não gere código que introduza warnings.
 
 ### 3.4 Idioma e nomenclatura
@@ -332,7 +333,7 @@ abstract class _QuoteMobx with Store {
   - URL e chave (opcional) da AwesomeAPI via `--dart-define` (`AWESOME_API_URL`, `AWESOME_API_KEY`) em `EnvSettings`; nunca hardcoded. O DataSource é o `QuoteDataSource` (`core/data/datasource/quote_data_source.dart`).
   - Cotações ficam só em memória no `QuoteMobx` (TTL de 1h, veja `product-context.md`); **não** busque cotação a cada abertura de tela. Telas leem `QuoteMobx.snapshot`; a busca acontece no `UserMobx.loadUserData`.
   - Toda conversão passa pelo `QuoteSnapshot.convert` / `QuoteConverter` (inteiro escalado, `BigInt`, half-even). Não converta na UI nem com `double`.
-- **Sem back-end e sem Cloud Functions:** toda regra roda no app. Por isso regras críticas (saldo, transferência, exclusão de conta com saldo) precisam de validação no app **e** de regra correspondente no Firestore Security Rules sempre que possível.
+- **Sem API própria e sem Cloud Functions:** as regras das ações do usuário rodam no app (rotinas agendadas ficarão em Lambdas). Por isso regras críticas (saldo, transferência, exclusão de conta com saldo) precisam de validação no app **e** de regra correspondente no Firestore Security Rules sempre que possível.
 
 ---
 
@@ -344,10 +345,12 @@ abstract class _QuoteMobx with Store {
   - dados do usuário: `<coleção>/{uid}/{uid}/{docId}` (ex.: `accounts`, `cards`);
   - categorias por período: `categories/{date}/{uid}/{docId}`;
   - lançamentos por período: `releases/{yyyy-MM}/{uid}/{docId}` (mês local da data do lançamento);
+  - faturas dos cartões: `invoices/{uid}/{uid}/{cardId}_{yyyy-MM}` (mês do vencimento; contrato com a Lambda em `product-context.md` §6.1);
   - perfil: `users/{uid}`;
+  - notas de corretagem importadas: `brokerage_notes/{uid}/{uid}/{id}` (id determinístico, sem edição nem exclusão);
   - coleções padrão (somente leitura no app, mantidas pelo `ithring_vest_liquibase`): `coins`, `default_type_accounts`, `default_categories`, `payment_methods` (forma de pagamento das despesas).
 - Nova coleção, campo ou mudança de forma de documento = **mudança de esquema**: pergunte antes e diga se exige migration no liquibase. O app **ainda não foi lançado** (não há dados reais), então hoje não é preciso compatibilidade retroativa; depois do lançamento, passa a ser obrigatória.
-- **Security Rules não estão no repositório.** Quando uma mudança precisar de regra nova, escreva a regra sugerida na resposta para o usuário aplicar no console.
+- **Security Rules não estão no repositório.** Quando uma mudança precisar de regra nova, atualize o `firestore.rules` (cópia local, ignorada pelo git) e mencione na resposta final o que mudou, para o usuário publicar no console.
 - Acesso ao Firestore **somente** em `core/data/datasource`.
 - **Online-only**: não dependa de cache offline; trate indisponibilidade de rede com `Failure` e UI adequada (retry, mensagem clara; veja `ConnectionMobx` e `verify_connection_widget`).
 - Use **`Future`** (`get()`) sempre. **Não** use `snapshots()` / `Stream` de Firestore.
@@ -485,7 +488,7 @@ blocTest<RegisterCubit, RegisterState>(
 - **Branches:** a branch padrão é a **`dev`**. Todo desenvolvimento é feito numa **branch nova criada a partir da `dev`** atualizada (`git checkout dev && git pull && git checkout -b <tipo>/<descricao>`), e o PR é aberto contra a `dev`. A `master` só recebe merge da `dev` (release). Nunca desenvolva direto na `dev` nem na `master`.
 - **CI/CD:** GitHub Actions, em push e PR para `dev` e `master`. Pipeline deve rodar: `flutter pub get`, `flutter analyze`, `flutter test --coverage --exclude-tags golden` e `dart run tool/check_coverage.dart` (falha abaixo de 100%).
 - **Dependências:** versões com caret (`^`), revisão periódica. Pergunte antes de adicionar ou atualizar major versions. `flutter_masked_text2` e os pacotes atuais continuam na stack.
-- **Flutter:** instalação global (sem FVM). Respeite Flutter 3.47.5 / Dart 3.13.4; não use APIs deprecated.
+- **Flutter:** instalação global (sem FVM). Respeite Flutter 3.50.4 / Dart 3.14.4; não use APIs deprecated.
 - **Single package**; não crie estrutura multi-package.
 
 ---

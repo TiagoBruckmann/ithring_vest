@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:flutter_masked_text2/flutter_masked_text2.dart';
 import 'package:intl/intl.dart';
@@ -7,6 +6,7 @@ import 'package:ithring_vest/core/domain/entities/card_entity.dart';
 import 'package:ithring_vest/core/domain/entities/coin_entity.dart';
 import 'package:ithring_vest/core/domain/entities/exchange_rate_entity.dart';
 import 'package:ithring_vest/core/domain/usecases/release_use_case.dart';
+import 'package:ithring_vest/core/routes/paths/releases_path.dart';
 import 'package:ithring_vest/design_system/formatters/quote_formatter.dart';
 import 'package:ithring_vest/design_system/style/release_type_style.dart';
 import 'package:ithring_vest/design_system/widgets/app_icon_widget.dart';
@@ -21,12 +21,16 @@ import 'package:ithring_vest/modules/releases/app/widgets/release_amount_field_w
 import 'package:ithring_vest/modules/releases/app/widgets/release_balance_preview_widget.dart';
 import 'package:ithring_vest/modules/releases/app/widgets/release_category_picker_widget.dart';
 import 'package:ithring_vest/modules/releases/app/widgets/release_date_chips_widget.dart';
+import 'package:ithring_vest/modules/releases/app/widgets/release_notice_widget.dart';
 import 'package:ithring_vest/modules/releases/app/widgets/release_option.dart';
 import 'package:ithring_vest/modules/releases/app/widgets/release_options_sheet.dart';
 import 'package:ithring_vest/modules/releases/app/widgets/release_selector_tile_widget.dart';
 import 'package:ithring_vest/modules/releases/app/widgets/release_type_tabs_widget.dart';
+import 'package:ithring_vest/session.dart';
+import 'package:material_ui/material_ui.dart';
 
-/// Form of a new release. The sections change with the kind (expense, revenue, transfer or investment).
+/// Form of a new release, or of one being edited (the kind is fixed). The sections change with the
+/// kind (expense, revenue, transfer or investment).
 class ReleaseFormWidget extends StatefulWidget {
   final ReleaseFormCubit cubit;
   final ReleaseFormReadyState state;
@@ -128,6 +132,8 @@ class _ReleaseFormWidgetState extends State<ReleaseFormWidget> {
     final color = ReleaseTypeStyle.colorOf(context, type);
     final coin = state.coin;
     final asset = state.asset;
+    final isEditing = state.editing != null;
+    final isLocked = state.isInvoiceClosed;
 
     return SingleChildScrollView(
       child: Form(
@@ -136,10 +142,14 @@ class _ReleaseFormWidgetState extends State<ReleaseFormWidget> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
 
-            ReleaseTypeTabsWidget(
-              selected: type,
-              onSelected: cubit.selectType,
-            ),
+            if ( !isEditing )
+              ReleaseTypeTabsWidget(
+                selected: type,
+                onSelected: cubit.selectType,
+              ),
+
+            if ( isLocked )
+              const ReleaseNoticeWidget(text: "pages.releases.detail.invoice_closed"),
 
             const _SectionTitle( text: "pages.releases.amount" ),
 
@@ -148,12 +158,13 @@ class _ReleaseFormWidgetState extends State<ReleaseFormWidget> {
               key: ObjectKey(state.amountController),
               controller: state.amountController,
               color: color,
+              isEnabled: !isLocked,
               semanticsLabel: FlutterI18n.translate(context, "pages.releases.amount"),
               validator: ( value ) => _translate(cubit.validateAmount(value ?? "", coin)),
               onChanged: ( _ ) => cubit.onAmountChanged(),
             ),
 
-            if ( type.hasCategory )
+            if ( type.hasCategory && !isEditing )
               ComingSoonActionWidget(
                 icon: ( type.isExpense ) ? Icons.calendar_view_month_outlined : Icons.repeat,
                 text: "pages.releases.${( type.isExpense ) ? "add_installments" : "add_recurrence"}",
@@ -244,11 +255,14 @@ class _ReleaseFormWidgetState extends State<ReleaseFormWidget> {
 
                 const _SectionTitle( text: "pages.releases.payment" ),
 
-                PaymentMethodChipsWidget(
-                  paymentMethods: state.paymentMethods,
-                  selected: state.paymentMethod,
-                  color: color,
-                  onSelected: cubit.selectPaymentMethod,
+                _LockableSection(
+                  isLocked: isLocked,
+                  child: PaymentMethodChipsWidget(
+                    paymentMethods: state.paymentMethods,
+                    selected: state.paymentMethod,
+                    color: color,
+                    onSelected: cubit.selectPaymentMethod,
+                  ),
                 ),
 
               ],
@@ -256,7 +270,7 @@ class _ReleaseFormWidgetState extends State<ReleaseFormWidget> {
               _SectionTitle( text: ( state.isCredit ) ? "pages.releases.card" : "pages.releases.${( type.isExpense ) ? "account" : "receive_in"}" ),
 
               if ( state.isCredit )
-                _CardTile(card: state.card, onTap: ( state.cards.isEmpty ) ? null : _chooseCard)
+                _CardTile(card: state.card, onTap: ( state.cards.isEmpty || isLocked ) ? null : _chooseCard)
               else
                 _AccountTile(
                   account: state.account,
@@ -272,11 +286,14 @@ class _ReleaseFormWidgetState extends State<ReleaseFormWidget> {
 
             const _SectionTitle( text: "pages.releases.date" ),
 
-            ReleaseDateChipsWidget(
-              selected: state.date,
-              today: widget.today,
-              color: color,
-              onSelected: cubit.selectDate,
+            _LockableSection(
+              isLocked: isLocked,
+              child: ReleaseDateChipsWidget(
+                selected: state.date,
+                today: widget.today,
+                color: color,
+                onSelected: cubit.selectDate,
+              ),
             ),
 
             const SizedBox(height: 16),
@@ -301,16 +318,35 @@ class _ReleaseFormWidgetState extends State<ReleaseFormWidget> {
               color: color,
               account: state.account,
               card: ( state.isCredit ) ? state.card : null,
+              restoredAmount: state.restoredAmount,
             ),
 
             DefaultButton(
               function: _submit,
               color: color,
-              text: "pages.releases.btn.${type.name}",
+              text: "pages.releases.btn.${( isEditing ) ? "update" : type.name}",
             ),
 
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Dims [child] and ignores its taps when it is fixed (purchase of a closed invoice).
+class _LockableSection extends StatelessWidget {
+  final bool isLocked;
+  final Widget child;
+  const _LockableSection({ required this.isLocked, required this.child });
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      ignoring: isLocked,
+      child: Opacity(
+        opacity: ( isLocked ) ? 0.5 : 1,
+        child: child,
       ),
     );
   }
@@ -465,6 +501,13 @@ class _InvestmentSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+
+        OutlinedButton.icon(
+          onPressed: () => Session.navigation.push(ReleasesPath().importBrokerageNote),
+          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+          icon: const Icon(Icons.receipt_long_outlined),
+          label: Text(FlutterI18n.translate(context, "pages.brokerage_import.open")),
+        ),
 
         const _SectionTitle( text: "pages.releases.operation" ),
 

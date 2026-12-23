@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/modules/wallet/app/widgets/average_price_row_widget.dart';
 import 'package:ithring_vest/modules/wallet/app/widgets/label_amount_row_widget.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../helpers/fixtures/coin_fixtures.dart';
 import '../../../../helpers/fixtures/modules_fixtures.dart';

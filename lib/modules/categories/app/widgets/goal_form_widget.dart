@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/domain/entities/account_entity.dart';
 import 'package:ithring_vest/core/domain/usecases/goal_use_case.dart';
@@ -7,6 +6,7 @@ import 'package:ithring_vest/design_system/widgets/toast_widget.dart';
 import 'package:ithring_vest/modules/categories/app/cubit/goal_form_cubit.dart';
 import 'package:ithring_vest/modules/categories/app/widgets/goal_importance_chips_widget.dart';
 import 'package:ithring_vest/session.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Single page form of a goal. The linked account is fixed in the edition.
 class GoalFormWidget extends StatefulWidget {

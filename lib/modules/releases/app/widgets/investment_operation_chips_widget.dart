@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/domain/enums/investment_operation_enum.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Operation of an investment: purchase or sale.
 class InvestmentOperationChipsWidget extends StatelessWidget {

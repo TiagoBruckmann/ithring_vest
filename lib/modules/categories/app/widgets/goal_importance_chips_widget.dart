@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:ithring_vest/core/domain/enums/goal_importance_enum.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Importance of a goal: high, medium or low.
 class GoalImportanceChipsWidget extends StatelessWidget {

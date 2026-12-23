@@ -108,7 +108,7 @@ void main() {
   } );
 
   ReleaseFormCubit build() {
-    return ReleaseFormCubit(releaseUseCase, dataLoader, categoryUseCase, quoteUseCase, FixedClock(releaseNow));
+    return ReleaseFormCubit(releaseUseCase, dataLoader, categoryUseCase, quoteUseCase, MockInvoiceUseCase(), FixedClock(releaseNow));
   }
 
   Future<ReleaseFormCubit> loaded({ ReleaseTypeEnum type = ReleaseTypeEnum.expense }) async {
@@ -126,6 +126,20 @@ void main() {
     await cubit.save();
     return verify(() => releaseUseCase.createRelease(captureAny(), asset: any(named: "asset"))).captured.single as ReleaseEntity;
   }
+
+  test( 'should never register an invoice payment', () async {
+    // Arrange
+    final cubit = await loaded();
+    cubit.selectType(ReleaseTypeEnum.cardPayment);
+    expect(ready(cubit).type, ReleaseTypeEnum.cardPayment);
+
+    // Act
+    await cubit.save();
+
+    // Assert
+    verifyNever(() => releaseUseCase.createRelease(any(), asset: any(named: "asset")));
+    expect(ready(cubit).isSaving, isFalse);
+  } );
 
   group( 'ReleaseFormCubit.load', () {
     test( 'should start in the initial state', () {

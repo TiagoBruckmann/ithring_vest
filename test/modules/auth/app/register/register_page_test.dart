@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
@@ -19,6 +18,7 @@ import 'package:ithring_vest/modules/auth/app/register/register_page.dart';
 import 'package:ithring_vest/modules/auth/app/register/widgets/pages/register_upd_selected_category_widget.dart';
 import 'package:ithring_vest/modules/auth/app/register/widgets/pages/register_user_category_widget.dart';
 import 'package:ithring_vest/modules/auth/app/register/widgets/pages/register_user_widget.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../../helpers/fixtures/modules_fixtures.dart';
