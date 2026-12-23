@@ -211,6 +211,50 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 - Lançamentos recorrentes/parcelados: existirão, regras _(em aberto)_.
 - Passivos e bens móveis/imóveis: ficam para a **V2** — não implemente agora.
 
+### 5.1. Importação de notas de corretagem
+
+> Fase 1 do relatório de IR (a fase 2, o relatório para a declaração, usará os dados gravados aqui).
+
+- Aberta pelo botão "Importar nota de corretagem" da aba Investimento, por cima do formulário.
+- **Formatos:** nota de negociação no padrão **B3/SINACOR** (conferida com notas da Rico e da Nu Invest) e a
+  *Transaction Confirmation* da **Avenue** (em USD). Outro formato: "Não foi possível ler esta nota".
+- O PDF é lido **só no aparelho** (`pdfrx`): nunca é salvo, enviado nem logado. PDF com senha pede a senha, que não é
+  guardada. Um PDF pode ter várias notas (as páginas da mesma nota são agrupadas pelo número): a revisão mostra uma
+  por vez, com "Pular esta nota".
+- **Mercados:** à vista e fracionário. Opções, exercício de opção, termo e futuro aparecem como "Não suportada" e a
+  nota inteira não pode ser importada _(opções, exercício e vencimento ficam para uma próxima entrega)_.
+- **Taxas** = valor das operações − IR retido − líquido da nota (o resumo financeiro muda de corretora para
+  corretora). São rateadas pelo valor bruto de cada operação (inteiro, half-even, o resto na maior operação): a
+  compra soma a taxa ao custo, a venda desconta do valor. Totais que não conferem (taxa negativa) bloqueiam a
+  importação.
+- O **IR retido** (linhas "I.R.R.F.") fica só no documento da nota; o saldo da conta da corretora muda pelo
+  **líquido da nota** (operações, taxas e IR).
+- **Ticker:** vem da nota quando ela traz (Avenue: o símbolo; ISIN quando não há símbolo) ou é digitado na revisão.
+  O app guarda no aparelho (`flutter_secure_storage`, por uid, apagado no logout e na exclusão da conta) o par nome do
+  papel → ticker e sugere nas próximas importações.
+- **Ativo:** é usado o ativo existente (conta de investimento ativa, na moeda da nota, cujo `ticker` — ou nome — é o
+  ticker); senão é criado um **novo ativo** com nome = ticker, campo `ticker`, moeda da conta da corretora e o tipo
+  sugerido pelo ticker (final 3 a 8 = ação, 11 = FII, 32/33/34/35/39 = BDR; nota em outra moeda = internacional),
+  editável entre os tipos de investimento que não são cripto. Os novos ativos podem ficar sob uma **conta pai**
+  (independente e ativa) ou como contas independentes.
+- **Conta da corretora:** conta comum (não de investimento), ativa e na moeda da nota; vem selecionada a principal
+  (ou a única opção).
+- Dentro da nota, as **compras são aplicadas antes das vendas** (day trade); venda acima da posição é recusada no use
+  case e de novo dentro da Transaction.
+- **Gravação**, numa única **Transaction** por nota: cria os novos ativos, atualiza a posição dos existentes
+  (`InvestmentCalculator`, preço médio), grava um lançamento `investment` por operação em `releases/{yyyy-MM}/{uid}`
+  (mês local do pregão, data do pregão ao meio-dia), com `brokerage_note_id` e `is_day_trade`, ajusta o saldo da
+  conta da corretora e grava `brokerage_notes/{uid}/{uid}/{id}`.
+- **Nota repetida é recusada:** o id é determinístico (SINACOR: CNPJ da corretora + número da nota; Avenue: data e
+  operações).
+- Até **150 operações** por nota (limite de escritas da Transaction). Nota com data em mês passado apaga o resumo
+  daquele mês no cache da análise.
+- Documento `brokerage_notes`: `id`, `broker_name`, `number`, `trade_date` (ISO UTC), moeda (`coin_*`, da conta da
+  corretora), `settlement_account_id`, `fees_amount`, `irrf_amount`, `net_amount` (int ×100) e `operations` (por
+  operação: `release_id`, `asset_account_id`, `ticker`, `security`, `operation`, `market`, `quantity`, `price`,
+  `gross_amount`, `fee_amount`, `is_day_trade`) e `created_at`.
+- Depois de importar, o app vai para o dashboard; se todas as notas forem puladas, volta ao formulário.
+
 ## 6. Cartões e categorias
 
 - Cartão de crédito com fatura, fechamento/vencimento e limite **já existe** neste repositório — reutilize.
@@ -418,7 +462,13 @@ Objetivo: ajudar o usuário a entender a situação financeira e decidir melhor,
 exclusão da conta, `name`, `email` e `photo_url` vazios, `is_deleted == true`, `deleted_at` e `updated_at`; se as
 regras de `users` limitarem os campos, isso precisa entrar. Sugestão: negar qualquer `update` em `users/{uid}`
 quando `resource.data.is_deleted == true`.
+- Regras sugeridas para a importação de notas de corretagem: `brokerage_notes/{uid}/{uid}/{id}` com `read` e `create` só
+  para o próprio usuário, **sem** `update` e **sem** `delete`; se as regras de `releases` validarem a lista de campos,
+  `brokerage_note_id` e `is_day_trade` precisam entrar; se as de `accounts` validarem a lista de campos do `create`,
+  `ticker` (string, opcional) precisa entrar.
 - Ícones de contas e categorias vêm do Firestore (código do ícone): o build de release precisa de `--no-tree-shake-icons`.
+- O `pdfrx` (leitura das notas de corretagem) compila código nativo no build e baixa o PDFium: o build e os testes
+  precisam de um compilador C (no Windows, Visual Studio Build Tools com "Desenvolvimento para desktop com C++").
 - **iOS:** versão mínima **15.0** (exigida pelo SDK do Firebase). App Check com **App Attest** em release e o
   provider de debug em builds de debug (o token aparece no console do Xcode e é registrado no Firebase). O app roda só
   em retrato (iPad em tela cheia, sem multitarefa).
@@ -428,9 +478,9 @@ quando `resource.data.is_deleted == true`.
 ## 10. Estado atual
 
 - Coleção padrão `payment_methods` é usada pela forma de pagamento das despesas (só leitura no app).
-- Nenhum módulo está pronto de fato. Módulos existentes: `auth`, `dashboard`, `wallet`, `categories` (listagem, criação, edição do limite e exclusão), `releases` (registro de despesa, receita, transferência e investimento; tela "Lançamentos" com a lista paginada do mês), `analysis` (score, distribuição do mês com investimentos, estratégia e evolução de 6 meses), `financial_health` (tela de saúde financeira, matriz v1), `settings` (perfil, moeda principal, novidades, exclusão da conta e
+- Nenhum módulo está pronto de fato. Módulos existentes: `auth`, `dashboard`, `wallet`, `categories` (listagem, criação, edição do limite e exclusão), `releases` (registro de despesa, receita, transferência e investimento; tela "Lançamentos" com a lista paginada do mês; importação de notas de corretagem B3/SINACOR e Avenue), `analysis` (score, distribuição do mês com investimentos, estratégia e evolução de 6 meses), `financial_health` (tela de saúde financeira, matriz v1), `settings` (perfil, moeda principal, novidades, exclusão da conta e
 logout; suporte, política de privacidade e termos de uso em breve); os objetivos financeiros ficam no módulo `categories` (aba Objetivos do Planejamento).
-- Ainda não implementados: edição/exclusão de lançamentos, parcelamento, recorrência, agendamento, cotação de ativos da B3 (ações/FIIs/ETFs), taxa sugerida na transferência entre moedas, login com Google, OneSignal e passivos/dívidas (V2; os indicadores de dívidas da saúde financeira ficam sem dados).
+- Ainda não implementados: relatório de IR para a declaração, opções/exercício/vencimento na importação de notas, edição/exclusão de lançamentos, parcelamento, recorrência, agendamento, cotação de ativos da B3 (ações/FIIs/ETFs), taxa sugerida na transferência entre moedas, login com Google, OneSignal e passivos/dívidas (V2; os indicadores de dívidas da saúde financeira ficam sem dados).
 - Testes: meta de **100% de cobertura** de linhas em `lib/` (exceto arquivos gerados, `firebase_options.dart` e `main.dart`), com testes unitários, de widget, golden (light e dark) e de integração (`integration_test/`, UseCases mockados). Pacotes: `mocktail`, `bloc_test`, `fake_cloud_firestore`, `firebase_auth_mocks`, `firebase_core_platform_interface` e `integration_test`.
 - Fluxo de branches: a branch padrão é a `dev`; cada desenvolvimento é feito numa branch nova a partir dela, com PR para a `dev`. A `master` recebe só os merges de release.
 - Pontos que ainda violam as regras (não propagar):

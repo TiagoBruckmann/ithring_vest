@@ -18,7 +18,7 @@ Fica na **raiz** do projeto.
 
 **IthringVest** é um app financeiro Android/iOS de **saúde financeira e controle de patrimônio**: contas com hierarquia pai/filha, cartões de crédito, carteira de investimentos (nacional e internacional, multi-moeda com cotação via AwesomeAPI), lançamentos (despesa, receita, transferência, investimento), categorias de gasto (essenciais e não essenciais) e pontuação de saúde financeira.
 
-- **Stack:** Flutter 3.47.5 / Dart 3.13.4 (DevTools 2.60.0) · MobX (estado global) + Cubit (estado local) · Firebase (Firestore, Auth, Performance, Crashlytics, Analytics, App Check, Storage) · OneSignal · `go_router` · `get_it` + `injectable` · `http` · `fpdart`.
+- **Stack:** Flutter 3.47.5 / Dart 3.13.4 (DevTools 2.60.0) · MobX (estado global) + Cubit (estado local) · Firebase (Firestore, Auth, Performance, Crashlytics, Analytics, App Check, Storage) · OneSignal · `go_router` · `get_it` + `injectable` · `http` · `fpdart` · `file_picker` + `pdfrx` (leitura das notas de corretagem).
 - **Repositórios:** `ithring_vest` (este app) e `ithring_vest_liquibase` (dados padrão e migrations, rodado manualmente pelo dono do projeto).
 - **Sem back-end próprio e sem Cloud Functions.** Toda regra de negócio roda no app; Security Rules ficam no console do Firebase.
 - **Domínio sensível:** dados financeiros. Segurança e precisão numérica vêm antes de velocidade.
@@ -58,6 +58,7 @@ flutter build ipa --release --obfuscate --split-debug-info=build/symbols --no-tr
 
 Observações:
 
+- O `pdfrx` compila código nativo no build (inclusive no `flutter test`) e baixa o PDFium: é preciso um compilador C (no Windows, Visual Studio Build Tools com C++). Sem ele, nenhum teste roda: declare isso em vez de contornar.
 - `.env` é o arquivo local de `--dart-define`; ele **não** é versionado. Se não o encontrar, **não invente valores**: informe que precisa dele.
 - **Não rode `dart format .`** no projeto inteiro. O estilo do time (`if ( cond ) {`) é incompatível com o formatter. Formate à mão apenas as linhas alteradas.
 - Se o ambiente não tiver acesso ao Firebase, ao `build_runner` ou aos segredos, rode o que for possível (`analyze`, `test`) e declare claramente o que **não** pôde validar.

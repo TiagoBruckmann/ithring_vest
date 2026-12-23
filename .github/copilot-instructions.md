@@ -15,7 +15,7 @@ Funcionalidades principais (detalhes e regras de negócio em `docs/product-conte
 
 Por ser um app **financeiro**, segurança, precisão numérica e privacidade têm prioridade sobre conveniência.
 
-**Stack:** Flutter 3.47.5 / Dart 3.13.4 (DevTools 2.60.0) · MobX + Cubit · Firebase (Firestore, Authentication, Performance, Crashlytics, Analytics, App Check, Storage) · OneSignal · `fpdart` · GitHub Actions.
+**Stack:** Flutter 3.47.5 / Dart 3.13.4 (DevTools 2.60.0) · MobX + Cubit · Firebase (Firestore, Authentication, Performance, Crashlytics, Analytics, App Check, Storage) · OneSignal · `fpdart` · `file_picker` + `pdfrx` (notas de corretagem, lidas só no aparelho) · GitHub Actions.
 **Não há back-end próprio nem Cloud Functions.** Dados padrão e migrations vêm do repositório `ithring_vest_liquibase`.
 
 ---
@@ -345,6 +345,7 @@ abstract class _QuoteMobx with Store {
   - categorias por período: `categories/{date}/{uid}/{docId}`;
   - lançamentos por período: `releases/{yyyy-MM}/{uid}/{docId}` (mês local da data do lançamento);
   - perfil: `users/{uid}`;
+  - notas de corretagem importadas: `brokerage_notes/{uid}/{uid}/{id}` (id determinístico, sem edição nem exclusão);
   - coleções padrão (somente leitura no app, mantidas pelo `ithring_vest_liquibase`): `coins`, `default_type_accounts`, `default_categories`, `payment_methods` (forma de pagamento das despesas).
 - Nova coleção, campo ou mudança de forma de documento = **mudança de esquema**: pergunte antes e diga se exige migration no liquibase. O app **ainda não foi lançado** (não há dados reais), então hoje não é preciso compatibilidade retroativa; depois do lançamento, passa a ser obrigatória.
 - **Security Rules não estão no repositório.** Quando uma mudança precisar de regra nova, escreva a regra sugerida na resposta para o usuário aplicar no console.
