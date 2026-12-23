@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ithring_vest/core/domain/source/local/injection/injection.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/accounts/account_mobx.dart';
 import 'package:ithring_vest/core/domain/source/local/mobx/releases/release_mobx.dart';
+import 'package:ithring_vest/core/domain/source/local/mobx/user/user_mobx.dart';
 import 'package:ithring_vest/core/routes/paths/dash_path.dart';
 import 'package:ithring_vest/design_system/widgets/toast_widget.dart';
 import 'package:ithring_vest/design_system/widgets/verify_connection_widget.dart';
@@ -15,7 +16,7 @@ import 'package:ithring_vest/modules/releases/app/widgets/brokerage_pick_file_wi
 import 'package:ithring_vest/session.dart';
 
 /// Imports the operations of brokerage notes (PDF): chooses the file, asks its password when
-/// needed and reviews each note before saving it. Opened over the release form.
+/// needed and reviews each note before saving it. Opened over the dashboard or the release form.
 class BrokerageImportPage extends StatelessWidget {
   const BrokerageImportPage({ super.key });
 
@@ -32,6 +33,9 @@ class BrokerageImportPage extends StatelessWidget {
       // The notes changed the balances of the accounts and created releases and assets.
       unawaited(getIt<AccountMobx>().getAccounts(forceRefresh: true));
       unawaited(getIt<ReleaseMobx>().getLastReleases(forceRefresh: true));
+      // Opened over the dashboard, the page is not created again to update the financial health.
+      // It waits for the accounts requested above.
+      unawaited(getIt<UserMobx>().loadUserData());
       Session.navigation.go(DashPath().dashboard);
     }
   }

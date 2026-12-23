@@ -222,6 +222,10 @@
       "this_month": " este mês",
       "properties": "Móveis e imóveis",
       "main_account": "Conta principal",
+      "import_note": {
+        "title": "Importar nota de corretagem",
+        "description": "Registre suas compras e vendas da bolsa a partir do PDF."
+      },
       "monthly_flow": "Fluxo Mensal",
       "last_transactions": "Últimas transações",
       "see_all": "Ver todos",

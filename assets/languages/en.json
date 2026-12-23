@@ -222,6 +222,10 @@
       "this_month": " this month",
       "properties": "Assets and real estate",
       "main_account": "Main account",
+      "import_note": {
+        "title": "Import brokerage note",
+        "description": "Record your stock market purchases and sales from the PDF."
+      },
       "monthly_flow": "Monthly flow",
       "last_transactions": "Latest transactions",
       "see_all": "See all",
