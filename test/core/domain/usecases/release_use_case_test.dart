@@ -400,6 +400,14 @@ void main() {
       await expectInvestmentRefused(buildInvestment(quantity: 0), "validations.invalid.release_quantity");
     } );
 
+    test( 'should ask for the quantity of the asset before selling it when only the invested value is known', () async {
+      // Act / Assert
+      const sell = InvestmentOperationEnum.sell;
+      await expectInvestmentRefused(buildInvestment(operation: sell), "validations.invalid.release_sell_without_quantity", asset: buildAsset(quantity: 0));
+      // Nothing left in the asset: it is just a sale above the position.
+      await expectInvestmentRefused(buildInvestment(operation: sell), "validations.invalid.release_sell_above_position", asset: buildAsset(quantity: 0, amount: 0));
+    } );
+
     test( 'should refuse a sale above the position', () async {
       // Act / Assert
       await expectInvestmentRefused(buildInvestment(operation: InvestmentOperationEnum.sell, quantity: 11), "validations.invalid.release_sell_above_position");

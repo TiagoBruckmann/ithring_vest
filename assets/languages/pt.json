@@ -1005,6 +1005,7 @@
       "release_asset_amount": "O valor na moeda do ativo deve ser maior que 0.",
       "release_quantity": "Informe uma quantidade maior que 0, com até 8 casas decimais.",
       "release_sell_above_position": "A venda é maior do que a posição do ativo.",
+      "release_sell_without_quantity": "Este ativo está sem quantidade. Informe a quantidade na edição do ativo, na Carteira, e registre a venda depois.",
       "goal_name": "O nome do objetivo deve ter entre 3 e 50 caracteres.",
       "goal_target": "Informe um valor-alvo maior que zero.",
       "goal_contribution": "O aporte mensal não pode ser negativo.",

@@ -152,6 +152,12 @@ class ReleaseUseCase {
       return "validations.invalid.release_asset_amount";
     }
 
+    // Without the quantity there is no average price, so the cost of the sale is unknown: the user
+    // informs the quantity held first.
+    if ( release.operation.isSell && asset.hasQtdStock && asset.qtdStock <= 0 && asset.amountInCents > 0 ) {
+      return "validations.invalid.release_sell_without_quantity";
+    }
+
     if ( asset.hasQtdStock && release.quantity <= 0 ) {
       return "validations.invalid.release_quantity";
     }

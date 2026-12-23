@@ -1005,6 +1005,7 @@
       "release_asset_amount": "The amount in the asset currency must be greater than 0.",
       "release_quantity": "Inform a quantity greater than 0, with up to 8 decimal places.",
       "release_sell_above_position": "The sale is greater than the asset position.",
+      "release_sell_without_quantity": "This asset has no quantity. Enter the quantity by editing the asset in the Wallet, then record the sale.",
       "goal_name": "The goal name must have between 3 and 50 characters.",
       "goal_target": "Enter a target amount greater than zero.",
       "goal_contribution": "The monthly contribution cannot be negative.",
